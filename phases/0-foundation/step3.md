@@ -34,6 +34,8 @@ server/agents/credit_guard/data/*.json     # 절차·템플릿 데이터 (합성
 
 스킬: 명의도용 차단 등록. 스킬 id와 payload 필드, 응답 `data` 필드는 `docs/PROCESS.md`에서 도출하라.
 
+**기관 표시명(확정)** — Agent Card의 `name`·`description`이 가리키는 기관은 **데모용 통합 창구**다. 금감원 개인정보 노출자 사고예방시스템(pd.fss.or.kr)과 KAIT 명의도용방지서비스(msafer.or.kr), 두 실재 창구를 하나로 묶은 가상 기관이며 `description`에 그 사실을 밝혀라. **기관명으로 `신용정보원`을 쓰지 마라. 이유: 두 제도 모두 신용정보원 소관이 아니다 — PRD의 "명의보호 (신용정보원)"은 사실 오류이며 `docs/PROCESS.md` 「PRD와의 차이」 #4에 정정돼 있다.** payload 필드는 1차 자료로 확인된 노출자 등록 4항목(성명·주민등록번호·휴대폰번호·전화번호, PROCESS.md D-2)을 근거로 삼아라. 등록 **유효기간은 미확인 항목**이므로(PROCESS.md #20) 만료일을 지어내지 마라.
+
 **반드시 지켜야 할 규칙:**
 
 1. **LLM을 import조차 하지 마라.** `server/agents/common/llm.py`를 참조하지 않는다. 이 에이전트는 규칙 기반임이 코드로 드러나야 한다 (ADR-008).
