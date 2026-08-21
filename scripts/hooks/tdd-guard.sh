@@ -126,6 +126,13 @@ EOF
       fi
     fi
 
+    # server/tests/ 폴더 — ARCHITECTURE 가 정한 백엔드 테스트 집결지
+    if [ "$TEST_FOUND" = false ]; then
+      if [ -f "${PROJECT_ROOT}/server/tests/test_${BASENAME}.py" ]; then
+        TEST_FOUND=true
+      fi
+    fi
+
     if [ "$TEST_FOUND" = false ]; then
       cat << EOF
 {

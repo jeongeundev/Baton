@@ -1,0 +1,39 @@
+{
+  "project": "Baton",
+  "phase": "0-foundation",
+  "steps": [
+    {
+      "step": 0,
+      "name": "repo-setup",
+      "status": "completed",
+      "started_at": "2026-08-21T18:32:06+0900",
+      "summary": ".venv + server 패키지 골격(agents/common·mydata·orchestrator·tests)과 web 수동 스캐폴딩(Next 15.5.23·TS strict·Tailwind v4·vitest+jsdom)을 세우고, 루트 pytest/npm 프록시 검증 인프라와 verify.sh(.venv 감지)·tdd-guard.sh(server/tests 인식) 훅을 정합화"
+    },
+    {
+      "step": 1,
+      "name": "agent-template",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "agents-llm",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "agent-credit-guard",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "mydata-server",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "server-runner",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-08-21T18:32:06+0900"
+}

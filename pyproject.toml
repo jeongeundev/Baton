@@ -1,0 +1,6 @@
+# 루트 pytest 설정 전용 — 패키지 정의가 아니다.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["server/tests", "scripts"]
+asyncio_mode = "auto"
+norecursedirs = [".venv", "node_modules", ".next", ".git", "phases"]

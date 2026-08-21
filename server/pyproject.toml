@@ -1,0 +1,26 @@
+[project]
+name = "baton-server"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.116",
+  "uvicorn[standard]>=0.35",
+  "a2a-sdk>=1.1,<2",
+  "anthropic>=1.0,<2",
+  "httpx>=0.28",
+  "cryptography>=45",
+  "python-dotenv>=1.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-asyncio>=1.4"]
+
+# server 패키지는 pythonpath 로 import 한다(루트 pyproject). 이 설치는 의존성 확보 전용이므로
+# setuptools 자동 탐색을 끈다 — 켜두면 agents/mydata/orchestrator 를 최상위 패키지로 오인해 실패한다.
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+pythonpath = [".."]
+testpaths = ["tests"]
+asyncio_mode = "auto"

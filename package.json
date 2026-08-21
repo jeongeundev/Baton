@@ -1,0 +1,8 @@
+{
+  "name": "baton",
+  "private": true,
+  "scripts": {
+    "lint": "npm --prefix web run lint",
+    "test": "npm --prefix web run test"
+  }
+}
