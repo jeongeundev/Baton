@@ -1,0 +1,56 @@
+{
+  "project": "Baton",
+  "phase": "0-foundation",
+  "steps": [
+    {
+      "step": 0,
+      "name": "repo-setup",
+      "status": "completed",
+      "started_at": "2026-08-21T18:32:06+0900",
+      "summary": ".venv + server 패키지 골격(agents/common·mydata·orchestrator·tests)과 web 수동 스캐폴딩(Next 15.5.23·TS strict·Tailwind v4·vitest+jsdom)을 세우고, 루트 pytest/npm 프록시 검증 인프라와 verify.sh(.venv 감지)·tdd-guard.sh(server/tests 인식) 훅을 정합화",
+      "completed_at": "2026-08-21T18:37:57+0900"
+    },
+    {
+      "step": 1,
+      "name": "agent-template",
+      "status": "completed",
+      "started_at": "2026-08-21T18:37:57+0900",
+      "summary": "server/agents/common/ 골격 3종 — card.build_agent_card(name·description·base_url·mount_path·skills·version)이 절대 URL(base_url+mount_path+'/', 마운트 서브앱의 307 회피) 카드를 만들고, executor.BatonAgentExecutor(skill_ids: frozenset[str], async handle(self, skill_id: str, payload: dict) -> dict)가 미선언 스킬·비정형 요청·핸들러 예외를 {skill_id,status,data} 고정 봉투(ok/failed)로 차단하며, app.create_agent_app(card=, executor=)가 JSON-RPC + agent-card 라우트만 연 FastAPI 서브앱을 반환. a2a-sdk 1.1.2는 protobuf 타입(a2a.types)이라 카드 url 은 supported_interfaces[0].url 에 있다. server/tests/dummy_agent.py 로 골격 검증(4종 증명), server/pyproject.toml 의존성은 a2a-sdk[fastapi]로 교체.",
+      "completed_at": "2026-08-21T18:46:10+0900"
+    },
+    {
+      "step": 2,
+      "name": "agents-llm",
+      "status": "completed",
+      "started_at": "2026-08-21T18:46:10+0900",
+      "summary": "LLM 에이전트 3종을 common 골격에서 파생 — bank_a(/agents/bank-a, 스킬 check_suspicious_transfer·file_relief_claim), bank_b(/agents/bank-b, suspend_fraud_account), fss_relief(/agents/fss-relief, draft_relief_application·explain_deadlines). 각 모듈은 MOUNT_PATH·NAME·SKILLS·EXECUTOR_CLASS·create_app(base_url=) 를 노출하고 mock 데이터는 <agent>/data/*.json 안에만 둔다. common/llm.py 는 lazy 클라이언트(get_client: 키 없으면 호출 시점 RuntimeError) + ask_structured(model=claude-opus-5, output_config={effort:low, format:{type:json_schema,schema}}) 로 정형 JSON 만 받고, 각 에이전트가 정해진 필드만 뽑아 조립한다. 접수번호는 코드가 발행(BANKA-/BANKB-YYYYMMDD-NNNN, 에이전트 인스턴스별 일별 순번) — fss_relief 는 접수하지 않으므로 없음. PROCESS.md 반영으로 PRD 와 달라진 점: (1) 3영업일 기산점은 지급정지일이 아니라 '피해구제를 신청한 날'(시행령 제3조제2항 후단), (2) fss_relief 는 신청을 접수하지 않고 초안·시한만 제공(법 제3조제1항 vs 제5·9·10조), (3) bank_b 는 requester_institution 없으면 접수 거부 — 요청 주체는 피해자가 아니라 송금은행(법 제3조제4항), (4) 필수 첨부는 신분증 사본이며 사건사고사실확인원은 법정 필수가 아님, (5) '즉시'·'지체 없이' 항목은 legal_deadline_days=None 으로 두고 임의 일수를 만들지 않음. 테스트 5종(test_llm·test_agent 공통계약 parametrize·test_bank_a·test_bank_b·test_fss_relief) 추가, LLM 호출은 전부 mock — ANTHROPIC_API_KEY 없이 122 passed.",
+      "completed_at": "2026-08-21T20:00:54+0900"
+    },
+    {
+      "step": 3,
+      "name": "agent-credit-guard",
+      "status": "completed",
+      "started_at": "2026-08-21T20:00:23+0900",
+      "summary": "규칙 기반 에이전트 credit_guard(/agents/credit-guard) — LLM 을 import 조차 하지 않으면서 step 1 골격(build_agent_card·BatonAgentExecutor·create_agent_app)을 다른 3종과 동일하게 쓴다. 스킬 1개 register_identity_theft_block(명의도용 차단 등록), 요구 payload 4항목은 pd.fss.or.kr 유의사항의 수집 항목 — name·resident_registration_number(000000-0000000)·mobile_phone(010-0000-0000)·phone(00-000-0000). 누락·형식 이탈은 추측 처리하지 않고 SkillPayloadError → failed/invalid_payload 봉투로 '어떤 필드가 왜' 를 돌려준다(이를 위해 common/executor.py 에 SkillPayloadError 1종을 추가 — 전용 봉투가 아니라 표준 실패 코드). 기관은 금감원 개인정보 노출자 사고예방시스템(pd.fss.or.kr) + KAIT 명의도용방지서비스(msafer.or.kr) 를 묶은 데모용 가상 기관으로 표기(PRD 의 '신용정보원'은 사실 오류 — PROCESS.md 「PRD와의 차이」 #4). 응답은 두 제도를 분리해 담고 정직성 필수 항목을 포함 — 전파 30초~1시간 + 미전파 기관 존재 고지, 유효기간 expires_at=None(미확인 #20), 등록번호는 코드 발행(CGUARD-YYYYMMDD-NNNN)이되 '실제 제도에 없는 데모 식별자' 명시(#19·#20), M-Safer 가입제한은 09:00~22:00 규칙으로 available_now/applied 결정(is_block_service_open). mock 데이터는 credit_guard/data/identity_block_rules.json 안에만. test_credit_guard.py 11종 + test_agent.py 공통 계약 parametrize 에 credit_guard 추가 + test_app.py 에 invalid_payload 봉투 계약 1종 — ANTHROPIC_API_KEY 없이 139 passed.",
+      "completed_at": "2026-08-21T20:07:06+0900"
+    },
+    {
+      "step": 4,
+      "name": "mydata-server",
+      "status": "completed",
+      "started_at": "2026-08-21T20:07:06+0900",
+      "summary": "모의 마이데이터 서버 — server/mydata/{__init__(create_mydata_app),server.py,data/*.json,README.md}. 라우트 3개(마운트 경로 /mydata 기준 실제 주소는 /mydata + 아래 경로): POST /v2/oauth/2.0/token (개별인증-002 접근토큰 발급, x-www-form-urlencoded: org_code·grant_type=authorization_code·code·client_id·client_secret·redirect_uri → token_type/access_token/expires_in/refresh_token/refresh_token_expires_in/scope), GET /v2/bank/accounts (은행-001 계좌 목록: query org_code·limit·search_timestamp?·next_page? → rsp_code·rsp_msg·search_timestamp·next_page?·account_cnt·account_list[]), POST /v2/bank/accounts/deposit/transactions (은행-004 수신계좌 거래내역: body org_code·account_num·seqno?·from_date·to_date·next_page?·limit → rsp_code·rsp_msg·next_page?·trans_cnt·trans_list[trans_dtime·trans_no·trans_type·trans_class·currency_code·trans_amt·balance_amt·trans_memo]). 규격은 developers.mydatakorea.org 에서 직접 확인(조회 2026-08-21) — 은행 업권 v2(시행 2025-09-30), 개별인증 v2(시행 2025-10-24)라 ADR-010 이 적은 v240930 과 달리 경로 접두사가 /v2 다. 출처·필드·미확인 항목은 server/mydata/README.md 에 표로 기록. 별첨 미공개로 확인 못한 값(rsp_code 체계·account_type·account_status·org_code·scope·정렬순서·next_page 커서 형식)은 형식만 규격을 지키고 '데모 임의값'으로 명시. 모의 인증이지만 접근토큰 게이트는 실물 — 토큰 없이 계좌·거래내역 조회는 401 + rsp_code 로 거부(x-api-tran-id·x-api-type 은 미검증, tran-id 는 응답 헤더로 echo). 합성 거래내역은 절대 날짜를 저장하지 않고 build_transaction_list(now=) 가 data/bank_transactions.json 의 days_ago 오프셋으로 조립(평소 정기거래 25건 + 이상거래 1건 = 당일 14:02 · 4,980,000원 출금, 은행A 의 tr-today-01 과 날짜·시각·금액 일치). 테스트는 _now 를 고정해 결정론 검증 — test_server.py 14종 추가, 총 153 passed.",
+      "completed_at": "2026-08-21T20:20:21+0900"
+    },
+    {
+      "step": 5,
+      "name": "server-runner",
+      "status": "completed",
+      "started_at": "2026-08-21T20:20:21+0900",
+      "summary": "server/run.py — create_root_app() 이 한 FastAPI 프로세스에 서브앱 5개를 마운트한다 (ADR-007). 마운트 경로: /mydata(create_mydata_app()), /agents/bank-a, /agents/bank-b, /agents/fss-relief, /agents/credit-guard(각 module.create_app(base_url=)). 마운트 경로는 각 에이전트 모듈의 MOUNT_PATH 를 그대로 쓰고(하이픈 표기), 루트('/')는 orchestrator 자리로 비워 뒀다 — 지금은 404, task 1 에서 붙인다. 환경변수는 run.py 에서만 읽는다: BATON_BASE_URL(기본 http://localhost:8000). 카드 URL 형식은 {BATON_BASE_URL}{MOUNT_PATH}/ 이며(끝 슬래시 필수 — 서브앱 307 회피), 카드 조회 경로는 {BATON_BASE_URL}{MOUNT_PATH}/.well-known/agent-card.json, JSON-RPC 엔드포인트는 카드의 supportedInterfaces[0].url 이다 — 레지스트리는 이 URL 만 알면 된다(실서비스 전환 = URL 교체). GET /health → {status:'ok', mounts:[마운트 경로 5개]} 하나만 추가(배포 헬스체크·상시 가동 확인용). .env 로딩(python-dotenv)과 uvicorn 기동(0.0.0.0:8000)은 __main__ 블록에서만 하고, `python server/run.py` 직접 실행 시 sys.path 에 저장소 루트를 넣어 server 패키지를 찾게 한다. ANTHROPIC_API_KEY 없이 기동 성공(LLM 은 호출 시점 lazy). test_run.py 8종 추가 — 카드 4종 마운트 경로·절대 URL parametrize, /mydata 마운트, /health 마운트 목록(= orchestrator 미마운트 증명), 키 없는 기동, 그리고 빈 포트를 잡아 실제 uvicorn 을 띄우고 A2ACardResolver 로 카드를 해석해 ClientFactory 로 message/send 를 왕복하는 실 HTTP A2A 테스트 1종(ADR-001, 규칙 기반 credit-guard 라 키 불필요). 총 161 passed (키 없이도 동일).",
+      "completed_at": "2026-08-21T20:25:24+0900"
+    }
+  ],
+  "created_at": "2026-08-21T18:32:06+0900",
+  "completed_at": "2026-08-21T20:25:24+0900"
+}

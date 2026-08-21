@@ -9,10 +9,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+*.egg-info/
 
 # secrets
 .env
 .env.*
+!.env.example
 
 # phase execution outputs
 phases/**/phase*-output.json

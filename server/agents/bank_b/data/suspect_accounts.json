@@ -1,0 +1,33 @@
+{
+  "institution": "은행B",
+  "accounts": [
+    {
+      "account_number": "302-9911-224466",
+      "holder": "박지훈",
+      "product": "입출금통장",
+      "branch": "구로디지털지점",
+      "opened_at": "2026-08-11",
+      "balance_krw": 5127000,
+      "fraud_indicators": [
+        "개설 10일 이내 신규계좌",
+        "당일 서로 다른 3개 은행에서 입금 집중",
+        "입금 직후 ATM 출금 시도 2회",
+        "타 금융회사 피해구제 신청 2건 접수"
+      ],
+      "recent_deposits": [
+        {"at": "2026-08-21T13:48:00+09:00", "amount_krw": 3200000, "from_bank": "은행C"},
+        {"at": "2026-08-21T14:02:00+09:00", "amount_krw": 4980000, "from_bank": "은행A"},
+        {"at": "2026-08-21T14:19:00+09:00", "amount_krw": 2750000, "from_bank": "은행D"}
+      ]
+    }
+  ],
+  "notification_targets": [
+    {"target": "지급정지된 사기이용계좌의 명의인", "legal_basis": "법 제4조제2항제1호"},
+    {"target": "피해구제 신청을 한 피해자", "legal_basis": "법 제4조제2항제2호"},
+    {"target": "법 제3조제3항·제6조제2항으로 통지된 피해자", "legal_basis": "법 제4조제2항제3호"},
+    {"target": "피해금을 송금·이체한 계좌를 관리하는 금융회사", "legal_basis": "법 제4조제2항제4호"},
+    {"target": "금융감독원", "legal_basis": "법 제4조제2항제5호"},
+    {"target": "수사기관(정보제공·지급정지 요청이 있었던 경우)", "legal_basis": "법 제4조제2항제6호"}
+  ],
+  "notice": "합성 데이터 — 실제 계좌가 아니다"
+}

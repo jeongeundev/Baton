@@ -1,0 +1,64 @@
+{
+  "_note": "절대 시각을 두지 않는다 — days_ago 오프셋과 시각만 두고 조회 시점 기준으로 조립한다 (../README.md)",
+  "account_num": "1102345678901",
+  "opening_balance_krw": 4120000,
+  "currency_code": "KRW",
+  "recurring": [
+    {
+      "trans_type": "03",
+      "trans_class": "자동이체",
+      "time": "09:05",
+      "amount_krw": 3120000,
+      "trans_memo": "급여",
+      "days_ago": [5, 35, 65]
+    },
+    {
+      "trans_type": "02",
+      "trans_class": "자동이체",
+      "time": "07:30",
+      "amount_krw": 650000,
+      "trans_memo": "월세",
+      "days_ago": [7, 37, 67]
+    },
+    {
+      "trans_type": "02",
+      "trans_class": "자동이체",
+      "time": "07:35",
+      "amount_krw": 128000,
+      "trans_memo": "통신요금",
+      "days_ago": [12, 42, 72]
+    },
+    {
+      "trans_type": "02",
+      "trans_class": "자동이체",
+      "time": "08:10",
+      "amount_krw": 340000,
+      "trans_memo": "카드대금",
+      "days_ago": [14, 44, 74]
+    },
+    {
+      "trans_type": "02",
+      "trans_class": "인터넷뱅킹",
+      "time": "20:12",
+      "amount_krw": 180000,
+      "trans_memo": "생활비 이체",
+      "days_ago": [3, 10, 17, 24, 31, 38, 45, 52, 59, 66]
+    },
+    {
+      "trans_type": "02",
+      "trans_class": "인터넷뱅킹",
+      "time": "12:40",
+      "amount_krw": 60000,
+      "trans_memo": "모임회비",
+      "days_ago": [9, 40, 71]
+    }
+  ],
+  "anomaly": {
+    "trans_type": "02",
+    "trans_class": "인터넷뱅킹",
+    "time": "14:02",
+    "amount_krw": 4980000,
+    "trans_memo": "박지훈",
+    "days_ago": 0
+  }
+}

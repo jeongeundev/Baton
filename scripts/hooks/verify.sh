@@ -40,10 +40,16 @@ fi
 PY_TESTS=$(find . \( -name 'test_*.py' -o -name '*_test.py' \) \
   -not -path './node_modules/*' -not -path './.venv/*' -not -path './.git/*' | head -1)
 
-# pytest 실행파일 대신 python3 -m 을 쓴다 — pyenv shim 은 있는데
+# 프로젝트 .venv 가 있으면 그 인터프리터를 쓴다 — 시스템 python3 에는
+# a2a-sdk/anthropic/cryptography/pytest-asyncio 가 없다.
+# .venv 가 없는 환경에서도 훅이 조용히 통과하도록 시스템 python3 로 폴백한다.
+PY=python3
+if [ -x "$ROOT/.venv/bin/python" ]; then PY="$ROOT/.venv/bin/python"; fi
+
+# pytest 실행파일 대신 python -m 을 쓴다 — pyenv shim 은 있는데
 # 활성 버전에는 pytest 가 없는 경우를 피하기 위해.
-if [ -n "$PY_TESTS" ] && python3 -c 'import pytest' >/dev/null 2>&1; then
-  run "pytest" python3 -m pytest -q
+if [ -n "$PY_TESTS" ] && "$PY" -c 'import pytest' >/dev/null 2>&1; then
+  run "pytest" "$PY" -m pytest -q
 fi
 
 if [ -n "$FAILED" ]; then

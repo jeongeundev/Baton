@@ -1,0 +1,120 @@
+{
+  "institution": "명의보호 통합 창구 (데모용 가상 기관)",
+  "demo_notice": "실제로는 하나의 창구가 아니다 — 금융감독원(pd.fss.or.kr)과 한국정보통신진흥협회(msafer.or.kr)에 각각 신청해야 한다. 이 에이전트는 두 창구를 묶어 보여주는 데모용 가상 기관이다",
+  "required_fields": [
+    {
+      "field": "name",
+      "label": "성명",
+      "pattern": "^[가-힣A-Za-z][가-힣A-Za-z ]{0,29}$",
+      "format_hint": "한글 또는 영문 성명",
+      "source": "pd.fss.or.kr 유의사항 — 수집 개인정보"
+    },
+    {
+      "field": "resident_registration_number",
+      "label": "주민등록번호",
+      "pattern": "^\\d{6}-\\d{7}$",
+      "format_hint": "000000-0000000",
+      "source": "pd.fss.or.kr 유의사항 — 고유식별정보"
+    },
+    {
+      "field": "mobile_phone",
+      "label": "휴대폰 번호",
+      "pattern": "^01\\d-\\d{3,4}-\\d{4}$",
+      "format_hint": "010-0000-0000",
+      "source": "pd.fss.or.kr 유의사항 — 본인인증 및 해제에 사용"
+    },
+    {
+      "field": "phone",
+      "label": "전화번호",
+      "pattern": "^\\d{2,3}-\\d{3,4}-\\d{4}$",
+      "format_hint": "00-000-0000",
+      "source": "pd.fss.or.kr 유의사항 — 수집 개인정보"
+    }
+  ],
+  "exposure_registration": {
+    "system": "개인정보 노출자 사고예방시스템",
+    "operator": "금융감독원",
+    "channel": "pd.fss.or.kr",
+    "restricted_transactions": [
+      "신규계좌 개설",
+      "신용카드 발급",
+      "휴대전화 단말기 할부구입 시 보증보험 가입",
+      "오픈뱅킹"
+    ],
+    "discretionary_restrictions": {
+      "examples": ["금액에 따른 이체 제한", "모바일 앱 로그인 차단"],
+      "note": "각 금융회사 정책에 따라 달라진다 (pd.fss.or.kr FAQ Q9)"
+    },
+    "propagation": {
+      "min_seconds": 30,
+      "max_seconds": 3600,
+      "note": "전파 주기는 최소 30초 ~ 최대 1시간이며, 전파기관 목록에 없는 금융회사·렌트사 등에는 전파되지 않는다 (pd.fss.or.kr FAQ Q11·Q12)"
+    },
+    "expires_at": null,
+    "expiry_note": "등록의 유효기간(자동 만료) 규정은 1차 자료에서 확인하지 못했다 — 지어내지 않는다 (docs/PROCESS.md 미확인 #20)",
+    "personal_data_retention": {
+      "years": 1,
+      "basis": "등록해제일",
+      "note": "보존기간이지 등록 유효기간이 아니다"
+    },
+    "release": {
+      "online": "본인인증(휴대전화·아이핀·공동인증서) 후 해제 신청",
+      "offline": "신분증 지참 후 금융감독원 또는 등록 가능 금융기관 방문",
+      "note": "등록 시점의 휴대전화 번호가 바뀌었거나 기억나지 않으면 시중은행 방문 해제만 가능하다"
+    },
+    "offline_channels": [
+      "금융감독원",
+      "국민은행", "신한은행", "우리은행", "하나은행", "SC제일은행", "씨티은행",
+      "경남은행", "광주은행", "대구은행", "부산은행", "전북은행", "제주은행",
+      "농협은행", "수협은행", "기업은행", "산업은행",
+      "농협중앙회", "수협중앙회", "새마을금고중앙회"
+    ],
+    "legal_basis": [
+      "금융위원회의 설치 등에 관한 법률 제17조·제37조, 같은 법 시행령 제22조의2제1항 (금융감독원)",
+      "신용정보의 이용 및 보호에 관한 법률 시행령 제37조의2제4항 (금융회사)"
+    ],
+    "consent_exception": "개인정보 보호법 제15조제1항제2호·제3호 및 제24조의2제1항제1호에 따라 정보주체 동의 없이 처리된다"
+  },
+  "msafer": {
+    "system": "명의도용방지서비스 (M-Safer)",
+    "operator": "한국정보통신진흥협회(KAIT)",
+    "channel": "msafer.or.kr",
+    "subscription_status_inquiry": {
+      "label": "가입사실현황조회",
+      "available_hours": "24시간",
+      "scope": "조회일 기준 본인 명의로 개통된 전기통신서비스 회선 현황",
+      "legal_basis": "전기통신사업법 제32조의6제1항제2호"
+    },
+    "subscription_block": {
+      "label": "가입제한",
+      "service_hours": "09:00~22:00",
+      "service_open_at": "09:00",
+      "service_close_at": "22:00",
+      "scope": "이동전화 신규가입·번호이동·기기변경·명의변경",
+      "maintained_until": "본인이 해제할 때까지",
+      "legal_basis": "전기통신사업법 제32조의6제1항제3호",
+      "release_note": "가입된 이용자는 언제든 해지를 요청할 수 있고 사업자는 요청 즉시 조치해야 한다 (전기통신사업법 제32조의6제4항, 2026. 5. 19. 신설)"
+    }
+  },
+  "also_recommended": [
+    {
+      "service": "여신거래 안심차단",
+      "channel": "거래 중인 금융회사 방문",
+      "purpose": "신용대출·카드론·신용카드 발급 등 신규 여신거래 사전 차단",
+      "note": "상세 절차·필요 항목은 1차 자료로 확인하지 못했다 (docs/PROCESS.md 미확인 #22)"
+    },
+    {
+      "service": "본인계좌 일괄지급정지 / 신용카드 분실신고",
+      "channel": "계좌정보통합관리서비스(payinfo.or.kr)",
+      "purpose": "이용 중인 계좌·카드의 추가 피해 차단"
+    },
+    {
+      "service": "도용 회선 발견 시 회선해지·명의도용 신고",
+      "channel": "해당 이동통신사",
+      "purpose": "본인 명의로 몰래 개통된 회선 정리"
+    }
+  ],
+  "registration_number_note": "실제 제도에는 공개된 등록번호 개념이 없다 — 이 번호는 데모의 대조용 식별자다 (docs/PROCESS.md 미확인 #20)",
+  "source": "docs/PROCESS.md D 영역 — 1차 자료(pd.fss.or.kr 유의사항·FAQ, msafer.or.kr, 전기통신사업법) 확인분",
+  "notice": "합성 데이터 — 실제 등록 창구가 아니다"
+}
