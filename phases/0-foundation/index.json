@@ -16,7 +16,7 @@
       "status": "completed",
       "started_at": "2026-08-21T18:37:57+0900",
       "summary": "server/agents/common/ 골격 3종 — card.build_agent_card(name·description·base_url·mount_path·skills·version)이 절대 URL(base_url+mount_path+'/', 마운트 서브앱의 307 회피) 카드를 만들고, executor.BatonAgentExecutor(skill_ids: frozenset[str], async handle(self, skill_id: str, payload: dict) -> dict)가 미선언 스킬·비정형 요청·핸들러 예외를 {skill_id,status,data} 고정 봉투(ok/failed)로 차단하며, app.create_agent_app(card=, executor=)가 JSON-RPC + agent-card 라우트만 연 FastAPI 서브앱을 반환. a2a-sdk 1.1.2는 protobuf 타입(a2a.types)이라 카드 url 은 supported_interfaces[0].url 에 있다. server/tests/dummy_agent.py 로 골격 검증(4종 증명), server/pyproject.toml 의존성은 a2a-sdk[fastapi]로 교체.",
-      "completed_at": "2026-08-21T19:05:00+0900"
+      "completed_at": "2026-08-21T18:46:10+0900"
     },
     {
       "step": 2,
