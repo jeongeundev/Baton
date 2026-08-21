@@ -7,7 +7,8 @@
       "name": "repo-setup",
       "status": "completed",
       "started_at": "2026-08-21T18:32:06+0900",
-      "summary": ".venv + server 패키지 골격(agents/common·mydata·orchestrator·tests)과 web 수동 스캐폴딩(Next 15.5.23·TS strict·Tailwind v4·vitest+jsdom)을 세우고, 루트 pytest/npm 프록시 검증 인프라와 verify.sh(.venv 감지)·tdd-guard.sh(server/tests 인식) 훅을 정합화"
+      "summary": ".venv + server 패키지 골격(agents/common·mydata·orchestrator·tests)과 web 수동 스캐폴딩(Next 15.5.23·TS strict·Tailwind v4·vitest+jsdom)을 세우고, 루트 pytest/npm 프록시 검증 인프라와 verify.sh(.venv 감지)·tdd-guard.sh(server/tests 인식) 훅을 정합화",
+      "completed_at": "2026-08-21T18:37:57+0900"
     },
     {
       "step": 1,
