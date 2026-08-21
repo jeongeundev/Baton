@@ -45,7 +45,10 @@
     {
       "step": 5,
       "name": "server-runner",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-21T20:20:21+0900",
+      "summary": "server/run.py — create_root_app() 이 한 FastAPI 프로세스에 서브앱 5개를 마운트한다 (ADR-007). 마운트 경로: /mydata(create_mydata_app()), /agents/bank-a, /agents/bank-b, /agents/fss-relief, /agents/credit-guard(각 module.create_app(base_url=)). 마운트 경로는 각 에이전트 모듈의 MOUNT_PATH 를 그대로 쓰고(하이픈 표기), 루트('/')는 orchestrator 자리로 비워 뒀다 — 지금은 404, task 1 에서 붙인다. 환경변수는 run.py 에서만 읽는다: BATON_BASE_URL(기본 http://localhost:8000). 카드 URL 형식은 {BATON_BASE_URL}{MOUNT_PATH}/ 이며(끝 슬래시 필수 — 서브앱 307 회피), 카드 조회 경로는 {BATON_BASE_URL}{MOUNT_PATH}/.well-known/agent-card.json, JSON-RPC 엔드포인트는 카드의 supportedInterfaces[0].url 이다 — 레지스트리는 이 URL 만 알면 된다(실서비스 전환 = URL 교체). GET /health → {status:'ok', mounts:[마운트 경로 5개]} 하나만 추가(배포 헬스체크·상시 가동 확인용). .env 로딩(python-dotenv)과 uvicorn 기동(0.0.0.0:8000)은 __main__ 블록에서만 하고, `python server/run.py` 직접 실행 시 sys.path 에 저장소 루트를 넣어 server 패키지를 찾게 한다. ANTHROPIC_API_KEY 없이 기동 성공(LLM 은 호출 시점 lazy). test_run.py 8종 추가 — 카드 4종 마운트 경로·절대 URL parametrize, /mydata 마운트, /health 마운트 목록(= orchestrator 미마운트 증명), 키 없는 기동, 그리고 빈 포트를 잡아 실제 uvicorn 을 띄우고 A2ACardResolver 로 카드를 해석해 ClientFactory 로 message/send 를 왕복하는 실 HTTP A2A 테스트 1종(ADR-001, 규칙 기반 credit-guard 라 키 불필요). 총 161 passed (키 없이도 동일).",
+      "completed_at": "2026-08-21T20:24:35+0900"
     }
   ],
   "created_at": "2026-08-21T18:32:06+0900"
