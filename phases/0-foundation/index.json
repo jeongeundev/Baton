@@ -40,7 +40,7 @@
       "status": "completed",
       "started_at": "2026-08-21T20:07:06+0900",
       "summary": "모의 마이데이터 서버 — server/mydata/{__init__(create_mydata_app),server.py,data/*.json,README.md}. 라우트 3개(마운트 경로 /mydata 기준 실제 주소는 /mydata + 아래 경로): POST /v2/oauth/2.0/token (개별인증-002 접근토큰 발급, x-www-form-urlencoded: org_code·grant_type=authorization_code·code·client_id·client_secret·redirect_uri → token_type/access_token/expires_in/refresh_token/refresh_token_expires_in/scope), GET /v2/bank/accounts (은행-001 계좌 목록: query org_code·limit·search_timestamp?·next_page? → rsp_code·rsp_msg·search_timestamp·next_page?·account_cnt·account_list[]), POST /v2/bank/accounts/deposit/transactions (은행-004 수신계좌 거래내역: body org_code·account_num·seqno?·from_date·to_date·next_page?·limit → rsp_code·rsp_msg·next_page?·trans_cnt·trans_list[trans_dtime·trans_no·trans_type·trans_class·currency_code·trans_amt·balance_amt·trans_memo]). 규격은 developers.mydatakorea.org 에서 직접 확인(조회 2026-08-21) — 은행 업권 v2(시행 2025-09-30), 개별인증 v2(시행 2025-10-24)라 ADR-010 이 적은 v240930 과 달리 경로 접두사가 /v2 다. 출처·필드·미확인 항목은 server/mydata/README.md 에 표로 기록. 별첨 미공개로 확인 못한 값(rsp_code 체계·account_type·account_status·org_code·scope·정렬순서·next_page 커서 형식)은 형식만 규격을 지키고 '데모 임의값'으로 명시. 모의 인증이지만 접근토큰 게이트는 실물 — 토큰 없이 계좌·거래내역 조회는 401 + rsp_code 로 거부(x-api-tran-id·x-api-type 은 미검증, tran-id 는 응답 헤더로 echo). 합성 거래내역은 절대 날짜를 저장하지 않고 build_transaction_list(now=) 가 data/bank_transactions.json 의 days_ago 오프셋으로 조립(평소 정기거래 25건 + 이상거래 1건 = 당일 14:02 · 4,980,000원 출금, 은행A 의 tr-today-01 과 날짜·시각·금액 일치). 테스트는 _now 를 고정해 결정론 검증 — test_server.py 14종 추가, 총 153 passed.",
-      "completed_at": "2026-08-21T20:19:44+0900"
+      "completed_at": "2026-08-21T20:20:21+0900"
     },
     {
       "step": 5,
