@@ -1,0 +1,56 @@
+{
+  "institution": "금융감독원",
+  "form": {
+    "name": "피해구제신청서",
+    "legal_basis": "「통신사기피해환급법 시행령」 별지 제1호서식",
+    "sections": {
+      "victim": ["name", "birth_date", "address", "phone", "mobile", "email"],
+      "transfer": ["bank", "branch", "product", "account_number", "holder", "occurred_at", "amount_krw"],
+      "fraud_account": ["bank", "account_number", "holder", "deposited_at", "amount_krw"],
+      "refund_account": ["bank", "account_number", "holder"]
+    },
+    "agency_filled": ["접수번호", "접수일자"]
+  },
+  "required_attachments": ["피해자의 신분증 사본 1부"],
+  "false_claim_warning": "거짓으로 신청하면 법 제16조제1호에 따라 3년 이하의 징역 또는 3천만원 이하의 벌금에 처해진다",
+  "submit_to": {
+    "institution_type": "피해금을 송금·이체한 계좌를 관리하는 금융회사",
+    "legal_basis": "법 제3조제1항",
+    "fss_receives_application": false,
+    "fss_role": [
+      "채권소멸절차 개시공고 (법 제5조)",
+      "채권소멸 통지 (법 제9조)",
+      "피해환급금 결정·통지 (법 제10조)"
+    ]
+  },
+  "written_submission": {
+    "days": 3,
+    "unit": "business_days",
+    "basis": "피해구제를 신청한 날",
+    "legal_basis": "시행령 제3조제2항 후단",
+    "applies_to": "전화·구술로 신청한 경우",
+    "grace_days": 14,
+    "grace_unit": "calendar_days",
+    "grace_legal_basis": "시행령 제3조제3항"
+  },
+  "deadlines": [
+    {"id": "T1", "label": "피해구제 서면 신청서류 제출", "value": 3, "unit": "business_days", "basis": "피해구제를 신청한 날", "legal_basis": "시행령 제3조제2항 후단"},
+    {"id": "T2", "label": "서류 미제출 시 추가 유예", "value": 14, "unit": "calendar_days", "basis": "금융회사 통지일", "legal_basis": "시행령 제3조제3항"},
+    {"id": "T6", "label": "채권소멸절차 개시공고 게시", "value": 2, "unit": "months", "basis": "공고일", "legal_basis": "시행령 제6조제3항"},
+    {"id": "T7", "label": "공고 후 추가 피해구제 신청", "value": 2, "unit": "months", "basis": "공고일", "legal_basis": "법 제6조제1항"},
+    {"id": "T8", "label": "명의인 이의제기", "value": 2, "unit": "months", "basis": "공고일", "legal_basis": "법 제7조제1항"},
+    {"id": "T9", "label": "채권 소멸", "value": 2, "unit": "months", "basis": "최초 개시공고일", "legal_basis": "법 제9조제1항"},
+    {"id": "T10", "label": "피해환급금 결정·통지", "value": 14, "unit": "calendar_days", "basis": "채권이 소멸된 날", "legal_basis": "법 제10조제1항"},
+    {"id": "T11", "label": "환급 지급 사실 금융감독원 통지", "value": 3, "unit": "calendar_days", "basis": "환급금을 지급한 날", "legal_basis": "시행령 제9조제2항"}
+  ],
+  "no_numeric_deadline": [
+    {"action": "지급정지 조치", "timing": "즉시", "legal_basis": "법 제4조제1항"},
+    {"action": "지급정지 통지", "timing": "지체 없이", "legal_basis": "법 제4조제2항"},
+    {"action": "채권소멸절차 개시공고 요청", "timing": "지체 없이", "legal_basis": "법 제5조제1항"},
+    {"action": "채권소멸절차 개시공고", "timing": "지체 없이", "legal_basis": "법 제5조제2항"},
+    {"action": "이의제기 접수 통지", "timing": "즉시", "legal_basis": "법 제7조제2항"},
+    {"action": "피해환급금 지급", "timing": "지체 없이", "legal_basis": "법 제10조제1항 후단"}
+  ],
+  "refund_formula": "총피해금액이 소멸채권 금액을 넘으면 소멸채권 × (개별 피해금액 / 총피해금액), 그 밖에는 피해금액 전액 (법 제10조제2항)",
+  "source": "docs/PROCESS.md C 영역 — 1차 자료(법·시행령·별지 서식) 확인분"
+}

@@ -21,13 +21,16 @@
     {
       "step": 2,
       "name": "agents-llm",
-      "status": "pending",
-      "started_at": "2026-08-21T18:46:10+0900"
+      "status": "completed",
+      "started_at": "2026-08-21T18:46:10+0900",
+      "summary": "LLM 에이전트 3종을 common 골격에서 파생 — bank_a(/agents/bank-a, 스킬 check_suspicious_transfer·file_relief_claim), bank_b(/agents/bank-b, suspend_fraud_account), fss_relief(/agents/fss-relief, draft_relief_application·explain_deadlines). 각 모듈은 MOUNT_PATH·NAME·SKILLS·EXECUTOR_CLASS·create_app(base_url=) 를 노출하고 mock 데이터는 <agent>/data/*.json 안에만 둔다. common/llm.py 는 lazy 클라이언트(get_client: 키 없으면 호출 시점 RuntimeError) + ask_structured(model=claude-opus-5, output_config={effort:low, format:{type:json_schema,schema}}) 로 정형 JSON 만 받고, 각 에이전트가 정해진 필드만 뽑아 조립한다. 접수번호는 코드가 발행(BANKA-/BANKB-YYYYMMDD-NNNN, 에이전트 인스턴스별 일별 순번) — fss_relief 는 접수하지 않으므로 없음. PROCESS.md 반영으로 PRD 와 달라진 점: (1) 3영업일 기산점은 지급정지일이 아니라 '피해구제를 신청한 날'(시행령 제3조제2항 후단), (2) fss_relief 는 신청을 접수하지 않고 초안·시한만 제공(법 제3조제1항 vs 제5·9·10조), (3) bank_b 는 requester_institution 없으면 접수 거부 — 요청 주체는 피해자가 아니라 송금은행(법 제3조제4항), (4) 필수 첨부는 신분증 사본이며 사건사고사실확인원은 법정 필수가 아님, (5) '즉시'·'지체 없이' 항목은 legal_deadline_days=None 으로 두고 임의 일수를 만들지 않음. 테스트 5종(test_llm·test_agent 공통계약 parametrize·test_bank_a·test_bank_b·test_fss_relief) 추가, LLM 호출은 전부 mock — ANTHROPIC_API_KEY 없이 122 passed.",
+      "completed_at": "2026-08-21T20:00:23+0900"
     },
     {
       "step": 3,
       "name": "agent-credit-guard",
-      "status": "pending"
+      "status": "pending",
+      "started_at": "2026-08-21T20:00:23+0900"
     },
     {
       "step": 4,

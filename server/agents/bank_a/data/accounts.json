@@ -1,0 +1,90 @@
+{
+  "institution": "은행A",
+  "customer": {
+    "account_id": "acct-001",
+    "holder": "김도현",
+    "account_number": "110-2345-678901",
+    "product": "저축예금",
+    "branch": "역삼지점",
+    "opened_at": "2019-03-11"
+  },
+  "transfers": [
+    {
+      "id": "tr-0817-01",
+      "days_ago": 4,
+      "time": "12:31",
+      "kind": "결제",
+      "channel": "체크카드",
+      "amount_krw": 9800,
+      "counterparty": "김밥천국 역삼점"
+    },
+    {
+      "id": "tr-0818-01",
+      "days_ago": 3,
+      "time": "09:05",
+      "kind": "이체",
+      "channel": "모바일뱅킹",
+      "amount_krw": 350000,
+      "counterparty": "박서연",
+      "counterparty_bank": "은행A",
+      "counterparty_account": "110-8877-114455",
+      "first_time_counterparty": false
+    },
+    {
+      "id": "tr-0818-02",
+      "days_ago": 3,
+      "time": "20:14",
+      "kind": "결제",
+      "channel": "체크카드",
+      "amount_krw": 42500,
+      "counterparty": "이마트 역삼"
+    },
+    {
+      "id": "tr-0819-01",
+      "days_ago": 2,
+      "time": "08:52",
+      "kind": "자동이체",
+      "channel": "자동이체",
+      "amount_krw": 128000,
+      "counterparty": "통신요금"
+    },
+    {
+      "id": "tr-0820-01",
+      "days_ago": 1,
+      "time": "13:20",
+      "kind": "결제",
+      "channel": "체크카드",
+      "amount_krw": 15900,
+      "counterparty": "카페베네 강남"
+    },
+    {
+      "id": "tr-0820-02",
+      "days_ago": 1,
+      "time": "19:47",
+      "kind": "이체",
+      "channel": "모바일뱅킹",
+      "amount_krw": 60000,
+      "counterparty": "정하윤",
+      "counterparty_bank": "은행A",
+      "counterparty_account": "110-4433-992211",
+      "first_time_counterparty": false
+    },
+    {
+      "id": "tr-today-01",
+      "days_ago": 0,
+      "time": "14:02",
+      "kind": "이체",
+      "channel": "모바일뱅킹",
+      "amount_krw": 4980000,
+      "counterparty": "박지훈",
+      "counterparty_bank": "은행B",
+      "counterparty_account": "302-9911-224466",
+      "first_time_counterparty": true
+    }
+  ],
+  "baseline": {
+    "median_transfer_krw": 205000,
+    "max_transfer_krw_90d": 800000,
+    "note": "합성 데이터 — 실제 고객 정보가 아니다"
+  }
+}
