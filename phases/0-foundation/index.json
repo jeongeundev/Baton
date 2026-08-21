@@ -21,7 +21,9 @@
     {
       "step": 2,
       "name": "agents-llm",
-      "status": "pending"
+      "status": "blocked",
+      "started_at": "2026-08-21T18:46:10+0900",
+      "blocked_reason": "docs/PROCESS.md 부재 — 에이전트 스킬 정의·mock 응답 필드·법정 시한이 이 검증표에서 파생되므로 선행 작성이 필요함"
     },
     {
       "step": 3,
