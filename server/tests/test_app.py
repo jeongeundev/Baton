@@ -91,3 +91,15 @@ async def test_handler_exception_becomes_failed_envelope():
 
     # 앱은 죽지 않는다 — 다음 요청이 정상 처리된다
     assert (await _call_skill(app, "echo", {"ok": True}))["status"] == "ok"
+
+
+async def test_payload_rejection_becomes_failed_envelope_with_the_reason():
+    """정형 질의 검증 실패는 사유를 그대로 싣는다 — 추측 처리 대신 거절이다."""
+    app, executor = build_dummy_agent()
+
+    envelope = await _call_skill(app, "picky", {})
+
+    assert envelope["status"] == "failed"
+    assert envelope["skill_id"] == "picky"
+    assert envelope["data"]["code"] == "invalid_payload"
+    assert envelope["data"]["message"] == "amount: 필수 항목이 빠졌다"

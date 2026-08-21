@@ -22,6 +22,16 @@ class SkillRequest(TypedDict):
     payload: dict
 
 
+class SkillPayloadError(Exception):
+    """payload 가 스킬이 요구하는 정형을 벗어났다.
+
+    핸들러가 부족한 값을 추측해 처리하는 대신 던진다 — 사유는 그대로 응답 봉투에 실린다.
+    내부 오류(handler_error)와 달리 호출자가 고칠 수 있는 실패이므로 메시지를 감추지 않는다.
+    """
+
+    code = "invalid_payload"
+
+
 def parse_skill_request(context: RequestContext) -> SkillRequest:
     """A2A 메시지에서 정형 요청 봉투를 꺼낸다.
 
@@ -94,6 +104,8 @@ class BatonAgentExecutor(AgentExecutor):
 
         try:
             data = await self.handle(skill_id, request["payload"])
+        except SkillPayloadError as exc:
+            return failed(skill_id, SkillPayloadError.code, str(exc))
         except Exception:
             # 내부 예외 내용은 응답에 싣지 않는다 — 로그에만 남긴다
             logger.exception("스킬 처리 실패: %s", skill_id)

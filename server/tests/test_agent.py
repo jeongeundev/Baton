@@ -1,8 +1,9 @@
-"""LLM 에이전트 3종의 공통 계약 테스트.
+"""에이전트 4종의 공통 계약 테스트.
 
-증명 대상: 세 에이전트가 전부 server/agents/common/ 골격에서 파생되어
-같은 카드 노출·같은 응답 봉투·같은 미선언 스킬 차단을 갖는다 (ARCHITECTURE).
-LLM 호출은 전부 mock 한다.
+증명 대상: LLM 기반 3종과 규칙 기반 1종(credit_guard)이 전부
+server/agents/common/ 골격에서 파생되어 같은 카드 노출·같은 응답 봉투·
+같은 미선언 스킬 차단을 갖는다 — 단순한 에이전트도 표준만 지키면 붙는다 (ADR-008).
+LLM 호출은 전부 mock 한다 (규칙 기반 에이전트는 mock 자체가 필요 없다).
 """
 
 import httpx
@@ -12,7 +13,7 @@ from a2a.helpers import get_data_parts, new_data_part, new_text_part
 from a2a.types import Message, Role, SendMessageRequest
 from fastapi import FastAPI
 
-from server.agents import bank_a, bank_b, fss_relief
+from server.agents import bank_a, bank_b, credit_guard, fss_relief
 from server.agents.common import llm
 
 BASE_URL = "http://agent.test"
@@ -54,6 +55,20 @@ AGENTS = [
         {"draft_relief_application", "explain_deadlines"},
         ("explain_deadlines", {}),
         id="fss_relief",
+    ),
+    pytest.param(
+        credit_guard,
+        {"register_identity_theft_block"},
+        (
+            "register_identity_theft_block",
+            {
+                "name": "김도현",
+                "resident_registration_number": "910417-1234567",
+                "mobile_phone": "010-2345-6789",
+                "phone": "02-3456-7890",
+            },
+        ),
+        id="credit_guard",
     ),
 ]
 

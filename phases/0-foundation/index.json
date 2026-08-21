@@ -29,8 +29,10 @@
     {
       "step": 3,
       "name": "agent-credit-guard",
-      "status": "pending",
-      "started_at": "2026-08-21T20:00:23+0900"
+      "status": "completed",
+      "started_at": "2026-08-21T20:00:23+0900",
+      "summary": "규칙 기반 에이전트 credit_guard(/agents/credit-guard) — LLM 을 import 조차 하지 않으면서 step 1 골격(build_agent_card·BatonAgentExecutor·create_agent_app)을 다른 3종과 동일하게 쓴다. 스킬 1개 register_identity_theft_block(명의도용 차단 등록), 요구 payload 4항목은 pd.fss.or.kr 유의사항의 수집 항목 — name·resident_registration_number(000000-0000000)·mobile_phone(010-0000-0000)·phone(00-000-0000). 누락·형식 이탈은 추측 처리하지 않고 SkillPayloadError → failed/invalid_payload 봉투로 '어떤 필드가 왜' 를 돌려준다(이를 위해 common/executor.py 에 SkillPayloadError 1종을 추가 — 전용 봉투가 아니라 표준 실패 코드). 기관은 금감원 개인정보 노출자 사고예방시스템(pd.fss.or.kr) + KAIT 명의도용방지서비스(msafer.or.kr) 를 묶은 데모용 가상 기관으로 표기(PRD 의 '신용정보원'은 사실 오류 — PROCESS.md 「PRD와의 차이」 #4). 응답은 두 제도를 분리해 담고 정직성 필수 항목을 포함 — 전파 30초~1시간 + 미전파 기관 존재 고지, 유효기간 expires_at=None(미확인 #20), 등록번호는 코드 발행(CGUARD-YYYYMMDD-NNNN)이되 '실제 제도에 없는 데모 식별자' 명시(#19·#20), M-Safer 가입제한은 09:00~22:00 규칙으로 available_now/applied 결정(is_block_service_open). mock 데이터는 credit_guard/data/identity_block_rules.json 안에만. test_credit_guard.py 11종 + test_agent.py 공통 계약 parametrize 에 credit_guard 추가 + test_app.py 에 invalid_payload 봉투 계약 1종 — ANTHROPIC_API_KEY 없이 139 passed.",
+      "completed_at": "2026-08-21T20:06:26+0900"
     },
     {
       "step": 4,

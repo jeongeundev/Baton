@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
-from server.agents.common.executor import BatonAgentExecutor
+from server.agents.common.executor import BatonAgentExecutor, SkillPayloadError
 
 DUMMY_BASE_URL = "http://agent.test"
 DUMMY_MOUNT_PATH = "/agents/dummy"
@@ -17,11 +17,12 @@ DUMMY_MOUNT_PATH = "/agents/dummy"
 DUMMY_SKILLS = [
     AgentSkill(id="echo", name="에코", description="받은 payload 를 그대로 돌려준다", tags=["test"]),
     AgentSkill(id="boom", name="폭발", description="처리 중 예외를 던진다", tags=["test"]),
+    AgentSkill(id="picky", name="까다로움", description="정형을 벗어난 payload 를 거절한다", tags=["test"]),
 ]
 
 
 class DummyExecutor(BatonAgentExecutor):
-    skill_ids = frozenset({"echo", "boom"})
+    skill_ids = frozenset({"echo", "boom", "picky"})
 
     def __init__(self) -> None:
         self.handled: list[str] = []
@@ -30,6 +31,8 @@ class DummyExecutor(BatonAgentExecutor):
         self.handled.append(skill_id)
         if skill_id == "boom":
             raise RuntimeError("의도된 실패")
+        if skill_id == "picky":
+            raise SkillPayloadError("amount: 필수 항목이 빠졌다")
         return {"echo": payload}
 
 
