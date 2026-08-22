@@ -1,12 +1,18 @@
 """전달 필드 최소화(server/orchestrator/minimize.py) 검증 — 보안 4계층 중 통신 계층.
 
-증명 대상은 넷이다.
+증명 대상은 다섯이다.
 (1) 각 에이전트의 범위는 그 에이전트가 실제로 요구하는 항목과 일치한다 — 허브가 넉넉하게
     잡아두면 최소화는 이름만 남는다.
 (2) 주민등록번호는 credit-guard 범위에만 있다 (같은 사용자 정보라도 은행에는 나가지 않는다).
 (3) 통과 조건은 에이전트 범위와 동의 범위의 교집합이다.
 (4) 필터는 입력을 변형하지 않고, 차단이 없으면 감사 로그도 남지 않는다.
+(5) 잎 값이 컨테이너면 경로가 범위에 있어도 차단된다 — 범위표의 잎은 전부 스칼라이므로
+    컨테이너를 통과시키면 그 안의 내용이 대조 없이 나간다.
 """
+
+import json
+
+import pytest
 
 # 요구 항목은 각 에이전트의 선언에서 가져온다 — 범위표가 조용히 어긋나면 이 테스트가 깨진다
 from server.agents.bank_a.agent import REQUIRED_CLAIM_FIELDS
@@ -16,6 +22,9 @@ from server.agents.fss_relief.agent import REQUIRED_APPLICATION_FIELDS
 from server.orchestrator import audit, minimize
 
 SESSION_ID = "s-1"
+
+# 허용된 잎 경로 아래에 숨겨 넣어 보는 값 — 결과에도 감사 로그에도 남으면 안 된다
+HIDDEN_RRN = "910417-1234567"
 
 BANK_A_PAYLOAD = {
     "victim_name": "김도현",
@@ -150,3 +159,62 @@ def test_nothing_blocked_leaves_no_audit_noise():
     )
 
     assert _blocked_events() == []
+
+
+@pytest.mark.parametrize(
+    "container",
+    [
+        [{"resident_registration_number": HIDDEN_RRN}],
+        ({"resident_registration_number": HIDDEN_RRN},),
+        {HIDDEN_RRN},
+    ],
+    ids=["list", "tuple", "set"],
+)
+def test_container_at_an_allowed_leaf_path_is_blocked(container):
+    """범위표의 잎은 전부 스칼라다 — 경로가 열려 있어도 컨테이너는 통과하지 못한다."""
+    payload = {**BANK_A_PAYLOAD, "damage_detail": container}
+
+    result = minimize.filter_payload(
+        payload,
+        agent_id="bank-a",
+        session_id=SESSION_ID,
+        consent_scope=_full_scope("bank-a"),
+    )
+
+    assert "damage_detail" not in result
+    assert _blocked_events()[0].detail["blocked_fields"] == ["damage_detail"]
+    # 나머지 스칼라는 그대로 통과한다 (회귀 방지)
+    assert result == {key: value for key, value in BANK_A_PAYLOAD.items() if key != "damage_detail"}
+    # 컨테이너 안에 있던 값은 결과 어디에도 없다
+    assert HIDDEN_RRN not in json.dumps(result, ensure_ascii=False)
+
+
+def test_empty_list_is_blocked_too():
+    """특례를 만들지 않는다 — 비어 있어도 컨테이너는 컨테이너다."""
+    payload = {**BANK_A_PAYLOAD, "damage_detail": []}
+
+    result = minimize.filter_payload(
+        payload,
+        agent_id="bank-a",
+        session_id=SESSION_ID,
+        consent_scope=_full_scope("bank-a"),
+    )
+
+    assert "damage_detail" not in result
+    assert _blocked_events()[0].detail["blocked_fields"] == ["damage_detail"]
+
+
+def test_container_nested_in_a_listed_section_is_blocked():
+    """중첩 구획 안에서도 같은 규칙이다 — 잎이면 경로 깊이와 무관하다."""
+    payload = {**BANK_B_PAYLOAD, "officer": {**BANK_B_PAYLOAD["officer"], "contact": [HIDDEN_RRN]}}
+
+    result = minimize.filter_payload(
+        payload,
+        agent_id="bank-b",
+        session_id=SESSION_ID,
+        consent_scope=_full_scope("bank-b"),
+    )
+
+    assert "contact" not in result["officer"]
+    assert _blocked_events()[0].detail["blocked_fields"] == ["officer.contact"]
+    assert HIDDEN_RRN not in json.dumps(result, ensure_ascii=False)

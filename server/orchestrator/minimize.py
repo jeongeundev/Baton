@@ -13,12 +13,20 @@ payload 는 반드시 이 필터를 통과한 것만 쓴다.
 범위는 잎 경로를 전부 열거한다. `victim.*` 같은 와일드카드를 두지 않는 이유는, 서식에 없던
 하위 필드가 payload 에 새로 끼어들었을 때 기본값이 "통과"가 아니라 "차단"이어야 하기 때문이다.
 
+같은 이유로 잎 값이 컨테이너(list·tuple·set)면 경로가 범위에 있어도 차단한다. 범위표의 잎은
+전부 스칼라이므로(PROCESS.md 의 법정 서식이 그렇다) 컨테이너를 통과시키면 그 안에 무엇이
+들어 있든 경로 하나로 대조 없이 나가고, 차단 기록조차 남지 않는다. 리스트가 정말 필요한
+항목이 생기면 그때 범위표에 명시적으로 넣는 것이 순서다.
+
 각 범위의 근거는 에이전트가 선언한 요구 항목과 docs/PROCESS.md 의 법정 서식이다. 여기에
 값을 적어 두는 것은 중복이 아니라 경계다 — 오케스트레이터는 에이전트의 데이터 파일을 읽지
 않는다 (ADR-004).
 """
 
 from server.orchestrator import audit
+
+# 잎 값이 이 중 하나면 범위 대조가 성립하지 않는다 — 경로 하나 뒤에 내용이 숨는다
+CONTAINER_TYPES = (list, tuple, set)
 
 AGENT_FIELD_SCOPES: dict[str, frozenset[str]] = {
     # 시행령 제3조제2항 전단 — 전화·구술 신청 시 금융회사가 확인해야 하는 항목
@@ -104,7 +112,7 @@ def filter_payload(payload: dict, *, agent_id: str, session_id: str, consent_sco
     passed: dict = {}
     blocked: list[str] = []
     for path, value in leaves(payload):
-        if path in allowed:
+        if path in allowed and not isinstance(value, CONTAINER_TYPES):
             _put(passed, path, value)
         else:
             blocked.append(path)

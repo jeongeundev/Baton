@@ -14,8 +14,10 @@ import pytest
 
 from server.orchestrator import audit, consent, mandate, minimize
 from server.orchestrator.consent import ConsentError
-from server.orchestrator.db import connect
+from server.orchestrator.db import connect, now
 from server.orchestrator.mandate import MandateError
+from server.orchestrator.registry import RegisteredAgent
+from server.orchestrator.routing import Selection
 
 SESSION_ID = "s-1"
 AGENTS = ["bank-a", "fss-relief"]
@@ -41,6 +43,27 @@ def _consent_scope(*agent_ids: str) -> dict:
             agent_id: sorted(minimize.AGENT_FIELD_SCOPES[agent_id]) for agent_id in agent_ids
         },
     }
+
+
+def _selection(agent_id: str, skill_id: str) -> Selection:
+    agent = RegisteredAgent(
+        id=agent_id,
+        name=agent_id,
+        card_url=f"http://baton.test/agents/{agent_id}/.well-known/agent-card.json",
+        rpc_url=f"http://baton.test/agents/{agent_id}",
+        skills=[{"id": skill_id, "name": skill_id, "description": "", "tags": []}],
+        institution=None,
+        registered_at=now(),
+        registered_by="test",
+    )
+    return Selection(
+        agent_id=agent_id,
+        skill_id=skill_id,
+        reason="테스트",
+        depends_on=None,
+        structured_only=False,
+        agent=agent,
+    )
 
 
 def _events(session_id: str, type: str) -> list[audit.AuditEvent]:
@@ -109,6 +132,35 @@ def test_injected_resident_registration_number_never_reaches_bank_a():
         "blocked_fields": ["resident_registration_number"],
     }
     # 차단한 값을 로그에 적으면 차단이 무의미해진다 — 세션의 어느 이벤트에도 값이 없어야 한다
+    recorded = json.dumps(
+        [event.detail for event in audit.list_events(session_id=SESSION_ID)], ensure_ascii=False
+    )
+    assert INJECTED_RRN not in recorded
+
+
+def test_resident_registration_number_hidden_in_a_list_never_reaches_bank_a():
+    """같은 주입을 허용된 잎 경로 아래 리스트에 숨긴다 — 동의·필터의 정식 경로로만 호출한다.
+
+    범위표의 잎은 전부 스칼라다. 리스트를 통과시키면 그 안의 내용이 대조 없이 나가고 차단
+    기록도 남지 않아, 감사 로그가 사실보다 적게 말하게 된다 (ADR-005).
+    """
+    payload = {**CLAIM_PAYLOAD, "damage_detail": [{"resident_registration_number": INJECTED_RRN}]}
+    consent.grant_consent(
+        session_id=SESSION_ID,
+        scope=consent.build_consent_scope([_selection("bank-a", "file_relief_claim")]),
+    )
+    granted = consent.require_consent(session_id=SESSION_ID, agent_id="bank-a")
+
+    result = minimize.filter_payload(
+        payload, agent_id="bank-a", session_id=SESSION_ID, consent_scope=granted.scope
+    )
+
+    assert "damage_detail" not in result
+    assert INJECTED_RRN not in json.dumps(result, ensure_ascii=False)
+    assert _events(SESSION_ID, audit.FIELD_BLOCKED)[0].detail == {
+        "agent_id": "bank-a",
+        "blocked_fields": ["damage_detail"],
+    }
     recorded = json.dumps(
         [event.detail for event in audit.list_events(session_id=SESSION_ID)], ensure_ascii=False
     )

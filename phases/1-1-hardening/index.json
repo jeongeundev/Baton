@@ -5,7 +5,9 @@
     {
       "step": 0,
       "name": "minimize-list",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-22T17:41:13+0900",
+      "summary": "minimize.filter_payload 이 잎 값이 컨테이너(list·tuple·set)면 허용 경로여도 차단하고 FIELD_BLOCKED 에 경로만 남기도록 고침 — 리스트에 숨긴 주민등록번호 유출 구멍을 막고 회귀·공격 테스트 6개(뮤테이션 확인 완료)로 증명"
     },
     {
       "step": 1,
@@ -17,5 +19,6 @@
       "name": "dispatch-resilience",
       "status": "pending"
     }
-  ]
+  ],
+  "created_at": "2026-08-22T17:41:13+0900"
 }
