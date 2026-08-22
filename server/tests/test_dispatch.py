@@ -13,11 +13,12 @@
 (4) 동의·위임장 게이트가 막으면 어떤 에이전트도 호출되지 않는다 (ADR-006).
 (5) 접수번호가 회수되고 Work 가 접수됨으로 넘어간다.
 (6) 시한 Work 의 일수는 우리 DEADLINE_SPECS 에서 온다 — 응답이 시한을 바꾸지 못한다.
+(7) 읽을 수 없는 응답 필드가 위임 전체를 중단시키지 못한다 — 못 읽었다는 사실은 감사에 남는다.
+(8) 위임 1건이 예상 못 한 예외로 죽어도 나머지 웨이브는 계속 간다.
 """
 
 import asyncio
 from dataclasses import dataclass, field
-from datetime import date
 
 import httpx
 import pytest
@@ -94,6 +95,22 @@ PAYLOADS = {
         "officer": {"name": "이수진", "position": "피해구제 담당", "contact": "02-1234-5678"},
         "deposit": {"occurred_at": "2026-08-21T14:02:00+09:00", "amount_krw": 4980000},
     },
+}
+
+
+# 은행A 의 응답만 테스트 안에서 갈아끼울 때 쓰는 기본형 — 에이전트 파일은 건드리지 않는다
+BANK_A_ACCEPTED = {
+    "accepted": True,
+    "receipt_number": "BANKA-20260821-0001",
+    "received_at": "2026-08-21T14:20:00+09:00",
+    "written_submission": {"days": 3, "unit": "business_days", "basis_date": "2026-08-21"},
+}
+
+# 기산일을 어디에서도 읽을 수 없는 응답 — written_submission.basis_date 도 received_at 도 없다
+BANK_A_UNREADABLE_BASIS = {
+    "accepted": True,
+    "receipt_number": "BANKA-20260821-0001",
+    "written_submission": {"days": 3, "basis_date": "즉시"},
 }
 
 
@@ -235,6 +252,22 @@ def _without(field: str) -> dict:
     return {key: value for key, value in CLAIM_PAYLOAD.items() if key != field}
 
 
+def _stub_bank_a(monkeypatch, data: dict) -> None:
+    """은행A 의 응답만 이 테스트 동안 바꾼다 — mock 은 테스트 안에 두고 에이전트는 그대로 둔다."""
+
+    async def handle(self, skill_id, payload):
+        return data
+
+    monkeypatch.setattr(bank_a.EXECUTOR_CLASS, "handle", handle)
+
+
+def _failure_codes() -> dict[str, str]:
+    return {
+        event.detail["agent_id"]: event.detail["code"]
+        for event in _events(audit.DELEGATION_FAILED)
+    }
+
+
 def _events(type: str) -> list[audit.AuditEvent]:
     return [event for event in audit.list_events(session_id=SESSION_ID) if event.type == type]
 
@@ -366,6 +399,21 @@ async def test_bank_b_is_never_called_when_bank_a_does_not_accept(fully_register
     assert _events(audit.RELAY_STARTED) == []
 
 
+async def test_bank_b_is_never_called_when_accepted_is_false_but_a_receipt_number_is_given(
+    fully_registered, probe, monkeypatch
+):
+    """두 값이 어긋나는 응답 — 접수번호가 있어도 접수한 것이 아니다 (고장난·사칭 에이전트)."""
+    _stub_bank_a(monkeypatch, {"accepted": False, "receipt_number": "BANKA-20260821-0001"})
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert "bank-b" not in probe.agents()
+    assert _work_of(outcome, "bank-b").status is WorkStatus.FAILED
+    assert _failure_codes()["bank-b"] == "relay_source_failed"
+    assert _events(audit.RELAY_STARTED) == []
+
+
 async def test_build_bank_b_payload_reads_only_the_two_agreed_keys():
     """응답의 자유 텍스트는 화면·감사용 데이터일 뿐 다음 행동을 지시하지 못한다."""
     reply = dispatch.a2a_client.AgentReply(
@@ -452,6 +500,8 @@ async def test_receipt_numbers_are_collected_and_their_works_are_filed(fully_reg
         assert delegation.detail["receipt_number"] == number
         assert delegation.detail["elapsed_ms"] >= 0
     assert _work_of(outcome, "fss-relief").status is WorkStatus.FILED
+    # 실제 은행A 응답에서도 기산일을 읽어 시한 Work 가 생긴다 — 파싱 방어가 조용히 삼키지 않는다
+    assert len([item for item in outcome.works if item.kind is WorkKind.DEADLINE]) == 1
 
 
 async def test_every_delegation_records_its_reason_and_start(fully_registered):
@@ -469,20 +519,35 @@ async def test_every_delegation_records_its_reason_and_start(fully_registered):
 # --- 시한 Work ---------------------------------------------------------------
 
 
-async def test_deadline_work_uses_our_spec_not_the_agents_days(fully_registered):
+async def test_deadline_work_uses_our_spec_not_the_agents_days(fully_registered, monkeypatch):
     """일수는 DEADLINE_SPECS 에서 온다 — 응답이 시한을 바꾸면 응답이 행동을 지시하는 것이다."""
+    # 응답은 30영업일이라고 말하고 근거까지 지어낸다. 우리 스펙은 T1 = 3영업일이다 (PROCESS.md).
+    _stub_bank_a(
+        monkeypatch,
+        {
+            **BANK_A_ACCEPTED,
+            "written_submission": {
+                "days": 30,
+                "unit": "business_days",
+                "basis": "지급정지일",
+                "basis_date": "2026-08-21",
+                "legal_basis": "지어낸 근거",
+            },
+        },
+    )
     selections = _selections()
 
     outcome = await _dispatch(fully_registered, selections, _approve(selections))
 
     deadline = next(item for item in outcome.works if item.kind is WorkKind.DEADLINE)
-    bank_a_reply = next(reply for reply in outcome.replies if reply.agent_id == "bank-a")
-    basis = date.fromisoformat(bank_a_reply.data["written_submission"]["basis_date"])
-
     assert deadline.detail["spec_id"] == "T1"
-    assert deadline.detail["days"] == work.DEADLINE_SPECS["T1"].days
-    assert deadline.detail["basis_date"] == basis.isoformat()
-    assert deadline.due_at == work.add_business_days(basis, 3).isoformat()
+    assert deadline.detail["days"] == 3
+    assert deadline.detail["basis"] == "피해구제를 신청한 날"
+    assert deadline.detail["legal_basis"] == "시행령 제3조제2항 후단"
+    # 기산일만 응답에서 온다
+    assert deadline.detail["basis_date"] == "2026-08-21"
+    # 2026-08-21(금) + 3영업일 → 월·화·수 → 2026-08-26(수). 응답의 30영업일이면 2026-10-02 다.
+    assert deadline.due_at == "2026-08-26"
 
 
 async def test_no_deadline_work_when_bank_a_did_not_accept(fully_registered):
@@ -492,3 +557,83 @@ async def test_no_deadline_work_when_bank_a_did_not_accept(fully_registered):
     outcome = await _dispatch(fully_registered, selections, _approve(selections), incomplete)
 
     assert [item for item in outcome.works if item.kind is WorkKind.DEADLINE] == []
+
+
+# --- 응답 파싱 방어 (기산일) --------------------------------------------------
+
+
+async def test_an_unreadable_basis_date_does_not_abort_the_dispatch(fully_registered, monkeypatch):
+    """기산일 한 필드가 위임 전체를 중단시키면 응답이 허브의 실행 경로를 좌우하는 것이다."""
+    _stub_bank_a(monkeypatch, BANK_A_UNREADABLE_BASIS)
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert outcome.receipts["bank-a"] == BANK_A_UNREADABLE_BASIS["receipt_number"]
+    assert _work_of(outcome, "bank-a").status is WorkStatus.FILED
+    assert [item for item in outcome.works if item.kind is WorkKind.DEADLINE] == []
+
+
+async def test_an_unreadable_basis_date_still_lets_the_second_wave_run(
+    fully_registered, probe, monkeypatch
+):
+    """은행A 는 이미 접수됐다 — 여기서 은행B 가 못 출발하면 골든타임이 끊긴다 (ADR-014)."""
+    _stub_bank_a(monkeypatch, BANK_A_UNREADABLE_BASIS)
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert "bank-b" in probe.agents()
+    relayed = probe.payload("bank-b")
+    assert relayed["requester_receipt_number"] == BANK_A_UNREADABLE_BASIS["receipt_number"]
+    assert outcome.receipts["bank-b"].startswith("BANKB-")
+    assert _work_of(outcome, "bank-b").status is WorkStatus.FILED
+
+
+async def test_an_unreadable_basis_date_is_recorded(fully_registered, monkeypatch):
+    """조용히 사라지면 사용자는 3영업일 법정 시한을 못 본 채 넘어간다 (ADR-005)."""
+    _stub_bank_a(monkeypatch, BANK_A_UNREADABLE_BASIS)
+    selections = _selections()
+
+    await _dispatch(fully_registered, selections, _approve(selections))
+
+    unreadable = _events(audit.DEADLINE_BASIS_UNREADABLE)
+    assert len(unreadable) == 1
+    assert unreadable[0].detail["agent_id"] == "bank-a"
+    assert unreadable[0].detail["spec_id"] == "T1"
+
+
+# --- 웨이브 예외 격리 ---------------------------------------------------------
+
+
+async def test_one_crashing_delegation_does_not_take_the_wave_down(
+    fully_registered, probe, monkeypatch
+):
+    """격리와 동시성은 양립한다 — 1건이 죽어도 나머지 웨이브는 그대로 간다 (ADR-009·014)."""
+    original = dispatch.a2a_client.send_skill_request
+
+    async def send(*, agent, skill_id, payload, http_client, **kwargs):
+        if agent.id == "fss-relief":
+            # a2a_client 가 "예외를 올리지 않는다"는 약속을 깬 경우다
+            raise RuntimeError("전송 계층이 약속을 깼다")
+        return await original(
+            agent=agent, skill_id=skill_id, payload=payload, http_client=http_client, **kwargs
+        )
+
+    monkeypatch.setattr(dispatch.a2a_client, "send_skill_request", send)
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    # 같은 웨이브의 나머지와 웨이브 2까지 결과가 담긴다
+    assert outcome.receipts["bank-a"].startswith("BANKA-")
+    assert outcome.receipts["credit-guard"].startswith("CGUARD-")
+    assert outcome.receipts["bank-b"].startswith("BANKB-")
+    assert _work_of(outcome, "fss-relief").status is WorkStatus.FAILED
+    assert _failure_codes()["fss-relief"] == "internal_error"
+    failure = next(
+        event.detail
+        for event in _events(audit.DELEGATION_FAILED)
+        if event.detail["agent_id"] == "fss-relief"
+    )
+    assert "전송 계층이 약속을 깼다" in failure["message"]

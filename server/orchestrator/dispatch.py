@@ -10,6 +10,11 @@ asyncio.gather 이며 대기는 웨이브 사이에만 있다 — 순차로 돌�
 미리 정한 키뿐이며, 응답의 자유 텍스트(downstream_request 서술 등)는 화면·감사용 데이터일 뿐
 다음 행동을 지시하지 못한다 (CLAUDE.md CRITICAL).
 
+응답을 읽다 실패해도 위임 전체를 중단시키지 않는다. a2a_client 가 전송 실패를 예외로 올리지
+않는 것과 같은 이유다 — 한 기관의 응답이 나머지 기관의 접수를 멈추면 골든타임 서사가 무너지고,
+응답 내용이 허브의 실행 경로를 좌우하게 된다. 실패는 그 위임 하나만 FAILED 로 닫고 감사에
+남긴다. 삼키지는 않는다: 감사 로그에 남지 않는 실패는 없다 (ADR-005).
+
 위임 대상은 인자로 받은 selections 뿐이다 — 레지스트리 전체 목록을 훑는 경로는 없다
 (브로드캐스트 금지). 위임 1건마다 동의(승인 ①)·위임장(승인 ②)·최소화 필터를 순서대로 통과해야
 하고, 어느 하나라도 막으면 요청은 나가지 않는다 (ADR-006).
@@ -49,6 +54,7 @@ DEADLINE_SPEC_ID = "T1"
 UNMET_DEPENDENCY = "unmet_dependency"
 RELAY_SOURCE_FAILED = "relay_source_failed"
 NOT_ACCEPTED = "not_accepted"
+INTERNAL_ERROR = "internal_error"
 
 
 @dataclass(frozen=True)
@@ -136,7 +142,9 @@ async def dispatch_all(
     replied: dict[str, AgentReply] = {}
 
     for index, wave in enumerate(waves):
-        # 여기가 이 파일의 핵심이다 — 웨이브 안은 반드시 동시 실행이다 (ADR-009·014)
+        # 여기가 이 파일의 핵심이다 — 웨이브 안은 반드시 동시 실행이다 (ADR-009·014).
+        # return_exceptions 는 _delegate 의 격리가 뚫린 경우의 마지막 그물이다 — 예외가
+        # 여기서 올라가면 이미 접수된 나머지 기관의 결과가 호출자에게 닿지 못한다.
         results = await asyncio.gather(
             *(
                 _delegate(
@@ -149,10 +157,21 @@ async def dispatch_all(
                     replied=replied,
                 )
                 for selection in wave
-            )
+            ),
+            return_exceptions=True,
         )
 
-        for result in results:
+        for selection, result in zip(wave, results, strict=True):
+            if isinstance(result, BaseException):
+                # Work 를 닫지 못한 실패다 — 기록만은 반드시 남긴다 (ADR-005)
+                audit.record(
+                    session_id=session_id,
+                    actor="hub",
+                    type=audit.DELEGATION_FAILED,
+                    detail=_crash_detail(selection, result),
+                )
+                continue
+
             works.extend(result.works)
             if result.reply is not None:
                 replies.append(result.reply)
@@ -181,7 +200,40 @@ async def _delegate(
     wave: int,
     replied: dict[str, AgentReply],
 ) -> _Delegated:
-    """위임 1건. 게이트에서 막히면 요청을 보내지 않고 Work 를 실패로 남긴다."""
+    """위임 1건의 격리 껍데기. 예상 못 한 예외는 이 위임 하나만 실패로 닫고 웨이브는 계속 간다."""
+    opened: list[Work] = []
+    try:
+        return await _run_delegation(
+            session_id=session_id,
+            selection=selection,
+            base_payload=base_payload,
+            mandate_id=mandate_id,
+            http_client=http_client,
+            wave=wave,
+            replied=replied,
+            opened=opened,
+        )
+    except Exception as error:  # 넓게 잡되 삼키지는 않는다 — 아래에서 닫고 기록한다
+        return _crashed(
+            session_id=session_id, selection=selection, wave=wave, opened=opened, error=error
+        )
+
+
+async def _run_delegation(
+    *,
+    session_id: str,
+    selection: Selection,
+    base_payload: dict,
+    mandate_id: str,
+    http_client: httpx.AsyncClient,
+    wave: int,
+    replied: dict[str, AgentReply],
+    opened: list[Work],
+) -> _Delegated:
+    """위임 1건. 게이트에서 막히면 요청을 보내지 않고 Work 를 실패로 남긴다.
+
+    연 Work 는 opened 에 담는다 — 도중에 죽어도 격리 껍데기가 그 Work 를 실패로 닫아야 한다.
+    """
     agent_id = selection.agent_id
     skill_id = selection.skill_id
 
@@ -225,6 +277,7 @@ async def _delegate(
     )
 
     delegation = _open_work(session_id=session_id, selection=selection, wave=wave)
+    opened.append(delegation)
     audit.record(
         session_id=session_id,
         actor="hub",
@@ -297,8 +350,49 @@ async def _delegate(
 
     works = [filed]
     if agent_id == DEADLINE_SOURCE:
-        works.append(_create_deadline_work(session_id=session_id, reply=reply))
+        deadline = _create_deadline_work(session_id=session_id, reply=reply)
+        if deadline is not None:  # 기산일을 읽지 못하면 시한 Work 는 없다 (사유는 감사에 있다)
+            works.append(deadline)
     return _Delegated(agent_id=agent_id, works=works, reply=reply, receipt_number=receipt_number)
+
+
+def _crashed(
+    *,
+    session_id: str,
+    selection: Selection,
+    wave: int,
+    opened: list[Work],
+    error: Exception,
+) -> _Delegated:
+    """예상 못 한 예외 — 이 위임만 실패로 닫는다. 나머지 웨이브는 이 함수 밖에서 계속 간다."""
+    # Work 를 열기 전에 죽었다면 여기서 연다 — 실패한 위임도 보드에 보여야 한다
+    delegation = (
+        opened[0] if opened else _open_work(session_id=session_id, selection=selection, wave=wave)
+    )
+    detail = _crash_detail(selection, error)
+    failed = work.transition(
+        delegation.id,
+        WorkStatus.FAILED,
+        detail_patch={"code": detail["code"], "message": detail["message"]},
+    )
+    audit.record(
+        session_id=session_id,
+        actor="hub",
+        type=audit.DELEGATION_FAILED,
+        detail=detail,
+        work_id=failed.id,
+    )
+    return _Delegated(agent_id=selection.agent_id, works=[failed], reply=None, receipt_number=None)
+
+
+def _crash_detail(selection: Selection, error: BaseException) -> dict:
+    """예외는 사유 코드 하나로 정규화한다 — 예외 종류가 허브의 다음 행동을 가르지 않는다."""
+    return {
+        "agent_id": selection.agent_id,
+        "skill_id": selection.skill_id,
+        "code": INTERNAL_ERROR,
+        "message": f"{type(error).__name__}: {error}",
+    }
 
 
 def _blocked(
@@ -336,17 +430,48 @@ def _open_work(*, session_id: str, selection: Selection, wave: int) -> Work:
     )
 
 
-def _create_deadline_work(*, session_id: str, reply: AgentReply) -> Work:
-    """T1 시한 Work. 응답에서 읽는 것은 기산일 하나이고, 일수는 DEADLINE_SPECS 에서 온다."""
-    submission = reply.data.get("written_submission") or {}
-    basis = submission.get("basis_date") or (reply.data.get("received_at") or "")[:10]
+def _create_deadline_work(*, session_id: str, reply: AgentReply) -> Work | None:
+    """T1 시한 Work. 응답에서 읽는 것은 기산일 하나이고, 일수는 DEADLINE_SPECS 에서 온다.
+
+    기산일을 읽지 못하면 시한 Work 를 만들지 않고 그 사실을 남긴다. 예외를 올리면 응답 한 필드가
+    나머지 기관의 접수까지 되돌리게 된다 — 응답은 데이터이지 실행 경로가 아니다.
+    """
+    basis = _basis_date(reply)
+    if basis is None:
+        # 조용히 사라지면 사용자는 3영업일 법정 시한을 못 본 채 넘어간다 (PROCESS.md T1)
+        audit.record(
+            session_id=session_id,
+            actor="hub",
+            type=audit.DEADLINE_BASIS_UNREADABLE,
+            detail={
+                "agent_id": reply.agent_id,
+                "spec_id": DEADLINE_SPEC_ID,
+                "message": "응답에서 기산일을 읽지 못해 시한 Work 를 만들지 않았다",
+            },
+        )
+        return None
 
     return work.create_deadline_work(
         session_id=session_id,
         spec_id=DEADLINE_SPEC_ID,
-        basis_date=date.fromisoformat(basis),
+        basis_date=basis,
         detail_extra={"source_agent_id": reply.agent_id},
     )
+
+
+def _basis_date(reply: AgentReply) -> date | None:
+    """기산일을 읽는다 — 후보는 written_submission.basis_date, 없으면 received_at 뿐이다."""
+    submission = reply.data.get("written_submission")
+    raw = submission.get("basis_date") if isinstance(submission, dict) else None
+    if not isinstance(raw, str) or not raw:
+        raw = reply.data.get("received_at")
+    if not isinstance(raw, str):
+        return None
+
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError:
+        return None
 
 
 def _accepted_receipt(reply: AgentReply) -> str | None:
