@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "diagnosis",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-22T11:18:54+0900",
+      "summary": "규칙 기반·결정론적 이상거래 진단(diagnosis.py: 출금 거래만 대상, 기준일은 프로필의 fetched_at — date.today() 미사용, 독립 신호 4종(amount_outlier·first_time_counterparty·non_recurring_channel·same_day)을 각각 evidence 와 함께 켜고 amount_outlier 필수 + MIN_SIGNALS(2) 이상이면 최대 금액 1건 지목, 신호 수로 confidence 결정)과 진단 카드(평소 최대·중앙값 baseline, 만원 단위 summary '⚠ 이상거래 의심: 오늘 14:02 498만원 이체 — 평소 패턴과 다름', 거래 상대는 박*훈으로 마스킹해 원문을 카드·Work·audit 어디에도 남기지 않음), suspicious 일 때만 DIAGNOSIS/DIAGNOSED Work 생성 + DIAGNOSED 감사 기록, 프로필 부재는 ValueError",
+      "completed_at": "2026-08-22T11:23:02+09:00"
     },
     {
       "step": 4,
