@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-08-22T17:50:31+0900",
       "summary": "dispatch 가 응답의 기산일을 검증 없이 파싱하던 것을 _basis_date 방어로 바꾸고(못 읽으면 시한 Work 대신 DEADLINE_BASIS_UNREADABLE 기록), 웨이브 gather 에 예외 격리를 넣어 위임 1건이 죽어도 그 Work 만 FAILED(internal_error)로 닫고 나머지 웨이브는 동시 실행 그대로 진행 — 시한 일수와 accepted 검사를 실제로 증명하도록 테스트를 고쳐 5건 추가·뮤테이션 5종 확인 완료",
-      "completed_at": "2026-08-22T18:05:00+0900"
+      "completed_at": "2026-08-22T18:00:51+0900"
     }
   ],
   "created_at": "2026-08-22T17:41:13+0900"
