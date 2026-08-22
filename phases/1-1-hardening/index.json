@@ -16,7 +16,7 @@
       "status": "completed",
       "started_at": "2026-08-22T17:45:22+0900",
       "summary": "위임장 scope 를 (에이전트, 행위) 쌍 grants 로 바꾸고 verify_mandate 에 session_id 대조를 추가 — 세션 교차 위임장(session_mismatch)과 발급한 적 없는 조합을 막고 거부 이벤트를 호출자 세션에 격리, 공격 테스트 3개(뮤테이션 확인 완료)로 증명",
-      "completed_at": "2026-08-22T18:05:00+0900"
+      "completed_at": "2026-08-22T17:50:31+0900"
     },
     {
       "step": 2,
