@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "registry",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-22T11:23:32+0900",
+      "summary": "결정론적 등록 검증(registry.py: ALLOWED_AGENT_PATHS 4곳 화이트리스트 + BATON_BASE_URL host 대조, A2ACardResolver 로 실제 HTTP 카드 해석(자체 파서 없음), 7단계 사유 코드(unlisted_host·unlisted_path·card_unreachable·card_invalid·protocol_unsupported·url_mismatch·duplicate)를 예외 대신 RegistrationResult 로 반환 — 카드가 광고한 URL 과 등록 URL 을 대조하는 url_mismatch 가 바꿔치기 방어의 핵심, 베이스/카드 전체 URL·끝 슬래시 정규화, 성공·거부 모두 감사 기록, seed_registry 는 같은 검증 경로로 bank-a·bank-b·fss-relief 3곳만 등록하고 credit-guard 는 심사자 몫)와 플레이북 라우팅(routing.py: fraud_emergency 규칙 4종에 법적 근거 이유·depends_on(bank-b→bank-a, ADR-014)·structured_only(credit-guard, ADR-008) 선언, 미등록은 not_registered·카드 미광고 스킬은 skill_not_declared 로 제외, 선별과 제외를 함께 ROUTED 감사 기록 — 브로드캐스트 경로 없음)",
+      "completed_at": "2026-08-22T11:29:26+0900"
     },
     {
       "step": 5,
