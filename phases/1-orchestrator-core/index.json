@@ -1,0 +1,41 @@
+{
+  "project": "Baton",
+  "phase": "1-orchestrator-core",
+  "steps": [
+    {
+      "step": 0,
+      "name": "audit-store",
+      "status": "pending"
+    },
+    {
+      "step": 1,
+      "name": "work",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "profile",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "diagnosis",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "registry",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "guards",
+      "status": "pending"
+    },
+    {
+      "step": 6,
+      "name": "dispatch",
+      "status": "pending"
+    }
+  ]
+}
