@@ -45,7 +45,10 @@
     {
       "step": 5,
       "name": "guards",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-22T11:30:24+0900",
+      "summary": "결정론적 안전장치 3종 + 공격 차단 증명(minimize.py: 에이전트별 잎 경로 범위표(와일드카드 없음 — 서식에 없던 하위 필드는 기본 차단), 에이전트 범위 ∩ 동의 범위의 두 겹 교집합만 통과시키고 모르는 agent_id 는 전면 차단, 차단은 경로만 FIELD_BLOCKED 에 남기고 값은 남기지 않음, 주민등록번호는 credit-guard 범위에만 존재 / consent.py: 세션당 활성 동의 1개(새 승인이 이전 것을 철회), 동의 카드가 그대로 쓰는 build_consent_scope 는 minimize 범위에서 생성 — 화면에 보인 것과 나가는 것이 같은 데이터, require_consent 는 no_consent·revoked·agent_out_of_scope 를 구분해 CONSENT_DENIED 기록 / mandate.py: 표준 라이브러리 HMAC-SHA256 서명이 id·session_id·scope·issued_at·expires_at 을 키 정렬 JSON 으로 덮어 DB 직접 변조를 bad_signature 로 잡고, compare_digest 비교·TTL 30분·언제든 철회, 6종 사유 코드는 전부 MANDATE_REJECTED 기록(세션 미상은 UNKNOWN_SESSION_ID))와 우회 인자 없는 정식 경로만으로 12종 공격을 차단하는 test_guards_attacks.py",
+      "completed_at": "2026-08-22T11:38:22+09:00"
     },
     {
       "step": 6,
