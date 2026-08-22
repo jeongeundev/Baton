@@ -1,0 +1,21 @@
+{
+  "project": "Baton",
+  "phase": "1-1-hardening",
+  "steps": [
+    {
+      "step": 0,
+      "name": "minimize-list",
+      "status": "pending"
+    },
+    {
+      "step": 1,
+      "name": "mandate-binding",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "dispatch-resilience",
+      "status": "pending"
+    }
+  ]
+}
