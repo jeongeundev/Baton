@@ -41,7 +41,7 @@ server/
 │   ├── mandate.py        # 위임장: 범위·만료·서명(HMAC)·철회 검증 — 코드로만
 │   ├── diagnosis.py      # 프로필 이체 패턴 기반 이상거래 진단 카드 생성
 │   ├── profile.py        # /mydata 수신 프로필 암호화(AES-GCM) 저장·마스킹
-│   ├── work.py           # Work 상태 전이 + 시한 Work(법정 기한) 생성 (진단됨→대응중→승인대기→접수됨→확인됨)
+│   ├── work.py           # Work 상태 전이 + 시한 Work(법정 기한) 생성 (진단됨→대응중→승인대기→접수됨→확인됨, 이탈 시 실패)
 │   ├── audit.py          # SQLite 이벤트 기록/조회 (append-only)
 │   └── db.py             # SQLite 커넥션·스키마 (audit·work·profile·registry·consent·mandate 공용)
 ├── mydata/               # 표준 규격 모의 서버 + 합성 데이터 (규격서: developers.mydatakorea.org)

@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "work",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-22T11:07:53+0900",
+      "summary": "Work 단일 모델(work.py: WorkStatus 6종·STATUS_LABELS·WorkKind 3종, ALLOWED_TRANSITIONS 표로 강제하는 transition + InvalidTransition, kind별 초기 상태 강제, detail 얕은 병합, WORK_CREATED/WORK_UPDATED 감사 기록)과 초일 불산입 영업일 계산(add_business_days) 기반 시한 Work(PROCESS.md T1 단일 스펙, due_at은 YYYY-MM-DD, holidays_considered=False로 근사 공개)",
+      "completed_at": "2026-08-22T11:24:10+0900"
     },
     {
       "step": 2,
