@@ -56,7 +56,7 @@
       "status": "completed",
       "started_at": "2026-08-22T11:38:52+0900",
       "summary": "A2A 전송 래퍼 + 웨이브 병렬 위임(a2a_client.py: 요청마다 A2ACardResolver 로 카드를 해석해 카드가 광고한 URL 로만 message/send 를 왕복하고, 전송 실패·타임아웃·봉투 위반을 예외 대신 status=failed(transport_error·malformed_envelope)로 정규화 — 한 기관이 죽어도 나머지 위임은 계속된다, elapsed_ms 는 monotonic 시계 / dispatch.py: depends_on 위상 정렬로 웨이브를 나눠 웨이브 안은 반드시 asyncio.gather(순차로 바꾸면 동시성 테스트가 실패한다)·대기는 웨이브 사이에만, 위임 1건은 consent→mandate→minimize→Work(IN_PROGRESS)→DELEGATION_STARTED(값 없이 필드 경로만)→A2A→FILED/FAILED 순서를 건너뛸 수 없고 게이트에 막히면 요청 없이 Work 를 FAILED 로 닫는다, 은행A→은행B 허브 중계는 accepted·receipt_number 두 키만 읽어 requester_receipt_number 로 옮기고 requester_institution 은 레지스트리에서 읽으며(하드코딩 없음) 은행A 미접수 시 relay_source_failed 로 은행B 를 아예 호출하지 않는다, 시한 Work 의 일수는 우리 DEADLINE_SPECS(T1)에서만 오고 응답의 days 는 읽지 않는다)와 실제 A2A 왕복 위에서 동시 진입 수·중계·중계 차단·게이트·접수번호 회수·시한을 증명하는 test_dispatch.py·test_a2a_client.py",
-      "completed_at": "2026-08-22T11:58:25+0900"
+      "completed_at": "2026-08-22T11:59:14+0900"
     }
   ],
   "created_at": "2026-08-22T11:04:40+0900"
