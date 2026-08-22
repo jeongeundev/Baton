@@ -7,7 +7,8 @@
     },
     {
       "dir": "1-orchestrator-core",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-08-22T11:59:14+0900"
     }
   ]
 }
