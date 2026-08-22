@@ -11,6 +11,9 @@ __pycache__/
 .venv/
 *.egg-info/
 
+# 로컬 SQLite (감사 로그·Work·암호화 프로필)
+server/data/
+
 # secrets
 .env
 .env.*
