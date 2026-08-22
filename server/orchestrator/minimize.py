@@ -103,7 +103,7 @@ def filter_payload(payload: dict, *, agent_id: str, session_id: str, consent_sco
 
     passed: dict = {}
     blocked: list[str] = []
-    for path, value in _leaves(payload):
+    for path, value in leaves(payload):
         if path in allowed:
             _put(passed, path, value)
         else:
@@ -120,16 +120,20 @@ def filter_payload(payload: dict, *, agent_id: str, session_id: str, consent_sco
     return passed
 
 
-def _leaves(payload: dict, prefix: str = "") -> list[tuple[str, object]]:
-    """중첩 dict 를 점 표기 잎 경로로 펼친다 — 범위 대조는 잎 단위로만 한다."""
-    leaves: list[tuple[str, object]] = []
+def leaves(payload: dict, prefix: str = "") -> list[tuple[str, object]]:
+    """중첩 dict 를 점 표기 잎 경로로 펼친다 — 범위 대조는 잎 단위로만 한다.
+
+    감사 로그가 "이 에이전트에 어떤 필드가 나갔는가"를 적을 때도 같은 경로 표기를 써야
+    범위표·차단 기록·전달 기록이 같은 말을 한다 (dispatch 의 DELEGATION_STARTED).
+    """
+    flattened: list[tuple[str, object]] = []
     for key, value in payload.items():
         path = f"{prefix}{key}"
         if isinstance(value, dict):
-            leaves.extend(_leaves(value, prefix=f"{path}."))
+            flattened.extend(leaves(value, prefix=f"{path}."))
         else:
-            leaves.append((path, value))
-    return leaves
+            flattened.append((path, value))
+    return flattened
 
 
 def _put(target: dict, path: str, value: object) -> None:
