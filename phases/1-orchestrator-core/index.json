@@ -7,7 +7,8 @@
       "name": "audit-store",
       "status": "completed",
       "started_at": "2026-08-22T11:04:40+0900",
-      "summary": "SQLite 단일 스키마(db.py: audit_events·works·profiles·agents·consents·mandates + 세션 커서 인덱스, 호출마다 열고 닫는 connect·commit/rollback)와 append-only 감사 기록(audit.py: record/list_events + 이벤트 type 상수 18종), 테스트 격리용 autouse tmp DB 픽스처"
+      "summary": "SQLite 단일 스키마(db.py: audit_events·works·profiles·agents·consents·mandates + 세션 커서 인덱스, 호출마다 열고 닫는 connect·commit/rollback)와 append-only 감사 기록(audit.py: record/list_events + 이벤트 type 상수 18종), 테스트 격리용 autouse tmp DB 픽스처",
+      "completed_at": "2026-08-22T11:07:52+0900"
     },
     {
       "step": 1,
