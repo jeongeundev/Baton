@@ -214,8 +214,8 @@ def _approve(selections: list[Selection]) -> str:
     consent.grant_consent(session_id=SESSION_ID, scope=consent.build_consent_scope(selections))
     issued = mandate.issue_mandate(
         session_id=SESSION_ID,
-        agent_ids=[selection.agent_id for selection in selections],
-        actions=[selection.skill_id for selection in selections],
+        # 라우팅이 고른 짝만 허가한다 — 에이전트와 행위를 따로 모으면 고른 적 없는 조합이 열린다
+        grants={selection.agent_id: [selection.skill_id] for selection in selections},
     )
     return issued.id
 
@@ -409,7 +409,7 @@ async def test_no_agent_is_called_with_a_mandate_outside_its_scope(fully_registe
     selections = _selections()
     consent.grant_consent(session_id=SESSION_ID, scope=consent.build_consent_scope(selections))
     issued = mandate.issue_mandate(
-        session_id=SESSION_ID, agent_ids=["bank-a"], actions=["explain_deadlines"]
+        session_id=SESSION_ID, grants={"bank-a": ["explain_deadlines"]}
     )
 
     await _dispatch(fully_registered, selections, issued.id)
@@ -423,8 +423,7 @@ async def test_no_agent_is_called_without_consent(fully_registered, probe):
     selections = _selections()
     issued = mandate.issue_mandate(
         session_id=SESSION_ID,
-        agent_ids=[selection.agent_id for selection in selections],
-        actions=[selection.skill_id for selection in selections],
+        grants={selection.agent_id: [selection.skill_id] for selection in selections},
     )
 
     await _dispatch(fully_registered, selections, issued.id)

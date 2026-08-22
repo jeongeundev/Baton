@@ -20,8 +20,8 @@ from server.orchestrator.registry import RegisteredAgent
 from server.orchestrator.routing import Selection
 
 SESSION_ID = "s-1"
-AGENTS = ["bank-a", "fss-relief"]
-ACTIONS = ["file_relief_claim", "draft_relief_application"]
+OTHER_SESSION_ID = "s-2"
+GRANTS = {"bank-a": ["file_relief_claim"], "fss-relief": ["draft_relief_application"]}
 
 # 주민등록번호는 credit-guard 범위에만 있다 — 은행A 로 가는 payload 에 끼워 넣어 본다
 INJECTED_RRN = "910417-1234567"
@@ -71,7 +71,7 @@ def _events(session_id: str, type: str) -> list[audit.AuditEvent]:
 
 
 def _issue() -> mandate.Mandate:
-    return mandate.issue_mandate(session_id=SESSION_ID, agent_ids=AGENTS, actions=ACTIONS)
+    return mandate.issue_mandate(session_id=SESSION_ID, grants=GRANTS)
 
 
 # --- 동의 게이트 (승인 ①) ----------------------------------------------------
@@ -204,21 +204,24 @@ def test_unknown_agent_receives_nothing():
 
 def test_execution_without_a_mandate_is_blocked():
     with pytest.raises(MandateError) as error:
-        mandate.verify_mandate("m-없는-위임장", agent_id="bank-a", action="file_relief_claim")
+        mandate.verify_mandate(
+            "m-없는-위임장",
+            session_id=SESSION_ID,
+            agent_id="bank-a",
+            action="file_relief_claim",
+        )
 
     assert error.value.code == "not_found"
-    assert _events(mandate.UNKNOWN_SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == (
-        "not_found"
-    )
+    assert _events(SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == "not_found"
 
 
 def test_expired_mandate_is_blocked():
-    issued = mandate.issue_mandate(
-        session_id=SESSION_ID, agent_ids=AGENTS, actions=ACTIONS, ttl_minutes=-1
-    )
+    issued = mandate.issue_mandate(session_id=SESSION_ID, grants=GRANTS, ttl_minutes=-1)
 
     with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(issued.id, agent_id="bank-a", action="file_relief_claim")
+        mandate.verify_mandate(
+            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="file_relief_claim"
+        )
 
     assert error.value.code == "expired"
     assert _events(SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == "expired"
@@ -231,13 +234,17 @@ def test_mandate_scope_tampered_in_the_database_fails_the_signature():
         conn.execute(
             "UPDATE mandates SET scope = ? WHERE id = ?",
             (
-                json.dumps({"agents": [*AGENTS, "bank-b"], "actions": ACTIONS}, ensure_ascii=False),
+                json.dumps(
+                    {"grants": {**GRANTS, "bank-b": ["file_relief_claim"]}}, ensure_ascii=False
+                ),
                 issued.id,
             ),
         )
 
     with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(issued.id, agent_id="bank-b", action="file_relief_claim")
+        mandate.verify_mandate(
+            issued.id, session_id=SESSION_ID, agent_id="bank-b", action="file_relief_claim"
+        )
 
     assert error.value.code == "bad_signature"
     assert _events(SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == "bad_signature"
@@ -248,7 +255,9 @@ def test_revoked_mandate_is_blocked():
     mandate.revoke_mandate(issued.id)
 
     with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(issued.id, agent_id="bank-a", action="file_relief_claim")
+        mandate.verify_mandate(
+            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="file_relief_claim"
+        )
 
     assert error.value.code == "revoked"
 
@@ -257,7 +266,9 @@ def test_agent_outside_the_mandate_scope_is_blocked():
     issued = _issue()
 
     with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(issued.id, agent_id="credit-guard", action="file_relief_claim")
+        mandate.verify_mandate(
+            issued.id, session_id=SESSION_ID, agent_id="credit-guard", action="file_relief_claim"
+        )
 
     assert error.value.code == "agent_out_of_scope"
 
@@ -267,6 +278,64 @@ def test_action_outside_the_mandate_scope_is_blocked():
     issued = _issue()
 
     with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(issued.id, agent_id="bank-a", action="transfer_money")
+        mandate.verify_mandate(
+            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="transfer_money"
+        )
+
+    assert error.value.code == "action_out_of_scope"
+
+
+def test_a_mandate_from_another_session_does_not_authorize_this_one():
+    """세션 A 로 발급한 위임장 id 를 주워다 세션 B 의 실행을 승인시키려 한다.
+
+    서명이 세션을 덮고 있어도 검증이 대조하지 않으면 위임장은 세션에 묶이지 않는다 — id 하나가
+    아무 세션에서나 통하는 열쇠가 된다.
+    """
+    issued = _issue()
+
+    with pytest.raises(MandateError) as error:
+        mandate.verify_mandate(
+            issued.id,
+            session_id=OTHER_SESSION_ID,
+            agent_id="bank-a",
+            action="file_relief_claim",
+        )
+
+    assert error.value.code == "session_mismatch"
+
+
+def test_the_cross_session_rejection_stays_out_of_the_issuing_sessions_stream():
+    """거부 이벤트는 호출자의 세션에 남는다 — 남의 이벤트가 내 SSE 스트림에 섞이면 안 된다 (ADR-005)."""
+    issued = _issue()
+
+    with pytest.raises(MandateError):
+        mandate.verify_mandate(
+            issued.id,
+            session_id=OTHER_SESSION_ID,
+            agent_id="bank-a",
+            action="file_relief_claim",
+        )
+
+    assert [
+        event.detail["code"] for event in _events(OTHER_SESSION_ID, audit.MANDATE_REJECTED)
+    ] == ["session_mismatch"]
+    assert _events(SESSION_ID, audit.MANDATE_REJECTED) == []
+
+
+def test_a_pair_that_was_never_granted_is_blocked_even_though_both_values_are_in_scope():
+    """금감원에게 피해구제 신청 접수를 시킨다 — 두 값 모두 위임장 안에 있으나 짝이 아니다.
+
+    피해구제 신청을 접수하는 주체는 금융회사이고 금감원이 아니다 (PROCESS.md 「PRD와의 차이」 #3).
+    에이전트와 행위를 따로 검사하면 발급한 적 없는 이 조합이 통과한다.
+    """
+    issued = _issue()
+
+    with pytest.raises(MandateError) as error:
+        mandate.verify_mandate(
+            issued.id,
+            session_id=SESSION_ID,
+            agent_id="fss-relief",
+            action="file_relief_claim",
+        )
 
     assert error.value.code == "action_out_of_scope"

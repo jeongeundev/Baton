@@ -4,10 +4,17 @@
 그 행위는 일어나지 않는다. 우회 인자는 없다.
 
 세 가지가 위임장을 위임장으로 만든다.
-  Scope    범위(에이전트·행위) 밖의 실행은 거부된다. 행위는 skill_id 다 — 화면의 문구가 아니라
-           실제로 호출될 스킬을 적어야 범위가 실행과 같은 것을 가리킨다.
-  Audit    발급·철회·거부가 전부 감사 로그에 남는다.
+  Scope    범위는 (에이전트, 행위) 쌍이다 — grants 는 에이전트마다 그 에이전트에게 허락한
+           skill_id 목록을 갖는다. 에이전트 목록과 행위 목록을 따로 두고 각각 검사하면 둘의
+           데카르트 곱이 허가되어, 발급한 적 없는 조합(예: 금감원에게 피해구제 신청 접수 —
+           접수는 금융회사 소관이다, PROCESS.md C 영역)이 통과한다. 행위는 skill_id 다 —
+           화면의 문구가 아니라 실제로 호출될 스킬을 적어야 범위가 실행과 같은 것을 가리킨다.
+  Audit    발급·철회·거부가 전부 감사 로그에 남는다. 거부는 위임장의 세션이 아니라 검증을
+           요청한 세션에 남는다 — 남의 세션 이벤트가 내 SSE 스트림에 섞이면 안 된다 (ADR-005).
   Reversal 만료가 있고, 그 전에도 언제든 철회할 수 있다.
+
+위임장은 발급된 세션에서만 쓸 수 있다. verify_mandate 는 호출자의 세션을 위임장의 세션과
+대조한다 — 서명이 세션을 덮더라도 대조하지 않으면 id 하나가 아무 세션에서나 통하는 열쇠가 된다.
 
 서명은 표준 라이브러리 HMAC-SHA256 이다. JWT 라이브러리를 얹을 이유가 없다 — 발급자와
 검증자가 같은 프로세스이고, 필요한 것은 "저장된 위임장이 발급된 그대로인가" 하나뿐이다.
@@ -35,15 +42,12 @@ logger = logging.getLogger(__name__)
 MANDATE_SECRET_ENV = "BATON_MANDATE_SECRET"
 DEFAULT_TTL_MINUTES = 30
 
-# 존재하지 않는 위임장에 대한 거부는 세션을 특정할 수 없다. 그래도 기록은 남긴다 —
-# 검증이 실제로 돌았다는 증거가 사라지면 안 된다.
-UNKNOWN_SESSION_ID = "unknown"
-
 
 class MandateError(Exception):
     """위임장 검증이 막았다.
 
-    code: not_found | bad_signature | expired | revoked | agent_out_of_scope | action_out_of_scope
+    code: not_found | bad_signature | session_mismatch | expired | revoked
+          | agent_out_of_scope | action_out_of_scope
     """
 
     def __init__(self, code: str, message: str = "") -> None:
@@ -65,18 +69,20 @@ class Mandate:
 def issue_mandate(
     *,
     session_id: str,
-    agent_ids: list[str],
-    actions: list[str],
+    grants: dict[str, list[str]],
     ttl_minutes: int = DEFAULT_TTL_MINUTES,
 ) -> Mandate:
-    """위임장을 발급한다. actions 는 실행될 skill_id 다."""
+    """위임장을 발급한다. grants 는 {에이전트 id: [허용 skill_id, ...]} 다.
+
+    허가는 쌍으로만 존재한다 — 여기 적히지 않은 조합은 어느 것도 실행되지 않는다.
+    """
     issued_at = now()
     expires_at = (
         datetime.fromisoformat(issued_at) + timedelta(minutes=ttl_minutes)
     ).isoformat(timespec="seconds")
 
     mandate_id = str(uuid4())
-    scope = {"agents": list(agent_ids), "actions": list(actions)}
+    scope = {"grants": {agent_id: list(actions) for agent_id, actions in grants.items()}}
     signature = _sign(
         id=mandate_id,
         session_id=session_id,
@@ -104,9 +110,9 @@ def issue_mandate(
         actor="user",  # 위임의 주체는 사용자다
         type=audit.MANDATE_ISSUED,
         detail={
+            # 위임장 카드가 이 값을 그대로 화면에 쓴다 — 보인 것과 허가된 것이 같은 데이터여야 한다
             "mandate_id": mandate_id,
-            "agents": scope["agents"],
-            "actions": scope["actions"],
+            "grants": scope["grants"],
             "expires_at": expires_at,
         },
     )
@@ -121,15 +127,18 @@ def issue_mandate(
     )
 
 
-def verify_mandate(mandate_id: str, *, agent_id: str, action: str) -> Mandate:
-    """이 에이전트에게 이 행위를 실행시켜도 되는지 확인한다. 통과하지 못하면 MandateError 다.
+def verify_mandate(mandate_id: str, *, session_id: str, agent_id: str, action: str) -> Mandate:
+    """이 세션에서 이 에이전트에게 이 행위를 실행시켜도 되는지 확인한다.
 
-    서명을 범위·만료 검사보다 먼저 본다 — 저장된 값이 발급된 그대로인지 확인하기 전에는
-    범위도 만료도 신뢰할 수 없다.
+    통과하지 못하면 MandateError 다. 검사 순서는 서명 → 세션 → 철회 → 만료 → 범위다 —
+    저장된 값이 발급된 그대로인지 확인하기 전에는 세션도 범위도 만료도 신뢰할 수 없다.
+
+    거부는 전부 호출자의 session_id 에 기록한다. 위임장에 적힌 세션에 남기면 세션 B 의 우회
+    시도가 세션 A 의 화면에 나타난다.
     """
     mandate = _get(mandate_id)
     if mandate is None:
-        raise _deny(UNKNOWN_SESSION_ID, mandate_id, "not_found", "위임장을 찾을 수 없다")
+        raise _deny(session_id, mandate_id, "not_found", "위임장을 찾을 수 없다")
 
     expected = _sign(
         id=mandate.id,
@@ -139,29 +148,29 @@ def verify_mandate(mandate_id: str, *, agent_id: str, action: str) -> Mandate:
         expires_at=mandate.expires_at,
     )
     if not hmac.compare_digest(expected, mandate.signature):
-        raise _deny(
-            mandate.session_id, mandate_id, "bad_signature", "위임장이 발급된 그대로가 아니다"
-        )
+        raise _deny(session_id, mandate_id, "bad_signature", "위임장이 발급된 그대로가 아니다")
+
+    if mandate.session_id != session_id:
+        raise _deny(session_id, mandate_id, "session_mismatch", "다른 세션에서 발급된 위임장이다")
 
     if mandate.revoked_at is not None:
-        raise _deny(mandate.session_id, mandate_id, "revoked", "철회된 위임장이다")
+        raise _deny(session_id, mandate_id, "revoked", "철회된 위임장이다")
 
     if datetime.fromisoformat(mandate.expires_at) <= datetime.now().astimezone():
-        raise _deny(mandate.session_id, mandate_id, "expired", "만료된 위임장이다")
+        raise _deny(session_id, mandate_id, "expired", "만료된 위임장이다")
 
-    if agent_id not in mandate.scope.get("agents", []):
+    # 허가는 쌍이다 — 이 에이전트에게 허락한 행위 목록 안에 있어야 한다
+    grants = mandate.scope.get("grants", {})
+    if agent_id not in grants:
         raise _deny(
-            mandate.session_id,
-            mandate_id,
-            "agent_out_of_scope",
-            f"위임 범위에 없는 에이전트다: {agent_id}",
+            session_id, mandate_id, "agent_out_of_scope", f"위임 범위에 없는 에이전트다: {agent_id}"
         )
-    if action not in mandate.scope.get("actions", []):
+    if action not in grants[agent_id]:
         raise _deny(
-            mandate.session_id,
+            session_id,
             mandate_id,
             "action_out_of_scope",
-            f"위임 범위에 없는 행위다: {action}",
+            f"{agent_id} 에게 위임되지 않은 행위다: {action}",
         )
     return mandate
 
@@ -182,7 +191,7 @@ def revoke_mandate(mandate_id: str) -> Mandate:
         session_id=mandate.session_id,
         actor="user",
         type=audit.MANDATE_REVOKED,
-        detail={"mandate_id": mandate_id, "agents": mandate.scope.get("agents", [])},
+        detail={"mandate_id": mandate_id, "grants": mandate.scope.get("grants", {})},
     )
     return Mandate(
         id=mandate.id,

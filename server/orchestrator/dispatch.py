@@ -199,7 +199,9 @@ async def _delegate(
 
     try:
         granted = consent.require_consent(session_id=session_id, agent_id=agent_id)
-        mandate.verify_mandate(mandate_id, agent_id=agent_id, action=skill_id)
+        mandate.verify_mandate(
+            mandate_id, session_id=session_id, agent_id=agent_id, action=skill_id
+        )
     except (ConsentError, MandateError) as error:
         return _blocked(
             session_id=session_id,
