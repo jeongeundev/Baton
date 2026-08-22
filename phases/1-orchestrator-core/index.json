@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-08-22T11:12:20+0900",
       "summary": "마이데이터 수신·보관 단일 지점(profile.py: 규격 상수를 직접 선언해 HTTP 3콜(토큰·계좌·거래내역 커서 페이징)로만 대화 — server/mydata 무import(ADR-004), 실패는 MydataError 로 올려 빈 프로필 금지)과 AES-GCM 암호화 보관(세션 AAD·레코드별 12바이트 nonce·세션 단위 upsert, 키 부재 시 임시 키 생성 + 경고), 화면용 masked_profile(계좌번호 앞3+뒤4·거래는 건수와 기간만) 및 값 없는 사실만 남기는 MYDATA_RECEIVED 감사 기록",
-      "completed_at": "2026-08-22T11:18:18+09:00"
+      "completed_at": "2026-08-22T11:18:54+0900"
     },
     {
       "step": 3,
