@@ -22,6 +22,7 @@ class Session:
     id: str
     created_at: str
     llm_calls: int
+    execution_state: str
 
 
 class SessionError(Exception):
@@ -51,7 +52,9 @@ async def start_session(
     profile.save_profile(session_id, received)
 
     created_at = now()
-    started = Session(id=session_id, created_at=created_at, llm_calls=0)
+    started = Session(
+        id=session_id, created_at=created_at, llm_calls=0, execution_state="idle"
+    )
     with connect() as conn:
         conn.execute(
             "INSERT INTO sessions (id, created_at, llm_calls) VALUES (?, ?, ?)",
@@ -113,5 +116,34 @@ def consume_llm_call(session_id: str) -> int:
     return LLM_CALL_LIMIT - row["llm_calls"]
 
 
+def acquire_execution(session_id: str) -> bool:
+    with connect() as conn:
+        cursor = conn.execute(
+            "UPDATE sessions SET execution_state = 'running'"
+            " WHERE id = ? AND execution_state = 'idle'",
+            (session_id,),
+        )
+    return cursor.rowcount == 1
+
+
+def finish_execution(session_id: str, state: str) -> None:
+    if state not in {"completed", "failed"}:
+        raise ValueError(f"종료 실행 상태가 아니다: {state}")
+    with connect() as conn:
+        conn.execute(
+            "UPDATE sessions SET execution_state = ? WHERE id = ? AND execution_state = 'running'",
+            (state, session_id),
+        )
+
+
+def get_execution_state(session_id: str) -> str:
+    return require_session(session_id).execution_state
+
+
 def _to_session(row) -> Session:
-    return Session(id=row["id"], created_at=row["created_at"], llm_calls=row["llm_calls"])
+    return Session(
+        id=row["id"],
+        created_at=row["created_at"],
+        llm_calls=row["llm_calls"],
+        execution_state=row["execution_state"],
+    )

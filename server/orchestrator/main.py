@@ -1,5 +1,6 @@
 """Baton 사용자 HTTP 인터페이스."""
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -10,7 +11,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from server.orchestrator import audit, claim, consent, diagnosis, mandate, profile, routing, session, work
+from server.orchestrator import (
+    audit,
+    claim,
+    consent,
+    diagnosis,
+    dispatch,
+    mandate,
+    profile,
+    routing,
+    session,
+    work,
+)
 from server.orchestrator.db import init_db
 
 DEMO_NOTICE = "데모 서비스 — 실제 피해 시 112·1332"
@@ -64,9 +76,12 @@ def create_orchestrator_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         init_db()
+        app.state.dispatch_tasks = set()
         async with httpx.AsyncClient(timeout=10) as http_client:
             app.state.http_client = http_client
             yield
+            if app.state.dispatch_tasks:
+                await asyncio.gather(*app.state.dispatch_tasks, return_exceptions=True)
 
     app = FastAPI(title="Baton 오케스트레이터", lifespan=lifespan)
     origins = [
@@ -211,6 +226,62 @@ def create_orchestrator_app() -> FastAPI:
         if active is None:
             raise mandate.MandateError("not_found", "활성 위임장이 없다")
         return asdict(mandate.revoke_mandate(active.id))
+
+    async def run_dispatch(*, session_id: str, selections, fraud_type: str, mandate_id: str):
+        try:
+            payloads = claim.build_payloads(
+                session_id=session_id, selections=selections, fraud_type=fraud_type
+            )
+            await dispatch.dispatch_all(
+                session_id=session_id,
+                selections=selections,
+                payloads=payloads,
+                mandate_id=mandate_id,
+                http_client=app.state.http_client,
+            )
+        except BaseException as error:
+            audit.record(
+                session_id=session_id,
+                actor="hub",
+                type=audit.FLOW_FAILED,
+                detail={"reason": str(error), "error_type": type(error).__name__},
+            )
+            session.finish_execution(session_id, "failed")
+        else:
+            session.finish_execution(session_id, "completed")
+
+    @app.post("/sessions/{session_id}/dispatch", status_code=202)
+    async def start_dispatch(session_id: str):
+        _require_session(session_id)
+        active_consent = _active_consent(session_id)
+        active_mandate = mandate.get_active_mandate(session_id)
+        if active_mandate is None:
+            raise mandate.MandateError("not_found", "활성 위임장이 없다")
+        selections = routing.select_agents(session_id=session_id).selected
+        for selection in selections:
+            mandate.verify_mandate(
+                active_mandate.id,
+                session_id=session_id,
+                agent_id=selection.agent_id,
+                action=selection.skill_id,
+            )
+        if not session.acquire_execution(session_id):
+            return _error(409, "execution_already_started", "이미 실행 중이거나 끝난 세션이다")
+
+        task = asyncio.create_task(
+            run_dispatch(
+                session_id=session_id,
+                selections=selections,
+                fraud_type=active_consent.scope["fraud_type"],
+                mandate_id=active_mandate.id,
+            )
+        )
+        tasks = getattr(app.state, "dispatch_tasks", None)
+        if tasks is None:
+            tasks = app.state.dispatch_tasks = set()
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+        return {"started": True, "agents": [item.agent_id for item in selections]}
 
     @app.get("/sessions/{session_id}/works")
     async def list_user_works(session_id: str):

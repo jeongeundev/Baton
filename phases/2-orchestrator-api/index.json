@@ -45,7 +45,9 @@
     {
       "step": 5,
       "name": "flow-api",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-23T21:40:16+0900",
+      "summary": "POST /sessions/{session_id}/dispatch를 추가하고 sessions.execution_state를 idle/running/completed/failed로 원자 전이하며 중복 요청은 409로 거절한다."
     },
     {
       "step": 6,

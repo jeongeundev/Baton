@@ -31,6 +31,7 @@ DELEGATION_SUCCEEDED = "delegation_succeeded"
 DELEGATION_FAILED = "delegation_failed"
 RELAY_STARTED = "relay_started"
 DEADLINE_BASIS_UNREADABLE = "deadline_basis_unreadable"
+FLOW_FAILED = "flow_failed"
 
 
 @dataclass(frozen=True)

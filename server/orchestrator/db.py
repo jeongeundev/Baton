@@ -47,7 +47,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     id         TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
-    llm_calls  INTEGER NOT NULL DEFAULT 0
+    llm_calls  INTEGER NOT NULL DEFAULT 0,
+    execution_state TEXT NOT NULL DEFAULT 'idle'
 );
 
 CREATE TABLE IF NOT EXISTS audit_events (
@@ -118,3 +119,8 @@ def init_db() -> None:
     """스키마를 만든다. 여러 번 호출해도 안전하다."""
     with connect() as conn:
         conn.executescript(SCHEMA)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)")}
+        if "execution_state" not in columns:
+            conn.execute(
+                "ALTER TABLE sessions ADD COLUMN execution_state TEXT NOT NULL DEFAULT 'idle'"
+            )
