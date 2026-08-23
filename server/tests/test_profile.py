@@ -1,7 +1,7 @@
 """마이데이터 수신·암호화 보관(server/orchestrator/profile.py) 검증.
 
 증명 대상은 넷이다.
-(1) 허브는 마이데이터 서버와 HTTP 로만 대화한다 — 실제 앱에 붙여 3콜(토큰·계좌·거래내역)을
+(1) 허브는 마이데이터 서버와 HTTP 로만 대화한다 — 실제 앱에 붙여 4콜(토큰·계좌·신원·거래내역)을
     왕복시킨다. 데이터 파일을 읽지 않는다는 것이 ADR-004 의 경계다.
 (2) 보관은 암호문이다 — 저장된 바이트 안에 계좌번호가 없다 (ADR-010).
 (3) 화면에 나가는 형태(masked_profile)에는 원문 계좌번호도 거래 상세도 없다.
@@ -29,6 +29,7 @@ DEMO_AUTHORIZATION_CODE = "baton-demo-consent-code"
 ACCOUNT_NUM = "1102345678901"
 SAVINGS_ACCOUNT_NUM = "1102345612345"
 ANOMALY_AMOUNT = 4980000
+RESIDENT_REGISTRATION_NUMBER = "910417-1234567"
 
 SESSION_ID = "s-1"
 
@@ -53,6 +54,15 @@ def _sample_profile() -> dict:
     return {
         "org_code": "B010000001",
         "institution_name": "은행A",
+        "holder": {
+            "name": "김도현",
+            "birth_date": "1991-04-17",
+            "address": "서울특별시 강남구 테헤란로 1",
+            "phone": "02-3456-7890",
+            "mobile": "010-2345-6789",
+            "email": "dohyun@example.test",
+            "resident_registration_number": RESIDENT_REGISTRATION_NUMBER,
+        },
         "accounts": [
             {
                 "account_num": ACCOUNT_NUM,
@@ -106,6 +116,7 @@ async def test_fetch_profile_receives_the_accounts_and_the_transactions(received
     ]
     # 거래내역이 조회된 계좌는 수시입출금 계좌다
     assert received["primary_account_num"] == ACCOUNT_NUM
+    assert received["holder"] == _sample_profile()["holder"]
 
     anomalies = [
         transaction
@@ -160,6 +171,19 @@ async def test_every_page_of_transactions_is_collected(client, monkeypatch, rece
     assert [transaction["trans_no"] for transaction in paged["transactions"]] == [
         transaction["trans_no"] for transaction in received["transactions"]
     ]
+
+
+async def test_an_account_holder_lookup_failure_raises_instead_of_using_empty_identity(
+    client, monkeypatch
+):
+    monkeypatch.setattr(profile, "ACCOUNT_HOLDER_PATH", "/demo/missing-account-holder")
+
+    with pytest.raises(profile.MydataError, match="신원 조회 실패"):
+        await profile.fetch_profile(
+            base_url=BASE_URL,
+            authorization_code=DEMO_AUTHORIZATION_CODE,
+            http_client=client,
+        )
 
 
 # --- 보관: 평문으로 남기지 않는다 ---------------------------------------------
@@ -234,6 +258,14 @@ def test_masked_profile_hides_the_account_number_and_the_transaction_detail():
     assert masked["accounts"][0]["account_num"] == "110******8901"  # 앞 3 + 뒤 4
     assert masked["accounts"][0]["prod_name"] == "생활비 입출금통장"
     assert masked["institution_name"] == "은행A"
+    assert masked["holder"] == {
+        "name": "김*현",
+        "birth_date": "1991",
+        "address": "서울특별시 강남구",
+        "phone": "02-3456-****",
+        "mobile": "010-2345-****",
+        "email": "d*****@example.test",
+    }
     assert masked["transaction_count"] == 1  # 건수와 기간만 나간다
     assert masked["period"] == _sample_profile()["period"]
     assert masked["fetched_at"] == _sample_profile()["fetched_at"]
@@ -244,6 +276,8 @@ def test_masked_profile_hides_the_account_number_and_the_transaction_detail():
     assert "transactions" not in masked
     assert str(ANOMALY_AMOUNT) not in rendered  # 거래 상세(금액·적요)는 나가지 않는다
     assert "즉시이체" not in rendered
+    assert RESIDENT_REGISTRATION_NUMBER not in rendered
+    assert "resident_registration_number" not in rendered
 
 
 # --- 감사 로그: 값이 아니라 사실만 --------------------------------------------
@@ -268,9 +302,11 @@ def test_audit_records_facts_not_values():
     # 받은 필드명 목록 — "무엇을 받았는지"는 값 없이도 드러난다
     assert "account_num" in detail["received_fields"]["accounts"]
     assert "trans_amt" in detail["received_fields"]["transactions"]
+    assert detail["received_fields"]["holder"] == sorted(_sample_profile()["holder"])
 
     rendered = json.dumps(detail, ensure_ascii=False)
     assert ACCOUNT_NUM not in rendered
     assert SAVINGS_ACCOUNT_NUM not in rendered
     assert str(ANOMALY_AMOUNT) not in rendered
     assert "즉시이체" not in rendered
+    assert RESIDENT_REGISTRATION_NUMBER not in rendered

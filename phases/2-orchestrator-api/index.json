@@ -5,7 +5,9 @@
     {
       "step": 0,
       "name": "identity-profile",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-23T21:07:49+0900",
+      "summary": "표준 개인 신원 조회 API 없음(2026-08-23 공식 규격 조사)에 따라 POST /demo/account-holder를 추가하고 holder(name, birth_date, address, phone, mobile, email, resident_registration_number)를 HTTP 수신·암호화 보관했다. 화면은 이름 가운데·생년 연도·주소 시/구·전화 뒤 4자리·이메일 로컬을 마스킹하며 주민등록번호는 제외한다."
     },
     {
       "step": 1,
@@ -52,5 +54,6 @@
       "name": "wiring",
       "status": "pending"
     }
-  ]
+  ],
+  "created_at": "2026-08-23T21:07:49+0900"
 }

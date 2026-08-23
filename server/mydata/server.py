@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 TOKEN_PATH = "/v2/oauth/2.0/token"  # 개별인증-002 접근토큰 발급
 ACCOUNTS_PATH = "/v2/bank/accounts"  # 은행-001 계좌 목록 조회
 TRANSACTIONS_PATH = "/v2/bank/accounts/deposit/transactions"  # 은행-004 수신계좌 거래내역 조회
+ACCOUNT_HOLDER_PATH = "/demo/account-holder"  # 표준에 없는 데모 회원정보 조회 (README 참조)
 
 # 세부 응답코드 — 형식(aN 5)만 규격이고 값은 데모 임의값이다 (별첨1 미공개, README 참조)
 RSP_CODE_OK = "00000"
@@ -60,6 +61,7 @@ SCOPE = "bank"
 _DATA_DIR = Path(__file__).parent / "data"
 _ACCOUNTS = json.loads((_DATA_DIR / "bank_accounts.json").read_text(encoding="utf-8"))
 _TRANSACTIONS = json.loads((_DATA_DIR / "bank_transactions.json").read_text(encoding="utf-8"))
+_ACCOUNT_HOLDER = json.loads((_DATA_DIR / "account_holder.json").read_text(encoding="utf-8"))
 
 ORG_CODE = _ACCOUNTS["org_code"]
 PRIMARY_ACCOUNT_NUM = _TRANSACTIONS["account_num"]
@@ -76,6 +78,13 @@ class TransactionsRequest(BaseModel):
     to_date: str
     next_page: str | None = None
     limit: int = Field(ge=1, le=500)  # 규격 최대 500
+
+
+class AccountHolderRequest(BaseModel):
+    """비표준 데모 라우트 요청 — 전송요구된 계좌의 회원정보만 돌려준다."""
+
+    org_code: str
+    account_num: str
 
 
 def _now() -> datetime:
@@ -241,6 +250,24 @@ def create_mydata_app() -> FastAPI:
             **({"next_page": following} if following else {}),
             "trans_cnt": len(page),
             "trans_list": page,
+        }
+
+    @app.post(ACCOUNT_HOLDER_PATH)
+    async def get_account_holder(
+        query: AccountHolderRequest,
+        authorization: str | None = Header(None),
+    ):
+        if not is_authorized(authorization):
+            return _error(401, RSP_CODE_UNAUTHORIZED, "유효한 접근토큰이 없다")
+        if (
+            query.org_code != _ACCOUNT_HOLDER["org_code"]
+            or query.account_num != _ACCOUNT_HOLDER["account_num"]
+        ):
+            return _error(404, RSP_CODE_ACCOUNT_NOT_FOUND, "전송요구된 계좌가 아니다")
+        return {
+            "rsp_code": RSP_CODE_OK,
+            "rsp_msg": "정상 처리되었습니다",
+            "holder": _ACCOUNT_HOLDER["holder"],
         }
 
     return app

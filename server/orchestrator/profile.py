@@ -28,6 +28,7 @@ MYDATA_MOUNT_PATH = "/mydata"
 TOKEN_PATH = "/v2/oauth/2.0/token"  # 개별인증-002 접근토큰 발급
 ACCOUNTS_PATH = "/v2/bank/accounts"  # 은행-001 계좌 목록 조회
 TRANSACTIONS_PATH = "/v2/bank/accounts/deposit/transactions"  # 은행-004 수신계좌 거래내역 조회
+ACCOUNT_HOLDER_PATH = "/demo/account-holder"  # 표준에 없는 데모 회원정보 조회 (README 참조)
 
 PAGE_LIMIT = 500  # 규격 최대
 RSP_CODE_OK = "00000"
@@ -66,7 +67,7 @@ async def fetch_profile(
     http_client: httpx.AsyncClient,
     lookback_days: int = 90,
 ) -> dict:
-    """접근토큰 발급 → 계좌 목록 → 거래내역, 3콜로 요약 프로필을 만든다."""
+    """접근토큰 발급 → 계좌 목록 → 신원 → 거래내역으로 요약 프로필을 만든다."""
     root = f"{base_url.rstrip('/')}{MYDATA_MOUNT_PATH}"
     token = await _issue_token(root, authorization_code, http_client)
     accounts = await _list_accounts(root, token, http_client)
@@ -82,6 +83,7 @@ async def fetch_profile(
     )
     if primary is None:
         raise MydataError("전송요구된 수시입출금 계좌가 없다")
+    holder = await _get_account_holder(root, token, http_client, account=primary)
 
     today = date.today()
     period = {
@@ -95,6 +97,7 @@ async def fetch_profile(
     return {
         "org_code": ORG_CODE,
         "institution_name": INSTITUTION_NAME,
+        "holder": holder,
         "accounts": [
             {
                 "account_num": account["account_num"],
@@ -139,6 +142,21 @@ async def _list_accounts(root: str, token: str, http_client: httpx.AsyncClient) 
         headers=_authorization(token),
     )
     return _payload(response, "계좌 목록 조회")["account_list"]
+
+
+async def _get_account_holder(
+    root: str,
+    token: str,
+    http_client: httpx.AsyncClient,
+    *,
+    account: dict,
+) -> dict:
+    response = await http_client.post(
+        f"{root}{ACCOUNT_HOLDER_PATH}",
+        json={"org_code": ORG_CODE, "account_num": account["account_num"]},
+        headers=_authorization(token),
+    )
+    return _payload(response, "신원 조회")["holder"]
 
 
 async def _list_transactions(
@@ -267,6 +285,14 @@ def masked_profile(session_id: str) -> dict | None:
 
     return {
         "institution_name": profile["institution_name"],
+        "holder": {
+            "name": mask_name(profile["holder"]["name"]),
+            "birth_date": profile["holder"]["birth_date"].split("-", 1)[0],
+            "address": " ".join(profile["holder"]["address"].split()[:2]),
+            "phone": mask_phone(profile["holder"]["phone"]),
+            "mobile": mask_phone(profile["holder"]["mobile"]),
+            "email": mask_email(profile["holder"]["email"]),
+        },
         "accounts": [
             {
                 "account_num": mask_account_num(account["account_num"]),
@@ -287,9 +313,28 @@ def mask_account_num(account_num: str) -> str:
     return f"{account_num[:3]}{'*' * (len(account_num) - 7)}{account_num[-4:]}"
 
 
+def mask_name(name: str) -> str:
+    if len(name) <= 1:
+        return "*" * len(name)
+    return f"{name[0]}{'*' * (len(name) - 2)}{name[-1]}"
+
+
+def mask_phone(number: str) -> str:
+    head, separator, _ = number.rpartition("-")
+    return f"{head}{separator}****" if separator else "*" * len(number)
+
+
+def mask_email(email: str) -> str:
+    local, separator, domain = email.partition("@")
+    if not separator:
+        return "*" * len(email)
+    return f"{local[:1]}{'*' * max(len(local) - 1, 0)}@{domain}"
+
+
 def _received_fields(profile: dict) -> dict:
     """받은 필드명 목록 — "무엇을 받았는지"는 값 없이 이름만으로 드러난다."""
     return {
+        "holder": sorted(profile["holder"]),
         "accounts": sorted({field for account in profile["accounts"] for field in account}),
         "transactions": sorted(
             {field for transaction in profile["transactions"] for field in transaction}
