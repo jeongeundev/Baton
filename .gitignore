@@ -22,3 +22,9 @@ server/data/
 # phase execution outputs
 phases/**/phase*-output.json
 phases/**/step*-output.json
+
+# 개인 설정 (팀 공유용은 .claude/settings.json)
+.claude/settings.local.json
+
+# 리뷰용 임시 워크트리 (git worktree remove 로 정리)
+.rv/
