@@ -173,6 +173,21 @@ class TestLoadGuardrails:
         assert "CLAUDE.md" not in result
         assert "Architecture" in result
 
+    def test_prefers_agents_md_over_claude_md(self, executor, tmp_project):
+        (tmp_project / "AGENTS.md").write_text("# Agents\n- agents rule")
+        with patch.object(ex, "ROOT", tmp_project):
+            result = executor._load_guardrails()
+        assert "AGENTS.md" in result
+        assert "agents rule" in result
+        assert "CLAUDE.md" not in result
+        assert "rule one" not in result
+
+    def test_falls_back_to_claude_md(self, executor, tmp_project):
+        with patch.object(ex, "ROOT", tmp_project):
+            result = executor._load_guardrails()
+        assert "CLAUDE.md" in result
+        assert "rule one" in result
+
     def test_no_docs_dir(self, executor, tmp_project):
         import shutil
         shutil.rmtree(tmp_project / "docs")
@@ -420,32 +435,97 @@ class TestCommitStep:
 
 
 # ---------------------------------------------------------------------------
-# _invoke_claude (mocked)
+# _invoke_agent (mocked) — codex 우선, 사용량 한도면 claude 폴백
 # ---------------------------------------------------------------------------
 
-class TestInvokeClaude:
-    def test_invokes_claude_with_correct_args(self, executor):
-        mock_result = MagicMock(returncode=0, stdout='{"result": "ok"}', stderr="")
+RATE_LIMITED = "stream error: You've hit your usage limit. (usage_limit_reached)"
+
+
+def _ok(stdout='{"result": "ok"}'):
+    return MagicMock(returncode=0, stdout=stdout, stderr="")
+
+
+def _limited():
+    return MagicMock(returncode=1, stdout="", stderr=RATE_LIMITED)
+
+
+class TestInvokeAgent:
+    def test_invokes_codex_with_correct_args(self, executor):
         step = {"step": 2, "name": "ui"}
         preamble = "PREAMBLE\n"
 
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
-            output = executor._invoke_claude(step, preamble)
+        with patch("subprocess.run", return_value=_ok()) as mock_run:
+            executor._invoke_agent(step, preamble)
 
         cmd = mock_run.call_args[0][0]
-        assert cmd[0] == "claude"
-        assert "-p" in cmd
-        assert "--dangerously-skip-permissions" in cmd
-        assert "--output-format" in cmd
+        assert cmd[0] == "codex"
+        assert cmd[1] == "exec"
+        assert "--json" in cmd
+        assert "--dangerously-bypass-approvals-and-sandbox" in cmd
         assert "PREAMBLE" in cmd[-1]
         assert "UI를 구현하세요" in cmd[-1]
 
-    def test_saves_output_json(self, executor):
-        mock_result = MagicMock(returncode=0, stdout='{"ok": true}', stderr="")
+    def test_bypasses_hook_trust(self, executor):
+        """.codex/hooks.json 의 가드가 비대화 실행에서도 걸리도록 신뢰 확인을 건너뛴다."""
         step = {"step": 2, "name": "ui"}
 
-        with patch("subprocess.run", return_value=mock_result):
-            executor._invoke_claude(step, "preamble")
+        with patch("subprocess.run", return_value=_ok("{}")) as mock_run:
+            executor._invoke_agent(step, "preamble")
+
+        assert "--dangerously-bypass-hook-trust" in mock_run.call_args[0][0]
+
+    def test_no_fallback_when_codex_succeeds(self, executor):
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.run", return_value=_ok()) as mock_run:
+            output = executor._invoke_agent(step, "preamble")
+
+        assert mock_run.call_count == 1
+        assert output["agent"] == "codex"
+        assert output["rateLimited"] is False
+
+    def test_falls_back_to_claude_on_rate_limit(self, executor):
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.run", side_effect=[_limited(), _ok()]) as mock_run:
+            output = executor._invoke_agent(step, "PREAMBLE\n")
+
+        assert mock_run.call_count == 2
+        second = mock_run.call_args_list[1][0][0]
+        assert second[0] == "claude"
+        assert "-p" in second
+        assert "--dangerously-skip-permissions" in second
+        assert "PREAMBLE" in second[-1]
+        assert output["agent"] == "claude"
+        assert output["exitCode"] == 0
+        assert output["rateLimited"] is False
+
+    def test_no_fallback_on_ordinary_failure(self, executor):
+        """평범한 실패는 폴백하지 않는다 — 기존 3회 재시도가 처리해야 한다."""
+        step = {"step": 2, "name": "ui"}
+        broken = MagicMock(returncode=1, stdout="", stderr="TypeError: boom")
+
+        with patch("subprocess.run", return_value=broken) as mock_run:
+            output = executor._invoke_agent(step, "preamble")
+
+        assert mock_run.call_count == 1
+        assert output["agent"] == "codex"
+        assert output["rateLimited"] is False
+
+    def test_flags_when_both_agents_rate_limited(self, executor):
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.run", side_effect=[_limited(), _limited()]) as mock_run:
+            output = executor._invoke_agent(step, "preamble")
+
+        assert mock_run.call_count == 2
+        assert output["rateLimited"] is True
+
+    def test_saves_output_json(self, executor):
+        step = {"step": 2, "name": "ui"}
+
+        with patch("subprocess.run", return_value=_ok('{"ok": true}')):
+            executor._invoke_agent(step, "preamble")
 
         output_file = executor._phase_dir / "step2-output.json"
         assert output_file.exists()
@@ -453,21 +533,44 @@ class TestInvokeClaude:
         assert data["step"] == 2
         assert data["name"] == "ui"
         assert data["exitCode"] == 0
+        assert data["agent"] == "codex"
 
     def test_nonexistent_step_file_exits(self, executor):
         step = {"step": 99, "name": "nonexistent"}
         with pytest.raises(SystemExit) as exc_info:
-            executor._invoke_claude(step, "preamble")
+            executor._invoke_agent(step, "preamble")
         assert exc_info.value.code == 1
 
     def test_timeout_is_1800(self, executor):
-        mock_result = MagicMock(returncode=0, stdout="{}", stderr="")
         step = {"step": 2, "name": "ui"}
 
-        with patch("subprocess.run", return_value=mock_result) as mock_run:
-            executor._invoke_claude(step, "preamble")
+        with patch("subprocess.run", return_value=_ok("{}")) as mock_run:
+            executor._invoke_agent(step, "preamble")
 
         assert mock_run.call_args[1]["timeout"] == 1800
+
+
+# ---------------------------------------------------------------------------
+# _execute_single_step — 양쪽 에이전트 한도 소진 시 blocked 처리
+# ---------------------------------------------------------------------------
+
+class TestRateLimitBlocks:
+    def test_both_rate_limited_blocks_without_retry(self, executor):
+        step = {"step": 2, "name": "ui"}
+
+        with patch.object(executor, "_invoke_agent",
+                          return_value={"rateLimited": True}) as mock_invoke:
+            with pytest.raises(SystemExit) as exc_info:
+                executor._execute_single_step(step, "guardrails")
+
+        # 재시도 없이 즉시 중단 — 한도는 코드 실패가 아니다
+        assert mock_invoke.call_count == 1
+        assert exc_info.value.code == 2
+
+        saved = json.loads(executor._index_file.read_text())
+        target = next(s for s in saved["steps"] if s["step"] == 2)
+        assert target["status"] == "blocked"
+        assert "한도" in target["blocked_reason"]
 
 
 # ---------------------------------------------------------------------------

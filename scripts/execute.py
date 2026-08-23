@@ -58,6 +58,23 @@ class StepExecutor:
     CHORE_MSG = "chore({phase}): step {num} output"
     TZ = timezone(timedelta(hours=9))
 
+    # step 구현은 codex가 맡고, 사용량 한도에 걸렸을 때만 claude로 넘긴다.
+    # 각 CLI는 자기 훅(.codex/hooks.json · .claude/settings.json)을 그대로 적용받는다.
+    CODEX_CMD = ["codex", "exec", "--json",
+                 "--dangerously-bypass-approvals-and-sandbox",
+                 # 없으면 미신뢰 상태에서 .codex/hooks.json 가드가 조용히 skip 된다.
+                 "--dangerously-bypass-hook-trust"]
+    CLAUDE_CMD = ["claude", "-p", "--dangerously-skip-permissions",
+                  "--output-format", "json"]
+    RATE_LIMIT_MARKERS = (
+        "usage_limit_reached", "rate_limit_reached", "quota_exceeded",
+        "hit your usage limit", "usage limit reached",
+    )
+    RATE_LIMIT_REASON = (
+        "codex·claude 모두 사용량 한도에 걸렸습니다. "
+        "한도가 리셋된 뒤 이 step의 status를 pending으로 되돌리고 재실행하세요."
+    )
+
     def __init__(self, phase_dir_name: str, *, auto_push: bool = False):
         self._root = str(ROOT)
         self._phases_dir = ROOT / "phases"
@@ -176,9 +193,10 @@ class StepExecutor:
 
     def _load_guardrails(self) -> str:
         sections = []
-        claude_md = ROOT / "CLAUDE.md"
-        if claude_md.exists():
-            sections.append(f"## 프로젝트 규칙 (CLAUDE.md)\n\n{claude_md.read_text()}")
+        # codex는 AGENTS.md를 우선 읽고, 없으면 CLAUDE.md로 폴백한다.
+        guide = next((p for p in (ROOT / "AGENTS.md", ROOT / "CLAUDE.md") if p.exists()), None)
+        if guide is not None:
+            sections.append(f"## 프로젝트 규칙 ({guide.name})\n\n{guide.read_text()}")
         docs_dir = ROOT / "docs"
         if docs_dir.is_dir():
             for doc in sorted(docs_dir.glob("*.md")):
@@ -224,9 +242,23 @@ class StepExecutor:
             f"   {commit_example}\n\n---\n\n"
         )
 
-    # --- Claude 호출 ---
+    # --- 에이전트 호출 ---
 
-    def _invoke_claude(self, step: dict, preamble: str) -> dict:
+    @classmethod
+    def _is_rate_limited(cls, result: subprocess.CompletedProcess) -> bool:
+        """사용량 한도로 죽었는가. 코드 실패와 구분해야 폴백 대상을 좁힐 수 있다."""
+        if result.returncode == 0:
+            return False
+        blob = (result.stdout or "") + (result.stderr or "")
+        return any(m in blob for m in cls.RATE_LIMIT_MARKERS)
+
+    def _run_agent(self, cmd: list, prompt: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            cmd + [prompt], cwd=self._root,
+            capture_output=True, text=True, timeout=1800,
+        )
+
+    def _invoke_agent(self, step: dict, preamble: str) -> dict:
         step_num, step_name = step["step"], step["name"]
         step_file = self._phase_dir / f"step{step_num}.md"
 
@@ -235,18 +267,26 @@ class StepExecutor:
             sys.exit(1)
 
         prompt = preamble + step_file.read_text()
-        result = subprocess.run(
-            ["claude", "-p", "--dangerously-skip-permissions", "--output-format", "json", prompt],
-            cwd=self._root, capture_output=True, text=True, timeout=1800,
-        )
+
+        agent = "codex"
+        result = self._run_agent(self.CODEX_CMD, prompt)
+        rate_limited = False
+
+        # 한도일 때만 폴백한다. 평범한 실패까지 넘기면 모든 실패가 두 번 실행된다.
+        if self._is_rate_limited(result):
+            print(f"\n  WARN: codex 사용량 한도 — claude로 폴백합니다.")
+            agent = "claude"
+            result = self._run_agent(self.CLAUDE_CMD, prompt)
+            rate_limited = self._is_rate_limited(result)
 
         if result.returncode != 0:
-            print(f"\n  WARN: Claude가 비정상 종료됨 (code {result.returncode})")
+            print(f"\n  WARN: {agent}가 비정상 종료됨 (code {result.returncode})")
             if result.stderr:
                 print(f"  stderr: {result.stderr[:500]}")
 
         output = {
             "step": step_num, "name": step_name,
+            "agent": agent, "rateLimited": rate_limited,
             "exitCode": result.returncode,
             "stdout": result.stdout, "stderr": result.stderr,
         }
@@ -306,10 +346,19 @@ class StepExecutor:
                 tag += f" [retry {attempt}/{self.MAX_RETRIES}]"
 
             with progress_indicator(tag) as pi:
-                self._invoke_claude(step, preamble)
+                invocation = self._invoke_agent(step, preamble)
                 elapsed = int(pi.elapsed)
 
             index = self._read_json(self._index_file)
+
+            # 양쪽 다 한도 소진 — 코드 실패가 아니므로 재시도하지 않고 blocked로 넘긴다.
+            if invocation.get("rateLimited"):
+                for s in index["steps"]:
+                    if s["step"] == step_num:
+                        s["status"] = "blocked"
+                        s["blocked_reason"] = self.RATE_LIMIT_REASON
+                self._write_json(self._index_file, index)
+
             status = next((s.get("status", "pending") for s in index["steps"] if s["step"] == step_num), "pending")
             ts = self._stamp()
 
