@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-08-23T21:14:52+0900",
       "summary": "은행A 응답에 fraud_account(matched, bank, account_number, holder_masked, occurred_at, amount_krw)를 추가하고 FRAUD_ACCOUNT_UNKNOWN 스킵을 도입했다. RELAYED_FIELDS는 requester_institution, requester_receipt_number, target_account.bank, target_account.account_number이며 다음 step은 bank-a payload의 damage_transfer.occurred_at, damage_transfer.amount_krw를 조립한다.",
-      "completed_at": "2026-08-23T21:20:25+0900"
+      "completed_at": "2026-08-23T21:24:38+0900"
     },
     {
       "step": 3,
