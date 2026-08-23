@@ -63,7 +63,7 @@
       "status": "completed",
       "started_at": "2026-08-24T00:07:34+0900",
       "summary": "기업 API POST·GET /sessions/{session_id}/registry, GET /sessions/{session_id}/requests/{agent_id}, POST /sessions/{session_id}/requests/{agent_id}/{work_id}/ack, GET /sessions/{session_id}/stats/{agent_id}를 추가했다. 레지스트리 소유 컬럼은 owner_session_id이며 seed 3종은 NULL 전역, 심사자 등록은 세션 소유다. 위임 Work의 결과 종류 필드는 detail.result_type이다.",
-      "completed_at": "2026-08-24T00:14:13+0900"
+      "completed_at": "2026-08-24T00:17:59+0900"
     },
     {
       "step": 8,
