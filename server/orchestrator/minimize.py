@@ -29,7 +29,8 @@ from server.orchestrator import audit
 CONTAINER_TYPES = (list, tuple, set)
 
 AGENT_FIELD_SCOPES: dict[str, frozenset[str]] = {
-    # 시행령 제3조제2항 전단 — 전화·구술 신청 시 금융회사가 확인해야 하는 항목
+    # 시행령 제3조제2항 전단 — 전화·구술 신청 시 확인하는 피해내역. damage_transfer 의
+    # 시각·금액은 허브가 마이데이터로 이미 알고 은행A 내부 이체 특정에만 쓴다 (ADR-004).
     "bank-a": frozenset(
         {
             "victim_name",
@@ -38,6 +39,8 @@ AGENT_FIELD_SCOPES: dict[str, frozenset[str]] = {
             "victim_address",
             "damage_detail",
             "claim_reason",
+            "damage_transfer.occurred_at",
+            "damage_transfer.amount_krw",
         }
     ),
     # 별지 제2호서식 지급정지요청서(금융회사용). requester_* 는 요청 주체가 송금은행임을

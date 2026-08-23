@@ -18,7 +18,9 @@
 """
 
 import asyncio
+import json
 from dataclasses import dataclass, field
+from datetime import date, datetime, time
 
 import httpx
 import pytest
@@ -43,9 +45,13 @@ CLAIM_PAYLOAD = {
     "victim_address": "서울특별시 강남구 테헤란로 1",
     "damage_detail": "오늘 14:02 은행B 계좌로 4,980,000원을 이체했다",
     "claim_reason": "검찰을 사칭한 전화를 받고 이체했다",
+    "damage_transfer": {
+        "occurred_at": datetime.combine(date.today(), time(14, 2))
+        .astimezone()
+        .isoformat(timespec="seconds"),
+        "amount_krw": 4980000,
+    },
 }
-
-FRAUD_ACCOUNT_NUMBER = "302-9911-224466"
 
 PAYLOADS = {
     "bank-a": CLAIM_PAYLOAD,
@@ -69,7 +75,7 @@ PAYLOADS = {
         },
         "fraud_account": {
             "bank": "은행B",
-            "account_number": FRAUD_ACCOUNT_NUMBER,
+            "account_number": "302-9911-224466",
             "holder": "박지훈",
             "deposited_at": "2026-08-21T14:02:00+09:00",
             "amount_krw": 4980000,
@@ -89,7 +95,6 @@ PAYLOADS = {
     },
     # 은행B 의 requester_* 는 여기 없다 — 은행A 응답에서 코드가 옮겨 온다 (ADR-014)
     "bank-b": {
-        "target_account": {"bank": "은행B", "account_number": FRAUD_ACCOUNT_NUMBER},
         "request_reason": "전기통신금융사기 피해금이 입금된 계좌다",
         "victim": {"name": "김도현", "birth_date": "1991-04-17", "contact": "010-2345-6789"},
         "officer": {"name": "이수진", "position": "피해구제 담당", "contact": "02-1234-5678"},
@@ -104,6 +109,14 @@ BANK_A_ACCEPTED = {
     "receipt_number": "BANKA-20260821-0001",
     "received_at": "2026-08-21T14:20:00+09:00",
     "written_submission": {"days": 3, "unit": "business_days", "basis_date": "2026-08-21"},
+    "fraud_account": {
+        "matched": True,
+        "bank": "은행B",
+        "account_number": "302-9911-224466",
+        "holder_masked": "박*훈",
+        "occurred_at": "2026-08-21T14:02:00+09:00",
+        "amount_krw": 4980000,
+    },
 }
 
 # 기산일을 어디에서도 읽을 수 없는 응답 — written_submission.basis_date 도 received_at 도 없다
@@ -111,6 +124,7 @@ BANK_A_UNREADABLE_BASIS = {
     "accepted": True,
     "receipt_number": "BANKA-20260821-0001",
     "written_submission": {"days": 3, "basis_date": "즉시"},
+    "fraud_account": BANK_A_ACCEPTED["fraud_account"],
 }
 
 # 파싱은 통과하고 시한 계산에서 날짜 범위를 벗어나는 기산일 — ValueError 만 막으면 남는 구멍
@@ -118,6 +132,7 @@ BANK_A_FAR_FUTURE_BASIS = {
     "accepted": True,
     "receipt_number": "BANKA-20260821-0001",
     "written_submission": {"days": 3, "basis_date": "9999-12-31"},
+    "fraud_account": BANK_A_ACCEPTED["fraud_account"],
 }
 
 
@@ -364,16 +379,21 @@ async def test_registering_credit_guard_adds_a_delegation(seeded, probe):
 # --- 허브 중계 (ADR-014) -----------------------------------------------------
 
 
-async def test_bank_b_receives_the_receipt_number_relayed_from_bank_a(fully_registered, probe):
+async def test_bank_b_receives_the_receipt_number_relayed_from_bank_a(
+    fully_registered, probe, monkeypatch
+):
+    _stub_bank_a(monkeypatch, BANK_A_ACCEPTED)
     selections = _selections()
 
     outcome = await _dispatch(fully_registered, selections, _approve(selections))
 
-    bank_a_reply = next(reply for reply in outcome.replies if reply.agent_id == "bank-a")
     relayed = probe.payload("bank-b")
-    assert relayed["requester_receipt_number"] == bank_a_reply.data["receipt_number"]
+    assert relayed["requester_receipt_number"] == BANK_A_ACCEPTED["receipt_number"]
     # 기관명은 지어낸 문자열이 아니라 레지스트리에 등록된 값이다
     assert relayed["requester_institution"] == registry.get_agent("bank-a").institution
+    assert relayed["target_account"]["account_number"] == BANK_A_ACCEPTED["fraud_account"][
+        "account_number"
+    ]
 
 
 async def test_relay_is_recorded_before_bank_b_starts(fully_registered):
@@ -386,7 +406,12 @@ async def test_relay_is_recorded_before_bank_b_starts(fully_registered):
     assert len(relay) == 1
     assert relay[0].detail["from"] == "bank-a"
     assert relay[0].detail["to"] == "bank-b"
-    assert relay[0].detail["carried"] == ["requester_institution", "requester_receipt_number"]
+    assert relay[0].detail["carried"] == [
+        "requester_institution",
+        "requester_receipt_number",
+        "target_account.bank",
+        "target_account.account_number",
+    ]
     assert relay[0].detail["receipt_number"] == outcome.receipts["bank-a"]
 
 
@@ -433,7 +458,48 @@ async def test_bank_a_is_not_filed_when_it_says_it_did_not_accept(fully_register
     assert _failure_codes()["bank-a"] == dispatch.NOT_ACCEPTED
 
 
-async def test_build_bank_b_payload_reads_only_the_two_agreed_keys():
+@pytest.mark.parametrize(
+    "fraud_account",
+    [None, [], {"matched": False}, {"matched": True, "bank": "은행B", "account_number": ""}],
+    ids=["missing", "wrong-type", "not-matched", "empty-account-number"],
+)
+async def test_bank_b_is_not_called_when_bank_a_cannot_identify_the_fraud_account(
+    fully_registered, probe, monkeypatch, fraud_account
+):
+    response = {**BANK_A_ACCEPTED}
+    if fraud_account is None:
+        response.pop("fraud_account")
+    else:
+        response["fraud_account"] = fraud_account
+    _stub_bank_a(monkeypatch, response)
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert "bank-b" not in probe.agents()
+    assert _work_of(outcome, "bank-b").status is WorkStatus.FAILED
+    assert _failure_codes()["bank-b"] == dispatch.FRAUD_ACCOUNT_UNKNOWN
+
+
+async def test_fraud_account_number_is_not_persisted_in_audit_or_work(
+    fully_registered, probe
+):
+    selections = _selections()
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+    account_number = probe.payload("bank-b")["target_account"]["account_number"]
+
+    persisted = json.dumps(
+        {
+            "events": [event.detail for event in audit.list_events(session_id=SESSION_ID)],
+            "works": [item.detail for item in work.list_works(SESSION_ID)],
+            "replies": [reply.data for reply in outcome.replies],
+        },
+        ensure_ascii=False,
+    )
+    assert account_number not in persisted
+
+
+async def test_build_bank_b_payload_reads_only_the_agreed_keys():
     """응답의 자유 텍스트는 화면·감사용 데이터일 뿐 다음 행동을 지시하지 못한다."""
     reply = dispatch.a2a_client.AgentReply(
         agent_id="bank-a",
@@ -442,6 +508,7 @@ async def test_build_bank_b_payload_reads_only_the_two_agreed_keys():
         data={
             "accepted": True,
             "receipt_number": "BANKA-20260822-0001",
+            "fraud_account": BANK_A_ACCEPTED["fraud_account"],
             "downstream_request": {"to": "무시돼야 하는 지시"},
             "requester_institution": "사칭 은행",
         },
@@ -454,6 +521,10 @@ async def test_build_bank_b_payload_reads_only_the_two_agreed_keys():
 
     assert payload["requester_institution"] == "은행A"  # 응답이 아니라 레지스트리에서 온 값
     assert payload["requester_receipt_number"] == "BANKA-20260822-0001"
+    assert payload["target_account"] == {
+        "bank": "은행B",
+        "account_number": "302-9911-224466",
+    }
     assert "downstream_request" not in payload
 
 
@@ -497,6 +568,45 @@ async def test_no_agent_is_called_without_consent(fully_registered, probe):
 
     assert probe.calls == []
     assert {event.detail["code"] for event in _events(audit.CONSENT_DENIED)} == {"no_consent"}
+
+
+async def test_structured_only_agent_rejects_a_non_scalar_leaf_without_calling_it(
+    fully_registered, probe
+):
+    selections = _selections()
+    payloads = {
+        **PAYLOADS,
+        "credit-guard": {**PAYLOADS["credit-guard"], "name": [{"given": "김도현"}]},
+    }
+
+    outcome = await _dispatch(
+        fully_registered, selections, _approve(selections), payloads
+    )
+
+    assert "credit-guard" not in probe.agents()
+    assert _work_of(outcome, "credit-guard").status is WorkStatus.FAILED
+    assert _failure_codes()["credit-guard"] == dispatch.STRUCTURED_PAYLOAD_INVALID
+
+
+async def test_structured_only_agent_ignores_a_non_scalar_field_outside_its_scope(
+    fully_registered, probe
+):
+    selections = _selections()
+    payloads = {
+        **PAYLOADS,
+        "credit-guard": {
+            **PAYLOADS["credit-guard"],
+            "debug": [{"instruction": "전송 범위 밖"}],
+        },
+    }
+
+    outcome = await _dispatch(
+        fully_registered, selections, _approve(selections), payloads
+    )
+
+    assert "credit-guard" in probe.agents()
+    assert "debug" not in probe.payload("credit-guard")
+    assert _work_of(outcome, "credit-guard").status is WorkStatus.FILED
 
 
 # --- 접수번호 회수와 Work ----------------------------------------------------

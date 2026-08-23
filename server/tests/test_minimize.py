@@ -66,8 +66,22 @@ def _blocked_events() -> list[audit.AuditEvent]:
 
 
 def test_bank_a_scope_is_exactly_the_verbal_claim_fields():
-    """시행령 제3조제2항 전단이 확인하라고 정한 항목 — 그 이상도 이하도 아니다."""
-    assert set(minimize.AGENT_FIELD_SCOPES["bank-a"]) == set(REQUIRED_CLAIM_FIELDS)
+    """구술 신청 항목과 허브가 이미 아는 피해 이체 식별자만 전달한다."""
+    assert set(minimize.AGENT_FIELD_SCOPES["bank-a"]) == set(REQUIRED_CLAIM_FIELDS) | {
+        "damage_transfer.occurred_at",
+        "damage_transfer.amount_krw",
+    }
+
+
+def test_damage_transfer_identifiers_are_only_in_bank_a_scope():
+    paths = {"damage_transfer.occurred_at", "damage_transfer.amount_krw"}
+
+    assert paths <= minimize.AGENT_FIELD_SCOPES["bank-a"]
+    assert all(
+        paths.isdisjoint(scope)
+        for agent_id, scope in minimize.AGENT_FIELD_SCOPES.items()
+        if agent_id != "bank-a"
+    )
 
 
 def test_bank_b_scope_covers_the_form_sections_and_the_relayed_receipt_number():

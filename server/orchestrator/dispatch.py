@@ -5,7 +5,7 @@ asyncio.gather 이며 대기는 웨이브 사이에만 있다 — 순차로 돌�
 실행"이라는 이 제품의 유일한 구조적 차별점이 코드에서 부정된다.
 
 의존이 하나 있다: 입금은행에 지급정지를 요청하는 주체는 피해자가 아니라 송금은행이다
-(법 제3조제4항, PROCESS.md B 영역). 그래서 은행B 호출은 은행A 의 접수번호를 받아야 성립하고,
+(법 제3조제4항, PROCESS.md B 영역). 그래서 은행B 호출은 은행A 의 접수번호와 사기계좌를 받아야 성립하고,
 그 값을 옮기는 것은 여기 있는 고정 매핑(build_bank_b_payload)이다. 은행A 응답에서 읽는 것은
 미리 정한 키뿐이며, 응답의 자유 텍스트(downstream_request 서술 등)는 화면·감사용 데이터일 뿐
 다음 행동을 지시하지 못한다 (CLAUDE.md CRITICAL).
@@ -44,7 +44,12 @@ RECEIPT_KEYS: dict[str, str] = {
 # 유일한 중계 구간 (ADR-014). 기관명은 레지스트리에서 읽는다 — 허브가 지어내면 사실 위조다.
 RELAY_SOURCE = "bank-a"
 RELAY_TARGET = "bank-b"
-RELAYED_FIELDS = ["requester_institution", "requester_receipt_number"]
+RELAYED_FIELDS = [
+    "requester_institution",
+    "requester_receipt_number",
+    "target_account.bank",
+    "target_account.account_number",
+]
 
 # 은행A 가 접수하면 그 신청일에서 T1(서면 서류 제출 3영업일)이 시작된다.
 # 일수는 우리 DEADLINE_SPECS 가 단일 진실이고, 응답의 days 는 읽지 않는다.
@@ -53,6 +58,8 @@ DEADLINE_SPEC_ID = "T1"
 
 UNMET_DEPENDENCY = "unmet_dependency"
 RELAY_SOURCE_FAILED = "relay_source_failed"
+FRAUD_ACCOUNT_UNKNOWN = "fraud_account_unknown"
+STRUCTURED_PAYLOAD_INVALID = "structured_payload_invalid"
 NOT_ACCEPTED = "not_accepted"
 INTERNAL_ERROR = "internal_error"
 
@@ -108,20 +115,30 @@ def build_waves(selections: list[Selection]) -> tuple[list[list[Selection]], lis
 
 def build_bank_b_payload(
     *, base_payload: dict, bank_a_reply: AgentReply, bank_a_institution: str
-) -> dict:
-    """은행A 응답에서 은행B 요청으로 값을 옮긴다 — 읽는 것은 accepted 와 receipt_number 뿐이다.
+) -> dict | None:
+    """은행A 응답의 고정 키에서 요청 주체와 사기계좌를 옮긴다.
 
     별지 제2호서식의 요청 주체는 송금은행이다. 기관명은 응답이 아니라 레지스트리에서 오고
-    (응답이 자기 이름을 사칭할 수 있다), 접수번호는 은행A 가 실제로 채번한 값이다.
+    (응답이 자기 이름을 사칭할 수 있다), 접수번호와 사기계좌만 응답에서 읽는다.
+    대상 계좌를 안전하게 읽지 못하면 허브가 값을 지어내지 않고 None 을 돌려 중계를 막는다.
     """
     receipt_number = _accepted_receipt(bank_a_reply)
     if receipt_number is None:
-        raise ValueError("은행A 가 접수하지 않았다 — 중계할 요청 주체가 없다")
+        return None
+
+    fraud_account = bank_a_reply.data.get("fraud_account")
+    if not isinstance(fraud_account, dict) or fraud_account.get("matched") is not True:
+        return None
+    bank = fraud_account.get("bank")
+    account_number = fraud_account.get("account_number")
+    if not isinstance(bank, str) or not bank or not isinstance(account_number, str) or not account_number:
+        return None
 
     return {
         **base_payload,
         "requester_institution": bank_a_institution,
         "requester_receipt_number": receipt_number,
+        "target_account": {"bank": bank, "account_number": account_number},
     }
 
 
@@ -174,7 +191,7 @@ async def dispatch_all(
 
             works.extend(result.works)
             if result.reply is not None:
-                replies.append(result.reply)
+                replies.append(_public_reply(result.reply))
                 replied[result.reply.agent_id] = result.reply
             if result.receipt_number is not None:
                 receipts[result.agent_id] = result.receipt_number
@@ -276,10 +293,31 @@ async def _run_delegation(
             # 기관명은 레지스트리가 등록 시 화이트리스트에서 확정한 값이다 (ADR-013)
             bank_a_institution=registry.get_agent(selection.depends_on).institution,
         )
+        if payload is None:
+            return _blocked(
+                session_id=session_id,
+                selection=selection,
+                wave=wave,
+                code=FRAUD_ACCOUNT_UNKNOWN,
+                message="은행A가 피해 이체의 사기계좌를 특정하지 못해 지급정지 요청을 만들 수 없다",
+            )
 
     filtered = minimize.filter_payload(
         payload, agent_id=agent_id, session_id=session_id, consent_scope=granted.scope
     )
+    if selection.structured_only and not _structured_payload_is_valid(
+        payload=payload,
+        filtered=filtered,
+        agent_id=agent_id,
+        consent_scope=granted.scope,
+    ):
+        return _blocked(
+            session_id=session_id,
+            selection=selection,
+            wave=wave,
+            code=STRUCTURED_PAYLOAD_INVALID,
+            message="규칙 기반 에이전트에는 스칼라 잎 값으로만 구성된 정형 payload를 보낼 수 있다",
+        )
 
     delegation = _open_work(session_id=session_id, selection=selection, wave=wave)
     opened.append(delegation)
@@ -492,7 +530,7 @@ def _basis_date(reply: AgentReply) -> date | None:
 
 
 def _accepted_receipt(reply: AgentReply) -> str | None:
-    """중계의 전제 — 은행A 가 실제로 접수했고 접수번호가 있는가. 읽는 키는 이 둘뿐이다."""
+    """중계의 첫 전제 — 은행A 가 실제로 접수했고 접수번호가 있는가."""
     if reply.status != a2a_client.OK or reply.data.get("accepted") is not True:
         return None
     return _receipt_number(reply)
@@ -516,6 +554,50 @@ def _failure(reply: AgentReply) -> dict:
         "code": code if isinstance(code, str) and code else NOT_ACCEPTED,
         "message": message if isinstance(message, str) else "",
     }
+
+
+def _structured_payload_is_valid(
+    *, payload: dict, filtered: dict, agent_id: str, consent_scope: dict
+) -> bool:
+    """실제 전송 후보에 비스칼라가 없고, 최소화된 payload가 JSON 스칼라인지 확인한다."""
+    allowed = minimize.AGENT_FIELD_SCOPES.get(agent_id, frozenset()) & frozenset(
+        consent_scope.get("fields", {}).get(agent_id, ())
+    )
+    return all(
+        path not in allowed or _is_scalar(value) for path, value in minimize.leaves(payload)
+    ) and all(_is_scalar(value) for _, value in minimize.leaves(filtered))
+
+
+def _is_scalar(value: object) -> bool:
+    return value is None or isinstance(value, (str, int, float, bool))
+
+
+def _public_reply(reply: AgentReply) -> AgentReply:
+    """사기계좌 번호는 은행B 중계에만 쓰고 외부 결과에서는 제거한다."""
+    return AgentReply(
+        agent_id=reply.agent_id,
+        skill_id=reply.skill_id,
+        status=reply.status,
+        data=_without_fraud_account_number(reply.data),
+        elapsed_ms=reply.elapsed_ms,
+    )
+
+
+def _without_fraud_account_number(value: object, *, inside_fraud_account: bool = False):
+    if isinstance(value, dict):
+        return {
+            key: _without_fraud_account_number(
+                item, inside_fraud_account=inside_fraud_account or key == "fraud_account"
+            )
+            for key, item in value.items()
+            if not (inside_fraud_account and key == "account_number")
+        }
+    if isinstance(value, list):
+        return [
+            _without_fraud_account_number(item, inside_fraud_account=inside_fraud_account)
+            for item in value
+        ]
+    return value
 
 
 def _skill_name(selection: Selection) -> str:
