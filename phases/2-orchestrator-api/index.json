@@ -32,7 +32,7 @@
       "status": "completed",
       "started_at": "2026-08-23T21:24:38+0900",
       "summary": "build_payloads(*, session_id: str, selections: list[Selection], fraud_type: str)로 저장 프로필·진단 Work에서 선별 기관 payload만 결정론적으로 조립한다. FRAUD_TYPES 코드: prosecutor_impersonation, loan_impersonation, acquaintance_impersonation.",
-      "completed_at": "2026-08-23T21:29:19+0900"
+      "completed_at": "2026-08-23T21:30:13+0900"
     },
     {
       "step": 4,
