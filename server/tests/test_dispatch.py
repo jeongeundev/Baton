@@ -113,6 +113,13 @@ BANK_A_UNREADABLE_BASIS = {
     "written_submission": {"days": 3, "basis_date": "즉시"},
 }
 
+# 파싱은 통과하고 시한 계산에서 날짜 범위를 벗어나는 기산일 — ValueError 만 막으면 남는 구멍
+BANK_A_FAR_FUTURE_BASIS = {
+    "accepted": True,
+    "receipt_number": "BANKA-20260821-0001",
+    "written_submission": {"days": 3, "basis_date": "9999-12-31"},
+}
+
 
 @dataclass
 class Probe:
@@ -414,6 +421,18 @@ async def test_bank_b_is_never_called_when_accepted_is_false_but_a_receipt_numbe
     assert _events(audit.RELAY_STARTED) == []
 
 
+async def test_bank_a_is_not_filed_when_it_says_it_did_not_accept(fully_registered, monkeypatch):
+    """중계만 막으면 절반이다 — 접수하지 않은 기관이 보드에 '접수됨' 으로 남으면 거짓말이다."""
+    _stub_bank_a(monkeypatch, {"accepted": False, "receipt_number": "BANKA-20260821-0001"})
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert _work_of(outcome, "bank-a").status is WorkStatus.FAILED
+    assert "bank-a" not in outcome.receipts
+    assert _failure_codes()["bank-a"] == dispatch.NOT_ACCEPTED
+
+
 async def test_build_bank_b_payload_reads_only_the_two_agreed_keys():
     """응답의 자유 텍스트는 화면·감사용 데이터일 뿐 다음 행동을 지시하지 못한다."""
     reply = dispatch.a2a_client.AgentReply(
@@ -603,6 +622,22 @@ async def test_an_unreadable_basis_date_is_recorded(fully_registered, monkeypatc
     assert unreadable[0].detail["spec_id"] == "T1"
 
 
+async def test_a_basis_date_that_parses_but_overflows_does_not_abort_the_dispatch(
+    fully_registered, probe, monkeypatch
+):
+    """읽히는 기산일이 늘 쓸 수 있는 것은 아니다 — 시한 계산에서 터져도 접수는 되돌아가면 안 된다."""
+    _stub_bank_a(monkeypatch, BANK_A_FAR_FUTURE_BASIS)
+    selections = _selections()
+
+    outcome = await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert _work_of(outcome, "bank-a").status is WorkStatus.FILED
+    assert outcome.receipts["bank-a"] == BANK_A_FAR_FUTURE_BASIS["receipt_number"]
+    assert "bank-b" in probe.agents()
+    assert [item for item in outcome.works if item.kind is WorkKind.DEADLINE] == []
+    assert len(_events(audit.DEADLINE_BASIS_UNREADABLE)) == 1
+
+
 # --- 웨이브 예외 격리 ---------------------------------------------------------
 
 
@@ -637,3 +672,35 @@ async def test_one_crashing_delegation_does_not_take_the_wave_down(
         if event.detail["agent_id"] == "fss-relief"
     )
     assert "전송 계층이 약속을 깼다" in failure["message"]
+
+
+class _Unisolated(BaseException):
+    """_delegate 의 except 가 잡지 못하는 예외 — 격리 껍데기가 뚫린 상황을 만든다."""
+
+
+async def test_a_delegation_that_dies_outside_the_isolation_still_closes_its_work(
+    fully_registered, monkeypatch
+):
+    """열린 Work 를 닫지 못하면 보드는 그 위임을 영원히 '진행 중' 으로 말한다 (ADR-011)."""
+    original = work.transition
+    exploded: list[str] = []
+
+    def transition(work_id, to_status, *, detail_patch=None):
+        item = work.get_work(work_id)
+        if item is not None and item.agent_id == "credit-guard" and not exploded:
+            exploded.append(work_id)
+            raise _Unisolated("격리 껍데기를 뚫는 예외")
+        return original(work_id, to_status, detail_patch=detail_patch)
+
+    monkeypatch.setattr(work, "transition", transition)
+    selections = _selections()
+
+    await _dispatch(fully_registered, selections, _approve(selections))
+
+    assert exploded, "격리 밖 예외를 실제로 일으키지 못하면 이 테스트는 아무것도 증명하지 않는다"
+    stuck = [
+        item
+        for item in work.list_works(SESSION_ID)
+        if item.kind is WorkKind.DELEGATION and item.status is WorkStatus.IN_PROGRESS
+    ]
+    assert stuck == []

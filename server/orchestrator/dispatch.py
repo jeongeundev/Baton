@@ -163,7 +163,7 @@ async def dispatch_all(
 
         for selection, result in zip(wave, results, strict=True):
             if isinstance(result, BaseException):
-                # Work 를 닫지 못한 실패다 — 기록만은 반드시 남긴다 (ADR-005)
+                # _delegate 가 Work 를 닫고 다시 올린 예외(취소)다 — 기록도 남긴다 (ADR-005)
                 audit.record(
                     session_id=session_id,
                     actor="hub",
@@ -213,10 +213,15 @@ async def _delegate(
             replied=replied,
             opened=opened,
         )
-    except Exception as error:  # 넓게 잡되 삼키지는 않는다 — 아래에서 닫고 기록한다
-        return _crashed(
+    except BaseException as error:  # 넓게 잡되 삼키지는 않는다 — 아래에서 닫고 기록한다
+        # BaseException 까지 잡는 이유는 하나다 — 여기서 놓치면 이미 연 Work 가 진행 중인 채로
+        # 남아 보드가 영원히 거짓을 말한다. 취소만은 닫은 뒤 다시 올린다.
+        delegated = _crashed(
             session_id=session_id, selection=selection, wave=wave, opened=opened, error=error
         )
+        if isinstance(error, asyncio.CancelledError):
+            raise
+        return delegated
 
 
 async def _run_delegation(
@@ -313,8 +318,14 @@ async def _run_delegation(
     )
 
     receipt_number = _receipt_number(reply)
-    if reply.status != a2a_client.OK or (agent_id in RECEIPT_KEYS and receipt_number is None):
-        # 접수 스킬을 위임했는데 접수번호가 없으면 접수된 것이 아니다 — 보드가 사실을 말해야 한다
+    # 접수번호가 없거나, 에이전트 자신이 접수하지 않았다고 말하면 접수된 것이 아니다.
+    # 두 값이 어긋나면(accepted=false 인데 접수번호가 있으면) 접수하지 않은 쪽을 믿는다 —
+    # 보드가 사실을 말해야 하고, 중계만 막고 끝내면 화면에는 거짓이 남는다.
+    if (
+        reply.status != a2a_client.OK
+        or reply.data.get("accepted") is False
+        or (agent_id in RECEIPT_KEYS and receipt_number is None)
+    ):
         failure = _failure(reply)
         failed = work.transition(
             delegation.id,
@@ -362,7 +373,7 @@ def _crashed(
     selection: Selection,
     wave: int,
     opened: list[Work],
-    error: Exception,
+    error: BaseException,
 ) -> _Delegated:
     """예상 못 한 예외 — 이 위임만 실패로 닫는다. 나머지 웨이브는 이 함수 밖에서 계속 간다."""
     # Work 를 열기 전에 죽었다면 여기서 연다 — 실패한 위임도 보드에 보여야 한다
@@ -433,30 +444,36 @@ def _open_work(*, session_id: str, selection: Selection, wave: int) -> Work:
 def _create_deadline_work(*, session_id: str, reply: AgentReply) -> Work | None:
     """T1 시한 Work. 응답에서 읽는 것은 기산일 하나이고, 일수는 DEADLINE_SPECS 에서 온다.
 
-    기산일을 읽지 못하면 시한 Work 를 만들지 않고 그 사실을 남긴다. 예외를 올리면 응답 한 필드가
+    기산일을 읽지 못하거나 그것으로 시한을 계산할 수 없으면 시한 Work 없이 그 사실만 남긴다.
+    예외를 올리면 응답 한 필드가
     나머지 기관의 접수까지 되돌리게 된다 — 응답은 데이터이지 실행 경로가 아니다.
     """
     basis = _basis_date(reply)
-    if basis is None:
-        # 조용히 사라지면 사용자는 3영업일 법정 시한을 못 본 채 넘어간다 (PROCESS.md T1)
-        audit.record(
-            session_id=session_id,
-            actor="hub",
-            type=audit.DEADLINE_BASIS_UNREADABLE,
-            detail={
-                "agent_id": reply.agent_id,
-                "spec_id": DEADLINE_SPEC_ID,
-                "message": "응답에서 기산일을 읽지 못해 시한 Work 를 만들지 않았다",
-            },
-        )
-        return None
+    if basis is not None:
+        try:
+            return work.create_deadline_work(
+                session_id=session_id,
+                spec_id=DEADLINE_SPEC_ID,
+                basis_date=basis,
+                detail_extra={"source_agent_id": reply.agent_id},
+            )
+        except OverflowError:
+            # 읽히기는 했으나 그것으로 시한을 계산할 수 없는 기산일이다 (예: 9999-12-31).
+            # 파싱만 막으면 남는 구멍이므로, 아래에서 같은 사유로 남기고 넘어간다.
+            pass
 
-    return work.create_deadline_work(
+    # 조용히 사라지면 사용자는 3영업일 법정 시한을 못 본 채 넘어간다 (PROCESS.md T1)
+    audit.record(
         session_id=session_id,
-        spec_id=DEADLINE_SPEC_ID,
-        basis_date=basis,
-        detail_extra={"source_agent_id": reply.agent_id},
+        actor="hub",
+        type=audit.DEADLINE_BASIS_UNREADABLE,
+        detail={
+            "agent_id": reply.agent_id,
+            "spec_id": DEADLINE_SPEC_ID,
+            "message": "응답의 기산일로 시한 Work 를 만들지 못했다",
+        },
     )
+    return None
 
 
 def _basis_date(reply: AgentReply) -> date | None:
