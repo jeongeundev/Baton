@@ -1,0 +1,64 @@
+{
+  "project": "Baton",
+  "phase": "1-orchestrator-core",
+  "steps": [
+    {
+      "step": 0,
+      "name": "audit-store",
+      "status": "completed",
+      "started_at": "2026-08-22T11:04:40+0900",
+      "summary": "SQLite 단일 스키마(db.py: audit_events·works·profiles·agents·consents·mandates + 세션 커서 인덱스, 호출마다 열고 닫는 connect·commit/rollback)와 append-only 감사 기록(audit.py: record/list_events + 이벤트 type 상수 18종), 테스트 격리용 autouse tmp DB 픽스처",
+      "completed_at": "2026-08-22T11:07:52+0900"
+    },
+    {
+      "step": 1,
+      "name": "work",
+      "status": "completed",
+      "started_at": "2026-08-22T11:07:53+0900",
+      "summary": "Work 단일 모델(work.py: WorkStatus 6종·STATUS_LABELS·WorkKind 3종, ALLOWED_TRANSITIONS 표로 강제하는 transition + InvalidTransition, kind별 초기 상태 강제, detail 얕은 병합, WORK_CREATED/WORK_UPDATED 감사 기록)과 초일 불산입 영업일 계산(add_business_days) 기반 시한 Work(PROCESS.md T1 단일 스펙, due_at은 YYYY-MM-DD, holidays_considered=False로 근사 공개)",
+      "completed_at": "2026-08-22T11:12:20+0900"
+    },
+    {
+      "step": 2,
+      "name": "profile",
+      "status": "completed",
+      "started_at": "2026-08-22T11:12:20+0900",
+      "summary": "마이데이터 수신·보관 단일 지점(profile.py: 규격 상수를 직접 선언해 HTTP 3콜(토큰·계좌·거래내역 커서 페이징)로만 대화 — server/mydata 무import(ADR-004), 실패는 MydataError 로 올려 빈 프로필 금지)과 AES-GCM 암호화 보관(세션 AAD·레코드별 12바이트 nonce·세션 단위 upsert, 키 부재 시 임시 키 생성 + 경고), 화면용 masked_profile(계좌번호 앞3+뒤4·거래는 건수와 기간만) 및 값 없는 사실만 남기는 MYDATA_RECEIVED 감사 기록",
+      "completed_at": "2026-08-22T11:18:54+0900"
+    },
+    {
+      "step": 3,
+      "name": "diagnosis",
+      "status": "completed",
+      "started_at": "2026-08-22T11:18:54+0900",
+      "summary": "규칙 기반·결정론적 이상거래 진단(diagnosis.py: 출금 거래만 대상, 기준일은 프로필의 fetched_at — date.today() 미사용, 독립 신호 4종(amount_outlier·first_time_counterparty·non_recurring_channel·same_day)을 각각 evidence 와 함께 켜고 amount_outlier 필수 + MIN_SIGNALS(2) 이상이면 최대 금액 1건 지목, 신호 수로 confidence 결정)과 진단 카드(평소 최대·중앙값 baseline, 만원 단위 summary '⚠ 이상거래 의심: 오늘 14:02 498만원 이체 — 평소 패턴과 다름', 거래 상대는 박*훈으로 마스킹해 원문을 카드·Work·audit 어디에도 남기지 않음), suspicious 일 때만 DIAGNOSIS/DIAGNOSED Work 생성 + DIAGNOSED 감사 기록, 프로필 부재는 ValueError",
+      "completed_at": "2026-08-22T11:23:32+0900"
+    },
+    {
+      "step": 4,
+      "name": "registry",
+      "status": "completed",
+      "started_at": "2026-08-22T11:23:32+0900",
+      "summary": "결정론적 등록 검증(registry.py: ALLOWED_AGENT_PATHS 4곳 화이트리스트 + BATON_BASE_URL host 대조, A2ACardResolver 로 실제 HTTP 카드 해석(자체 파서 없음), 7단계 사유 코드(unlisted_host·unlisted_path·card_unreachable·card_invalid·protocol_unsupported·url_mismatch·duplicate)를 예외 대신 RegistrationResult 로 반환 — 카드가 광고한 URL 과 등록 URL 을 대조하는 url_mismatch 가 바꿔치기 방어의 핵심, 베이스/카드 전체 URL·끝 슬래시 정규화, 성공·거부 모두 감사 기록, seed_registry 는 같은 검증 경로로 bank-a·bank-b·fss-relief 3곳만 등록하고 credit-guard 는 심사자 몫)와 플레이북 라우팅(routing.py: fraud_emergency 규칙 4종에 법적 근거 이유·depends_on(bank-b→bank-a, ADR-014)·structured_only(credit-guard, ADR-008) 선언, 미등록은 not_registered·카드 미광고 스킬은 skill_not_declared 로 제외, 선별과 제외를 함께 ROUTED 감사 기록 — 브로드캐스트 경로 없음)",
+      "completed_at": "2026-08-22T11:30:24+0900"
+    },
+    {
+      "step": 5,
+      "name": "guards",
+      "status": "completed",
+      "started_at": "2026-08-22T11:30:24+0900",
+      "summary": "결정론적 안전장치 3종 + 공격 차단 증명(minimize.py: 에이전트별 잎 경로 범위표(와일드카드 없음 — 서식에 없던 하위 필드는 기본 차단), 에이전트 범위 ∩ 동의 범위의 두 겹 교집합만 통과시키고 모르는 agent_id 는 전면 차단, 차단은 경로만 FIELD_BLOCKED 에 남기고 값은 남기지 않음, 주민등록번호는 credit-guard 범위에만 존재 / consent.py: 세션당 활성 동의 1개(새 승인이 이전 것을 철회), 동의 카드가 그대로 쓰는 build_consent_scope 는 minimize 범위에서 생성 — 화면에 보인 것과 나가는 것이 같은 데이터, require_consent 는 no_consent·revoked·agent_out_of_scope 를 구분해 CONSENT_DENIED 기록 / mandate.py: 표준 라이브러리 HMAC-SHA256 서명이 id·session_id·scope·issued_at·expires_at 을 키 정렬 JSON 으로 덮어 DB 직접 변조를 bad_signature 로 잡고, compare_digest 비교·TTL 30분·언제든 철회, 6종 사유 코드는 전부 MANDATE_REJECTED 기록(세션 미상은 UNKNOWN_SESSION_ID))와 우회 인자 없는 정식 경로만으로 12종 공격을 차단하는 test_guards_attacks.py",
+      "completed_at": "2026-08-22T11:38:52+0900"
+    },
+    {
+      "step": 6,
+      "name": "dispatch",
+      "status": "completed",
+      "started_at": "2026-08-22T11:38:52+0900",
+      "summary": "A2A 전송 래퍼 + 웨이브 병렬 위임(a2a_client.py: 요청마다 A2ACardResolver 로 카드를 해석해 카드가 광고한 URL 로만 message/send 를 왕복하고, 전송 실패·타임아웃·봉투 위반을 예외 대신 status=failed(transport_error·malformed_envelope)로 정규화 — 한 기관이 죽어도 나머지 위임은 계속된다, elapsed_ms 는 monotonic 시계 / dispatch.py: depends_on 위상 정렬로 웨이브를 나눠 웨이브 안은 반드시 asyncio.gather(순차로 바꾸면 동시성 테스트가 실패한다)·대기는 웨이브 사이에만, 위임 1건은 consent→mandate→minimize→Work(IN_PROGRESS)→DELEGATION_STARTED(값 없이 필드 경로만)→A2A→FILED/FAILED 순서를 건너뛸 수 없고 게이트에 막히면 요청 없이 Work 를 FAILED 로 닫는다, 은행A→은행B 허브 중계는 accepted·receipt_number 두 키만 읽어 requester_receipt_number 로 옮기고 requester_institution 은 레지스트리에서 읽으며(하드코딩 없음) 은행A 미접수 시 relay_source_failed 로 은행B 를 아예 호출하지 않는다, 시한 Work 의 일수는 우리 DEADLINE_SPECS(T1)에서만 오고 응답의 days 는 읽지 않는다)와 실제 A2A 왕복 위에서 동시 진입 수·중계·중계 차단·게이트·접수번호 회수·시한을 증명하는 test_dispatch.py·test_a2a_client.py",
+      "completed_at": "2026-08-22T11:59:14+0900"
+    }
+  ],
+  "created_at": "2026-08-22T11:04:40+0900",
+  "completed_at": "2026-08-22T11:59:14+0900"
+}

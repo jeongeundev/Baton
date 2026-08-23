@@ -1,0 +1,32 @@
+{
+  "project": "Baton",
+  "phase": "1-1-hardening",
+  "steps": [
+    {
+      "step": 0,
+      "name": "minimize-list",
+      "status": "completed",
+      "started_at": "2026-08-22T17:41:13+0900",
+      "summary": "minimize.filter_payload 이 잎 값이 컨테이너(list·tuple·set)면 허용 경로여도 차단하고 FIELD_BLOCKED 에 경로만 남기도록 고침 — 리스트에 숨긴 주민등록번호 유출 구멍을 막고 회귀·공격 테스트 6개(뮤테이션 확인 완료)로 증명",
+      "completed_at": "2026-08-22T17:45:22+0900"
+    },
+    {
+      "step": 1,
+      "name": "mandate-binding",
+      "status": "completed",
+      "started_at": "2026-08-22T17:45:22+0900",
+      "summary": "위임장 scope 를 (에이전트, 행위) 쌍 grants 로 바꾸고 verify_mandate 에 session_id 대조를 추가 — 세션 교차 위임장(session_mismatch)과 발급한 적 없는 조합을 막고 거부 이벤트를 호출자 세션에 격리, 공격 테스트 3개(뮤테이션 확인 완료)로 증명",
+      "completed_at": "2026-08-22T17:50:31+0900"
+    },
+    {
+      "step": 2,
+      "name": "dispatch-resilience",
+      "status": "completed",
+      "started_at": "2026-08-22T17:50:31+0900",
+      "summary": "dispatch 가 응답의 기산일을 검증 없이 파싱하던 것을 _basis_date 방어로 바꾸고(못 읽으면 시한 Work 대신 DEADLINE_BASIS_UNREADABLE 기록), 웨이브 gather 에 예외 격리를 넣어 위임 1건이 죽어도 그 Work 만 FAILED(internal_error)로 닫고 나머지 웨이브는 동시 실행 그대로 진행 — 시한 일수와 accepted 검사를 실제로 증명하도록 테스트를 고쳐 5건 추가·뮤테이션 5종 확인 완료",
+      "completed_at": "2026-08-22T18:00:51+0900"
+    }
+  ],
+  "created_at": "2026-08-22T17:41:13+0900",
+  "completed_at": "2026-08-22T18:00:51+0900"
+}

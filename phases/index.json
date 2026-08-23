@@ -4,6 +4,16 @@
       "dir": "0-foundation",
       "status": "completed",
       "completed_at": "2026-08-21T20:25:24+0900"
+    },
+    {
+      "dir": "1-orchestrator-core",
+      "status": "completed",
+      "completed_at": "2026-08-22T11:59:14+0900"
+    },
+    {
+      "dir": "1-1-hardening",
+      "status": "completed",
+      "completed_at": "2026-08-22T18:00:51+0900"
     }
   ]
 }

@@ -11,6 +11,9 @@ __pycache__/
 .venv/
 *.egg-info/
 
+# 로컬 SQLite (감사 로그·Work·암호화 프로필)
+server/data/
+
 # secrets
 .env
 .env.*
@@ -19,3 +22,9 @@ __pycache__/
 # phase execution outputs
 phases/**/phase*-output.json
 phases/**/step*-output.json
+
+# 개인 설정 (팀 공유용은 .claude/settings.json)
+.claude/settings.local.json
+
+# 리뷰용 임시 워크트리 (git worktree remove 로 정리)
+.rv/

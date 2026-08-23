@@ -1,0 +1,114 @@
+"""SQLite 커넥션과 스키마 — 이 프로젝트의 테이블 정의는 이 파일 한 곳에만 있다.
+
+의존성 없이 영속 기록을 남기는 최소 구성이다 (ADR-005). ORM·마이그레이션 도구는 쓰지 않는다.
+커넥션은 호출마다 열고 닫는다 — 전역 커넥션은 데모 트래픽에서 이득이 없고
+asyncio 이벤트 루프와 스레드 경계 문제만 만든다.
+"""
+
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime
+from os import environ
+from pathlib import Path
+from typing import Iterator
+
+DB_PATH_ENV = "BATON_DB_PATH"
+DEFAULT_DB_PATH = Path(__file__).resolve().parents[1] / "data" / "baton.db"
+
+
+# 시각 컬럼은 전부 이 형식의 ISO8601 문자열이다 — 모듈마다 다른 포맷을 쓰면 정렬·비교가 어긋난다
+def now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def get_db_path() -> Path:
+    path = Path(environ.get(DB_PATH_ENV) or DEFAULT_DB_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+@contextmanager
+def connect() -> Iterator[sqlite3.Connection]:
+    """커넥션 1개를 열고, 정상 종료 시 커밋 / 예외 시 롤백한다."""
+    conn = sqlite3.connect(get_db_path())
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    try:
+        yield conn
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS audit_events (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  TEXT NOT NULL,
+    occurred_at TEXT NOT NULL,
+    actor       TEXT NOT NULL,
+    type        TEXT NOT NULL,
+    work_id     TEXT,
+    detail      TEXT NOT NULL
+);
+
+-- SSE(GET /events)가 세션별로 id 커서를 따라간다
+CREATE INDEX IF NOT EXISTS idx_audit_events_session ON audit_events (session_id, id);
+
+CREATE TABLE IF NOT EXISTS works (
+    id         TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    kind       TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    status     TEXT NOT NULL,
+    agent_id   TEXT,
+    due_at     TEXT,
+    detail     TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+    session_id TEXT PRIMARY KEY,
+    nonce      BLOB NOT NULL,
+    ciphertext BLOB NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agents (
+    id            TEXT PRIMARY KEY,
+    name          TEXT NOT NULL,
+    card_url      TEXT NOT NULL,
+    rpc_url       TEXT NOT NULL,
+    skills        TEXT NOT NULL,
+    institution   TEXT,
+    registered_at TEXT NOT NULL,
+    registered_by TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS consents (
+    id         TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    scope      TEXT NOT NULL,
+    granted_at TEXT NOT NULL,
+    revoked_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mandates (
+    id         TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    scope      TEXT NOT NULL,
+    issued_at  TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    signature  TEXT NOT NULL,
+    revoked_at TEXT
+);
+"""
+
+
+def init_db() -> None:
+    """스키마를 만든다. 여러 번 호출해도 안전하다."""
+    with connect() as conn:
+        conn.executescript(SCHEMA)
