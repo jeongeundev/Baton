@@ -629,6 +629,9 @@ async def test_receipt_numbers_are_collected_and_their_works_are_filed(fully_reg
         assert delegation.detail["receipt_number"] == number
         assert delegation.detail["elapsed_ms"] >= 0
     assert _work_of(outcome, "fss-relief").status is WorkStatus.FILED
+    assert _work_of(outcome, "fss-relief").detail["result_type"] == "draft_received"
+    assert _work_of(outcome, "bank-a").detail["result_type"] == "filing"
+    assert _work_of(outcome, "credit-guard").detail["result_type"] == "registration"
     # 실제 은행A 응답에서도 기산일을 읽어 시한 Work 가 생긴다 — 파싱 방어가 조용히 삼키지 않는다
     assert len([item for item in outcome.works if item.kind is WorkKind.DEADLINE]) == 1
 

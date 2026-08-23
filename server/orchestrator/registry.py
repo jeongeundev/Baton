@@ -67,6 +67,7 @@ class RegisteredAgent:
     institution: str | None
     registered_at: str
     registered_by: str
+    owner_session_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -142,7 +143,8 @@ async def register_agent(
         )
 
     agent_id = path.rsplit("/", 1)[-1]
-    if get_agent(agent_id) is not None:
+    owner_session_id = None if registered_by == SEED_REGISTERED_BY else session_id
+    if get_agent(agent_id, session_id=owner_session_id) is not None:
         return reject("duplicate", f"이미 등록된 에이전트다: {agent_id}")
 
     agent = RegisteredAgent(
@@ -155,6 +157,7 @@ async def register_agent(
         institution=ALLOWED_AGENT_PATHS[path],
         registered_at=now(),
         registered_by=registered_by,
+        owner_session_id=owner_session_id,
     )
     _insert(agent)
 
@@ -190,20 +193,41 @@ async def seed_registry(
     ]
 
 
-def list_agents() -> list[RegisteredAgent]:
+def list_agents(*, session_id: str | None = None) -> list[RegisteredAgent]:
     """등록 목록 — 기업 콘솔의 현황과 착수 동의 카드의 표시에 쓴다.
 
     이 목록은 위임 대상이 아니다. 위임은 routing.select_agents 가 고른 것에만 나간다
-    (브로드캐스트 금지, CLAUDE.md).
+    (브로드캐스트 금지, CLAUDE.md). 세션을 생략하면 전역 seed 만 반환한다. 호출자가
+    세션을 명시하지 않은 채 다른 심사자의 등록을 보는 것보다 안전한 기본값이다.
     """
     with connect() as conn:
-        rows = conn.execute("SELECT * FROM agents ORDER BY registered_at, id").fetchall()
+        if session_id is None:
+            rows = conn.execute(
+                "SELECT * FROM agents WHERE owner_session_id IS NULL ORDER BY registered_at, id"
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM agents WHERE owner_session_id IS NULL OR owner_session_id = ?"
+                " ORDER BY registered_at, id",
+                (session_id,),
+            ).fetchall()
     return [_to_agent(row) for row in rows]
 
 
-def get_agent(agent_id: str) -> RegisteredAgent | None:
+def get_agent(agent_id: str, *, session_id: str | None = None) -> RegisteredAgent | None:
+    """세션을 생략하면 전역 seed 만 조회하고, 지정하면 전역 + 해당 세션 소유를 조회한다."""
     with connect() as conn:
-        row = conn.execute("SELECT * FROM agents WHERE id = ?", (agent_id,)).fetchone()
+        if session_id is None:
+            row = conn.execute(
+                "SELECT * FROM agents WHERE id = ? AND owner_session_id IS NULL", (agent_id,)
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT * FROM agents WHERE id = ?"
+                " AND (owner_session_id IS NULL OR owner_session_id = ?)"
+                " ORDER BY owner_session_id IS NULL LIMIT 1",
+                (agent_id, session_id),
+            ).fetchone()
     return _to_agent(row) if row is not None else None
 
 
@@ -238,7 +262,8 @@ def _insert(agent: RegisteredAgent) -> None:
     with connect() as conn:
         conn.execute(
             "INSERT INTO agents (id, name, card_url, rpc_url, skills, institution,"
-            " registered_at, registered_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            " registered_at, registered_by, owner_session_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 agent.id,
                 agent.name,
@@ -248,6 +273,7 @@ def _insert(agent: RegisteredAgent) -> None:
                 agent.institution,
                 agent.registered_at,
                 agent.registered_by,
+                agent.owner_session_id,
             ),
         )
 
@@ -262,4 +288,5 @@ def _to_agent(row) -> RegisteredAgent:
         institution=row["institution"],
         registered_at=row["registered_at"],
         registered_by=row["registered_by"],
+        owner_session_id=row["owner_session_id"],
     )

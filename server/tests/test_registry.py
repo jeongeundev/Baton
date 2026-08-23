@@ -105,6 +105,7 @@ async def test_registration_is_persisted_and_audited(client):
     assert row is not None
     assert row["rpc_url"] == f"{CREDIT_GUARD_URL}/"
     assert row["registered_by"] == "corp"
+    assert row["owner_session_id"] == SESSION_ID
 
     details = _events(audit.AGENT_REGISTERED)
     assert len(details) == 1
@@ -178,7 +179,32 @@ async def test_rejects_a_duplicate_registration(client):
 
     assert not result.accepted
     assert result.reason_code == "duplicate"
-    assert len(registry.list_agents()) == 1
+    assert len(registry.list_agents(session_id=SESSION_ID)) == 1
+
+
+async def test_session_registration_is_visible_only_to_its_owner(client):
+    assert (await _register(client, CREDIT_GUARD_URL)).accepted
+
+    assert registry.get_agent("credit-guard", session_id=SESSION_ID) is not None
+    assert registry.get_agent("credit-guard", session_id="s-2") is None
+    assert registry.get_agent("credit-guard") is None
+    assert {agent.id for agent in registry.list_agents(session_id=SESSION_ID)} == {
+        "credit-guard"
+    }
+    assert registry.list_agents(session_id="s-2") == []
+
+
+async def test_other_session_can_register_the_same_agent(client):
+    assert (await _register(client, CREDIT_GUARD_URL)).accepted
+
+    result = await registry.register_agent(
+        card_url=CREDIT_GUARD_URL,
+        registered_by="corp-2",
+        session_id="s-2",
+        http_client=client,
+    )
+
+    assert result.accepted, result.reason
 
 
 async def test_seed_registers_three_agents_without_credit_guard(client):
@@ -186,9 +212,10 @@ async def test_seed_registers_three_agents_without_credit_guard(client):
     results = await registry.seed_registry(base_url=BASE_URL, http_client=client)
 
     assert all(result.accepted for result in results), [r.reason for r in results]
-    agent_ids = {agent.id for agent in registry.list_agents()}
+    agent_ids = {agent.id for agent in registry.list_agents(session_id=SESSION_ID)}
     assert agent_ids == {"bank-a", "bank-b", "fss-relief"}
     assert registry.get_agent("credit-guard") is None
+    assert all(agent.owner_session_id is None for agent in registry.list_agents(session_id=SESSION_ID))
 
 
 async def test_seed_goes_through_the_same_validation(client, monkeypatch):

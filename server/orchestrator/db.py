@@ -85,14 +85,15 @@ CREATE TABLE IF NOT EXISTS profiles (
 );
 
 CREATE TABLE IF NOT EXISTS agents (
-    id            TEXT PRIMARY KEY,
+    id            TEXT NOT NULL,
     name          TEXT NOT NULL,
     card_url      TEXT NOT NULL,
     rpc_url       TEXT NOT NULL,
     skills        TEXT NOT NULL,
     institution   TEXT,
     registered_at TEXT NOT NULL,
-    registered_by TEXT NOT NULL
+    registered_by TEXT NOT NULL,
+    owner_session_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS consents (
@@ -124,3 +125,33 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE sessions ADD COLUMN execution_state TEXT NOT NULL DEFAULT 'idle'"
             )
+        agent_columns = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
+        if "owner_session_id" not in agent_columns:
+            # 기존 전역 레지스트리는 seed 로 간주한다. SQLite 는 기본 키 제거를 지원하지
+            # 않으므로 기존 테이블을 보존한 채 새 테이블로 복사한다.
+            conn.executescript(
+                """
+                ALTER TABLE agents RENAME TO agents_legacy;
+                CREATE TABLE agents (
+                    id TEXT NOT NULL, name TEXT NOT NULL, card_url TEXT NOT NULL,
+                    rpc_url TEXT NOT NULL, skills TEXT NOT NULL, institution TEXT,
+                    registered_at TEXT NOT NULL, registered_by TEXT NOT NULL,
+                    owner_session_id TEXT
+                );
+                INSERT INTO agents
+                    (id, name, card_url, rpc_url, skills, institution, registered_at,
+                     registered_by, owner_session_id)
+                SELECT id, name, card_url, rpc_url, skills, institution, registered_at,
+                       registered_by, NULL
+                FROM agents_legacy
+                WHERE registered_by = 'seed';
+                """
+            )
+        conn.executescript(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_agents_global_id
+                ON agents (id) WHERE owner_session_id IS NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_agents_session_id
+                ON agents (owner_session_id, id) WHERE owner_session_id IS NOT NULL;
+            """
+        )

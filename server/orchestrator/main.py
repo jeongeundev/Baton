@@ -21,6 +21,7 @@ from server.orchestrator import (
     dispatch,
     mandate,
     profile,
+    registry,
     routing,
     session,
     work,
@@ -45,12 +46,45 @@ class ReportNumberRequest(BaseModel):
     report_number: str
 
 
+class RegistrationRequest(BaseModel):
+    card_url: str
+
+
 def _error(status: int, code: str, reason: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"code": code, "reason": reason})
 
 
 def _work(item: work.Work) -> dict:
-    return {**asdict(item), "status_label": work.STATUS_LABELS[item.status]}
+    result_type = item.detail.get("result_type")
+    result_labels = {"draft_received": "초안 수령", "registration": "등록 완료"}
+    status_label = (
+        result_labels.get(result_type, work.STATUS_LABELS[item.status])
+        if item.status is work.WorkStatus.FILED
+        else work.STATUS_LABELS[item.status]
+    )
+    return {**asdict(item), "result_type": result_type, "status_label": status_label}
+
+
+def _agent(item: registry.RegisteredAgent) -> dict:
+    return {
+        **asdict(item),
+        "scope": "global" if item.owner_session_id is None else "session",
+    }
+
+
+def _company_agent(session_id: str, agent_id: str) -> registry.RegisteredAgent:
+    agent = registry.get_agent(agent_id, session_id=session_id)
+    if agent is None:
+        raise session.SessionError("not_found", "이 세션에서 볼 수 없는 에이전트다")
+    return agent
+
+
+def _delegation_fields(session_id: str) -> dict[str, list[str]]:
+    return {
+        event.work_id: event.detail.get("fields", [])
+        for event in audit.list_events(session_id=session_id)
+        if event.type == audit.DELEGATION_STARTED and event.work_id is not None
+    }
 
 
 def _require_session(session_id: str) -> session.Session:
@@ -315,6 +349,93 @@ def create_orchestrator_app() -> FastAPI:
                     {"type": "deadline", "work_id": item.id, "title": item.title, "due_at": item.due_at}
                 )
         return {"items": items}
+
+    @app.post("/sessions/{session_id}/registry")
+    async def register_company_agent(
+        request: Request, session_id: str, body: RegistrationRequest
+    ):
+        _require_session(session_id)
+        result = await registry.register_agent(
+            card_url=body.card_url,
+            registered_by="corp",
+            session_id=session_id,
+            http_client=request.app.state.http_client,
+        )
+        if not result.accepted:
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "accepted": False,
+                    "reason_code": result.reason_code,
+                    "reason": result.reason,
+                },
+            )
+        return JSONResponse(
+            status_code=201,
+            content={"accepted": True, "agent": _agent(result.agent)},
+        )
+
+    @app.get("/sessions/{session_id}/registry")
+    async def list_company_agents(session_id: str):
+        _require_session(session_id)
+        return {"items": [_agent(item) for item in registry.list_agents(session_id=session_id)]}
+
+    @app.get("/sessions/{session_id}/requests/{agent_id}")
+    async def list_company_requests(session_id: str, agent_id: str):
+        _require_session(session_id)
+        _company_agent(session_id, agent_id)
+        fields = _delegation_fields(session_id)
+        items = [
+            {
+                "work_id": item.id,
+                "title": item.title,
+                "status": item.status,
+                "status_label": _work(item)["status_label"],
+                "result_type": item.detail.get("result_type"),
+                "created_at": item.created_at,
+                "updated_at": item.updated_at,
+                "elapsed_ms": item.detail.get("elapsed_ms"),
+                "receipt_number": item.detail.get("receipt_number"),
+                "fields": fields.get(item.id, []),
+            }
+            for item in work.list_works(session_id)
+            if item.kind is work.WorkKind.DELEGATION
+            and item.agent_id == agent_id
+            and item.id in fields
+        ]
+        return {"items": items}
+
+    @app.post("/sessions/{session_id}/requests/{agent_id}/{work_id}/ack")
+    async def acknowledge_company_request(session_id: str, agent_id: str, work_id: str):
+        _require_session(session_id)
+        _company_agent(session_id, agent_id)
+        item = work.get_work(work_id)
+        if (
+            item is None
+            or item.session_id != session_id
+            or item.kind is not work.WorkKind.DELEGATION
+            or item.agent_id != agent_id
+            or item.id not in _delegation_fields(session_id)
+        ):
+            return _error(404, "request_not_found", "이 기관에 도착한 요청이 아니다")
+        return _work(work.transition(item.id, work.WorkStatus.CONFIRMED))
+
+    @app.get("/sessions/{session_id}/stats/{agent_id}")
+    async def get_company_stats(session_id: str, agent_id: str):
+        _require_session(session_id)
+        _company_agent(session_id, agent_id)
+        arrived_work_ids = _delegation_fields(session_id)
+        relevant = [
+            item
+            for item in work.list_works(session_id)
+            if item.kind is work.WorkKind.DELEGATION
+            and item.agent_id == agent_id
+            and item.id in arrived_work_ids
+        ]
+        by_status: dict[str, int] = {}
+        for item in relevant:
+            by_status[item.status] = by_status.get(item.status, 0) + 1
+        return {"agent_id": agent_id, "total": len(relevant), "by_status": by_status}
 
     @app.get("/sessions/{session_id}/events")
     async def stream_user_events(

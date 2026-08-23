@@ -41,6 +41,13 @@ RECEIPT_KEYS: dict[str, str] = {
     "credit-guard": "registration_number",
 }
 
+RESULT_TYPES: dict[str, str] = {
+    "bank-a": "filing",
+    "bank-b": "filing",
+    "fss-relief": "draft_received",
+    "credit-guard": "registration",
+}
+
 # 유일한 중계 구간 (ADR-014). 기관명은 레지스트리에서 읽는다 — 허브가 지어내면 사실 위조다.
 RELAY_SOURCE = "bank-a"
 RELAY_TARGET = "bank-b"
@@ -382,7 +389,13 @@ async def _run_delegation(
     filed = work.transition(
         delegation.id,
         WorkStatus.FILED,
-        detail_patch={"receipt_number": receipt_number, "elapsed_ms": reply.elapsed_ms},
+        detail_patch={
+            "receipt_number": receipt_number,
+            "elapsed_ms": reply.elapsed_ms,
+            # 상태 기계는 공통 FILED 로 닫되, 법정 접수기관이 아닌 금감원은 화면에서
+            # "접수됨"으로 읽히지 않게 결과의 의미를 별도로 남긴다.
+            "result_type": RESULT_TYPES[agent_id],
+        },
     )
     audit.record(
         session_id=session_id,

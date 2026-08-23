@@ -100,7 +100,7 @@ def select_agents(*, session_id: str, situation: str = "fraud_emergency") -> Rou
     skipped: list[dict] = []
 
     for rule in rules:
-        agent = registry.get_agent(rule.agent_id)
+        agent = registry.get_agent(rule.agent_id, session_id=session_id)
         if agent is None:
             skipped.append(_skip(rule, "not_registered", "레지스트리에 등록되지 않았다"))
             continue
