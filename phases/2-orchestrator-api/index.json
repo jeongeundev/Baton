@@ -68,7 +68,10 @@
     {
       "step": 8,
       "name": "brain",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-24T00:17:59+0900",
+      "summary": "answer_question·summarize_response_plan 공개 함수와 진단 카드·Work·감사 이벤트·등록 에이전트/스킬의 세션 한정 읽기 도구를 추가하고, POST /sessions/{session_id}/brain/question 및 GET /sessions/{session_id}/brain/response-plan을 연결했다. ANTHROPIC_API_KEY 부재 시 brain 경로만 503이며 서버와 나머지 API는 정상 동작한다.",
+      "completed_at": "2026-08-24T00:20:30+0900"
     },
     {
       "step": 9,

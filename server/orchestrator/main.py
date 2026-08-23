@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from server.orchestrator import (
     audit,
+    brain,
     claim,
     consent,
     diagnosis,
@@ -48,6 +49,10 @@ class ReportNumberRequest(BaseModel):
 
 class RegistrationRequest(BaseModel):
     card_url: str
+
+
+class BrainQuestionRequest(BaseModel):
+    question: str
 
 
 def _error(status: int, code: str, reason: str) -> JSONResponse:
@@ -162,6 +167,10 @@ def create_orchestrator_app() -> FastAPI:
     @app.exception_handler(profile.MydataError)
     async def mydata_error(_request: Request, error: profile.MydataError):
         return _error(400, "mydata_error", str(error))
+
+    @app.exception_handler(brain.BrainUnavailable)
+    async def brain_unavailable(_request: Request, error: brain.BrainUnavailable):
+        return _error(503, "brain_unavailable", str(error))
 
     @app.post("/sessions", status_code=201)
     async def start_user_session(request: Request):
@@ -349,6 +358,22 @@ def create_orchestrator_app() -> FastAPI:
                     {"type": "deadline", "work_id": item.id, "title": item.title, "due_at": item.due_at}
                 )
         return {"items": items}
+
+    @app.post("/sessions/{session_id}/brain/question")
+    async def answer_brain_question(session_id: str, body: BrainQuestionRequest):
+        _require_session(session_id)
+        if not body.question.strip():
+            return _error(400, "empty_question", "질문을 입력해야 한다")
+        result = await brain.answer_question(
+            session_id=session_id, question=body.question.strip()
+        )
+        return {"answer": result.text, "llm_calls_remaining": result.llm_calls_remaining}
+
+    @app.get("/sessions/{session_id}/brain/response-plan")
+    async def get_brain_response_plan(session_id: str):
+        _require_session(session_id)
+        result = await brain.summarize_response_plan(session_id=session_id)
+        return {"plan": result.text, "llm_calls_remaining": result.llm_calls_remaining}
 
     @app.post("/sessions/{session_id}/registry")
     async def register_company_agent(
