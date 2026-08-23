@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "user-api",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-23T21:30:13+0900",
+      "summary": "사용자 API 계약: POST /sessions(세션 ID·마스킹 프로필·고지), GET /sessions/{id}(프로필·LLM 잔여량), POST·GET /sessions/{id}/diagnosis(진단 카드·Work), GET /sessions/{id}/consent-card(선별·제외 사유·scope·사기유형), POST·DELETE /sessions/{id}/consent, POST·DELETE /sessions/{id}/mandate(만료·grants), GET /sessions/{id}/works(상태 라벨), GET /sessions/{id}/inbox, GET /sessions/{id}/events, POST /sessions/{id}/report-number, GET /meta를 추가했다. 동의 scope에 grants를 결합하고 경찰 신고 WorkKind POLICE_REPORT를 추가했다.",
+      "completed_at": "2026-08-23T21:36:12+0900"
     },
     {
       "step": 5,

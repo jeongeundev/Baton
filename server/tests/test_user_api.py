@@ -1,0 +1,183 @@
+"""사용자 HTTP 인터페이스가 결정론적 게이트와 세션 격리를 보존하는지 검증한다."""
+
+import json
+
+import httpx
+import pytest
+from fastapi import FastAPI
+
+from server.mydata import create_mydata_app
+from server.orchestrator import consent, registry
+from server.orchestrator.main import DEMO_NOTICE, create_orchestrator_app
+from server.run import AGENT_MODULES
+
+BASE_URL = "http://baton.test"
+RESIDENT_REGISTRATION_NUMBER = "910417-1234567"
+
+
+@pytest.fixture
+async def client(monkeypatch):
+    monkeypatch.setenv("BATON_BASE_URL", BASE_URL)
+    root = FastAPI()
+    root.mount("/mydata", create_mydata_app())
+    for module in AGENT_MODULES:
+        root.mount(module.MOUNT_PATH, module.create_app(base_url=BASE_URL))
+
+    orchestrator = create_orchestrator_app()
+    root.mount("/", orchestrator)
+    transport = httpx.ASGITransport(app=root)
+    async with httpx.AsyncClient(transport=transport, base_url=BASE_URL) as http_client:
+        orchestrator.state.http_client = http_client
+        await registry.seed_registry(base_url=BASE_URL, http_client=http_client)
+        yield http_client
+
+
+async def _start(client: httpx.AsyncClient) -> dict:
+    response = await client.post("/sessions")
+    assert response.status_code == 201
+    return response.json()
+
+
+async def _diagnose(client: httpx.AsyncClient, session_id: str) -> dict:
+    response = await client.post(f"/sessions/{session_id}/diagnosis")
+    assert response.status_code == 200
+    return response.json()
+
+
+async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client):
+    started = await _start(client)
+    session_id = started["session_id"]
+    assert started["profile"]["holder"]["name"] == "김*현"
+    assert started["demo_notice"] == DEMO_NOTICE
+
+    diagnosed = await _diagnose(client, session_id)
+    assert diagnosed["card"]["suspicious"] is True
+    assert diagnosed["work"]["status_label"] == "진단됨"
+
+    card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
+    assert card["scope"]["grants"] == {
+        item["agent_id"]: [item["skill_id"]] for item in card["selected"]
+    }
+    approved = await client.post(
+        f"/sessions/{session_id}/consent",
+        json={"fraud_type": "prosecutor_impersonation"},
+    )
+    assert approved.status_code == 201
+
+    issued = await client.post(f"/sessions/{session_id}/mandate")
+    assert issued.status_code == 201
+    mandate_card = issued.json()
+    assert mandate_card["grants"] == approved.json()["scope"]["grants"]
+    assert mandate_card["expires_at"]
+
+    session_view = (await client.get(f"/sessions/{session_id}")).json()
+    assert session_view["llm_calls_remaining"] == 8
+    assert (await client.get(f"/sessions/{session_id}/diagnosis")).json() == diagnosed
+
+
+async def test_mandate_without_consent_is_refused_with_a_reason(client):
+    session_id = (await _start(client))["session_id"]
+
+    response = await client.post(f"/sessions/{session_id}/mandate")
+
+    assert response.status_code == 409
+    assert response.json() == {"code": "no_consent", "reason": "착수 동의가 없다"}
+
+
+async def test_client_cannot_widen_the_server_built_consent_scope(client):
+    session_id = (await _start(client))["session_id"]
+    await _diagnose(client, session_id)
+    expected = (await client.get(f"/sessions/{session_id}/consent-card")).json()["scope"]
+
+    response = await client.post(
+        f"/sessions/{session_id}/consent",
+        json={
+            "fraud_type": "loan_impersonation",
+            "scope": {"agents": ["evil-agent"], "grants": {"evil-agent": ["steal"]}},
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["scope"] == expected
+    assert consent.get_active_consent(session_id).scope == expected
+
+
+async def test_sessions_cannot_read_each_others_user_data(client):
+    first = (await _start(client))["session_id"]
+    second = (await _start(client))["session_id"]
+    await _diagnose(client, first)
+
+    assert (await client.get(f"/sessions/{second}/works")).json()["items"] == []
+    assert (await client.get(f"/sessions/{second}/events")).json()["items"]
+    diagnosis = await client.get(f"/sessions/{second}/diagnosis")
+    assert diagnosis.status_code == 404
+    rendered = json.dumps(
+        {
+            "works": (await client.get(f"/sessions/{second}/works")).json(),
+            "events": (await client.get(f"/sessions/{second}/events")).json(),
+        },
+        ensure_ascii=False,
+    )
+    assert first not in rendered
+
+
+async def test_unknown_session_and_situation_are_client_errors(client):
+    assert (await client.get("/sessions/missing")).status_code == 404
+    session_id = (await _start(client))["session_id"]
+
+    response = await client.get(
+        f"/sessions/{session_id}/consent-card", params={"situation": "unknown"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "unknown_situation"
+
+
+async def test_inbox_contains_only_items_that_need_user_judgment(client):
+    session_id = (await _start(client))["session_id"]
+    await _diagnose(client, session_id)
+
+    before = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
+    assert [item["type"] for item in before] == ["consent"]
+
+    await client.post(
+        f"/sessions/{session_id}/consent",
+        json={"fraud_type": "acquaintance_impersonation"},
+    )
+    after = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
+    assert {item["type"] for item in after} == {"mandate", "police_report"}
+
+    police = next(item for item in after if item["type"] == "police_report")
+    filed = await client.post(
+        f"/sessions/{session_id}/report-number",
+        json={"work_id": police["work_id"], "report_number": "2026-112-001"},
+    )
+    assert filed.status_code == 200
+    assert filed.json()["status"] == "filed"
+
+
+async def test_public_responses_never_expose_resident_registration_number(client):
+    session_id = (await _start(client))["session_id"]
+    await _diagnose(client, session_id)
+    await client.get(f"/sessions/{session_id}/consent-card")
+    paths = [
+        f"/sessions/{session_id}",
+        f"/sessions/{session_id}/diagnosis",
+        f"/sessions/{session_id}/works",
+        f"/sessions/{session_id}/inbox",
+        f"/sessions/{session_id}/events",
+        "/meta",
+    ]
+
+    for path in paths:
+        response = await client.get(path)
+        assert response.status_code == 200
+        assert RESIDENT_REGISTRATION_NUMBER not in response.text
+
+
+async def test_meta_contains_the_permanent_demo_notice(client):
+    response = await client.get("/meta")
+
+    assert response.status_code == 200
+    assert response.json()["demo_notice"] == DEMO_NOTICE
+    assert response.json()["fraud_types"]

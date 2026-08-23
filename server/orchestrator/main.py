@@ -1,0 +1,268 @@
+"""Baton 사용자 HTTP 인터페이스."""
+
+import os
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+
+import httpx
+from fastapi import FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from server.orchestrator import audit, claim, consent, diagnosis, mandate, profile, routing, session, work
+from server.orchestrator.db import init_db
+
+DEMO_NOTICE = "데모 서비스 — 실제 피해 시 112·1332"
+WEB_ORIGINS_ENV = "BATON_WEB_ORIGINS"
+BASE_URL_ENV = "BATON_BASE_URL"
+
+
+class ConsentRequest(BaseModel):
+    fraud_type: str
+
+
+class ReportNumberRequest(BaseModel):
+    work_id: str
+    report_number: str
+
+
+def _error(status: int, code: str, reason: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"code": code, "reason": reason})
+
+
+def _work(item: work.Work) -> dict:
+    return {**asdict(item), "status_label": work.STATUS_LABELS[item.status]}
+
+
+def _require_session(session_id: str) -> session.Session:
+    return session.require_session(session_id)
+
+
+def _active_consent(session_id: str) -> consent.Consent:
+    active = consent.get_active_consent(session_id)
+    if active is None:
+        raise consent.ConsentError("no_consent", "착수 동의가 없다")
+    return active
+
+
+def _ensure_police_work(session_id: str) -> work.Work:
+    existing = next(
+        (item for item in work.list_works(session_id) if item.kind is work.WorkKind.POLICE_REPORT),
+        None,
+    )
+    return existing or work.create_work(
+        session_id=session_id,
+        kind=work.WorkKind.POLICE_REPORT,
+        title="경찰 신고(112) — 접수번호 입력 필요",
+        status=work.INITIAL_STATUS[work.WorkKind.POLICE_REPORT],
+        detail={"contact": "112", "report_number_required": True},
+    )
+
+
+def create_orchestrator_app() -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        init_db()
+        async with httpx.AsyncClient(timeout=10) as http_client:
+            app.state.http_client = http_client
+            yield
+
+    app = FastAPI(title="Baton 오케스트레이터", lifespan=lifespan)
+    origins = [
+        value.strip()
+        for value in os.environ.get(WEB_ORIGINS_ENV, "http://localhost:3000").split(",")
+        if value.strip()
+    ]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(session.SessionError)
+    async def session_error(_request: Request, error: session.SessionError):
+        status = 404 if error.code == "not_found" else 429
+        reason = "세션을 찾을 수 없다" if error.code == "not_found" else "LLM 호출 한도를 초과했다"
+        return _error(status, error.code, reason)
+
+    @app.exception_handler(consent.ConsentError)
+    async def consent_error(_request: Request, error: consent.ConsentError):
+        return _error(409, error.code, str(error))
+
+    @app.exception_handler(mandate.MandateError)
+    async def mandate_error(_request: Request, error: mandate.MandateError):
+        return _error(404 if error.code == "not_found" else 409, error.code, str(error))
+
+    @app.exception_handler(routing.RoutingError)
+    async def routing_error(_request: Request, error: routing.RoutingError):
+        return _error(400, error.code, str(error))
+
+    @app.exception_handler(work.InvalidTransition)
+    async def transition_error(_request: Request, error: work.InvalidTransition):
+        return _error(409, "invalid_transition", str(error))
+
+    @app.exception_handler(profile.MydataError)
+    async def mydata_error(_request: Request, error: profile.MydataError):
+        return _error(400, "mydata_error", str(error))
+
+    @app.post("/sessions", status_code=201)
+    async def start_user_session(request: Request):
+        started = await session.start_session(
+            base_url=os.environ.get(BASE_URL_ENV, "http://localhost:8000"),
+            http_client=request.app.state.http_client,
+        )
+        return {
+            "session_id": started.id,
+            "profile": profile.masked_profile(started.id),
+            "demo_notice": DEMO_NOTICE,
+        }
+
+    @app.get("/sessions/{session_id}")
+    async def get_user_session(session_id: str):
+        found = _require_session(session_id)
+        return {
+            "session_id": found.id,
+            "created_at": found.created_at,
+            "profile": profile.masked_profile(found.id),
+            "llm_calls_remaining": session.LLM_CALL_LIMIT - found.llm_calls,
+        }
+
+    @app.post("/sessions/{session_id}/diagnosis")
+    async def run_diagnosis(session_id: str):
+        _require_session(session_id)
+        result = diagnosis.diagnose(session_id)
+        return {"card": result.card, "work": _work(result.work) if result.work else None}
+
+    @app.get("/sessions/{session_id}/diagnosis")
+    async def get_diagnosis(session_id: str):
+        _require_session(session_id)
+        diagnosed = next(
+            (item for item in work.list_works(session_id) if item.kind is work.WorkKind.DIAGNOSIS),
+            None,
+        )
+        if diagnosed is None:
+            return _error(404, "diagnosis_not_found", "진단 결과가 없다")
+        return {"card": diagnosed.detail, "work": _work(diagnosed)}
+
+    @app.get("/sessions/{session_id}/consent-card")
+    async def get_consent_card(session_id: str, situation: str = Query("fraud_emergency")):
+        _require_session(session_id)
+        result = routing.select_agents(session_id=session_id, situation=situation)
+        return {
+            "situation": result.situation,
+            "selected": [
+                {
+                    "agent_id": item.agent_id,
+                    "name": item.agent.name,
+                    "skill_id": item.skill_id,
+                    "reason": item.reason,
+                    "depends_on": item.depends_on,
+                }
+                for item in result.selected
+            ],
+            "skipped": result.skipped,
+            "scope": consent.build_consent_scope(result.selected),
+            "fraud_types": claim.FRAUD_TYPES,
+        }
+
+    @app.post("/sessions/{session_id}/consent", status_code=201)
+    async def grant_user_consent(session_id: str, body: ConsentRequest):
+        _require_session(session_id)
+        if body.fraud_type not in claim.FRAUD_TYPES:
+            return _error(400, "unknown_fraud_type", "알 수 없는 사기 유형이다")
+        selected = routing.select_agents(session_id=session_id).selected
+        granted = consent.grant_consent(
+            session_id=session_id, scope=consent.build_consent_scope(selected)
+        )
+        _ensure_police_work(session_id)
+        return {**asdict(granted), "fraud_type": body.fraud_type}
+
+    @app.delete("/sessions/{session_id}/consent")
+    async def revoke_user_consent(session_id: str):
+        _require_session(session_id)
+        return asdict(consent.revoke_consent(_active_consent(session_id).id))
+
+    @app.post("/sessions/{session_id}/mandate", status_code=201)
+    async def issue_user_mandate(session_id: str):
+        _require_session(session_id)
+        active = _active_consent(session_id)
+        issued = mandate.issue_mandate(
+            session_id=session_id, grants=active.scope.get("grants", {})
+        )
+        return {
+            "mandate_id": issued.id,
+            "issued_at": issued.issued_at,
+            "expires_at": issued.expires_at,
+            "grants": issued.scope["grants"],
+            "revoked_at": issued.revoked_at,
+        }
+
+    @app.delete("/sessions/{session_id}/mandate")
+    async def revoke_user_mandate(session_id: str):
+        _require_session(session_id)
+        active = mandate.get_active_mandate(session_id)
+        if active is None:
+            raise mandate.MandateError("not_found", "활성 위임장이 없다")
+        return asdict(mandate.revoke_mandate(active.id))
+
+    @app.get("/sessions/{session_id}/works")
+    async def list_user_works(session_id: str):
+        _require_session(session_id)
+        return {"items": [_work(item) for item in work.list_works(session_id)]}
+
+    @app.get("/sessions/{session_id}/inbox")
+    async def get_inbox(session_id: str):
+        _require_session(session_id)
+        works = work.list_works(session_id)
+        active_consent = consent.get_active_consent(session_id)
+        items = []
+        if any(item.kind is work.WorkKind.DIAGNOSIS for item in works) and active_consent is None:
+            items.append({"type": "consent", "title": "긴급 대응 착수 동의"})
+        if active_consent is not None and mandate.get_active_mandate(session_id) is None:
+            items.append({"type": "mandate", "title": "기관 신청 제출 위임장 승인"})
+        for item in works:
+            if item.kind is work.WorkKind.POLICE_REPORT and item.status is work.WorkStatus.IN_PROGRESS:
+                items.append({"type": "police_report", "work_id": item.id, "title": item.title})
+            elif item.kind is work.WorkKind.DEADLINE and item.status not in {
+                work.WorkStatus.CONFIRMED,
+                work.WorkStatus.FAILED,
+            }:
+                items.append(
+                    {"type": "deadline", "work_id": item.id, "title": item.title, "due_at": item.due_at}
+                )
+        return {"items": items}
+
+    @app.get("/sessions/{session_id}/events")
+    async def list_user_events(session_id: str, since_id: int = Query(0, ge=0)):
+        _require_session(session_id)
+        return {
+            "items": [
+                asdict(item)
+                for item in audit.list_events(session_id=session_id, since_id=since_id)
+            ]
+        }
+
+    @app.post("/sessions/{session_id}/report-number")
+    async def submit_report_number(session_id: str, body: ReportNumberRequest):
+        _require_session(session_id)
+        item = work.get_work(body.work_id)
+        if item is None or item.session_id != session_id or item.kind is not work.WorkKind.POLICE_REPORT:
+            return _error(404, "police_work_not_found", "이 세션의 경찰 신고 Work가 아니다")
+        if not body.report_number.strip():
+            return _error(400, "invalid_report_number", "사건접수번호를 입력해야 한다")
+        return _work(
+            work.transition(
+                item.id,
+                work.WorkStatus.FILED,
+                detail_patch={"report_number": body.report_number.strip()},
+            )
+        )
+
+    @app.get("/meta")
+    async def meta():
+        return {"demo_notice": DEMO_NOTICE, "fraud_types": claim.FRAUD_TYPES}
+
+    return app

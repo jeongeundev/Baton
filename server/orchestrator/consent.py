@@ -46,6 +46,9 @@ def build_consent_scope(selections: list[Selection]) -> dict:
     """
     return {
         "agents": [selection.agent_id for selection in selections],
+        "grants": {
+            selection.agent_id: [selection.skill_id] for selection in selections
+        },
         "fields": {
             selection.agent_id: sorted(
                 minimize.AGENT_FIELD_SCOPES.get(selection.agent_id, frozenset())

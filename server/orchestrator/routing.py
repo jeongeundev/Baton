@@ -18,6 +18,14 @@ from server.orchestrator import audit, registry
 from server.orchestrator.registry import RegisteredAgent
 
 
+class RoutingError(Exception):
+    """code: unknown_situation"""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        super().__init__(message)
+
+
 @dataclass(frozen=True)
 class RoutingRule:
     agent_id: str
@@ -84,10 +92,14 @@ class RoutingResult:
 
 def select_agents(*, session_id: str, situation: str = "fraud_emergency") -> RoutingResult:
     """플레이북과 레지스트리를 대조해 위임 대상을 정한다. 제외된 것도 사유와 함께 남긴다."""
+    rules = PLAYBOOKS.get(situation)
+    if rules is None:
+        raise RoutingError("unknown_situation", f"알 수 없는 상황이다: {situation}")
+
     selected: list[Selection] = []
     skipped: list[dict] = []
 
-    for rule in PLAYBOOKS[situation]:
+    for rule in rules:
         agent = registry.get_agent(rule.agent_id)
         if agent is None:
             skipped.append(_skip(rule, "not_registered", "레지스트리에 등록되지 않았다"))

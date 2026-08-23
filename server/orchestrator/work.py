@@ -40,6 +40,7 @@ class WorkKind(StrEnum):
     DIAGNOSIS = "diagnosis"
     DELEGATION = "delegation"
     DEADLINE = "deadline"
+    POLICE_REPORT = "police_report"
 
 
 # 정상 경로는 진단됨→대응중→승인대기→접수됨→확인됨이고, FAILED 는 그 밖의 종착 상태다 —
@@ -63,6 +64,7 @@ INITIAL_STATUS: dict[WorkKind, WorkStatus] = {
     WorkKind.DIAGNOSIS: WorkStatus.DIAGNOSED,
     WorkKind.DELEGATION: WorkStatus.IN_PROGRESS,
     WorkKind.DEADLINE: WorkStatus.IN_PROGRESS,
+    WorkKind.POLICE_REPORT: WorkStatus.IN_PROGRESS,
 }
 
 
