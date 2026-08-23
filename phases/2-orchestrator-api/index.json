@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "session",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-23T21:12:26+0900",
+      "summary": "Session(id, created_at, llm_calls), start_session(*, base_url, http_client, authorization_code=None), get_session(session_id), require_session(session_id), consume_llm_call(session_id)를 SQLite 기반으로 추가했다. LLM_CALL_LIMIT=8이며 기본 인가코드는 BATON_MYDATA_AUTH_CODE로 설정한다. 진단 재호출은 기존 DIAGNOSIS Work와 카드를 재사용한다.",
+      "completed_at": "2026-08-23T21:14:24+0900"
     },
     {
       "step": 2,

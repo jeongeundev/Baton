@@ -146,6 +146,24 @@ async def test_diagnosing_twice_gives_the_same_card(saved):
     assert first == second
 
 
+async def test_diagnosing_twice_reuses_one_work_and_one_audit_event(saved):
+    first = diagnosis.diagnose(SESSION_ID)
+    second = diagnosis.diagnose(SESSION_ID)
+
+    assert second.card == first.card
+    assert second.work == first.work
+    assert len(
+        [item for item in work.list_works(SESSION_ID) if item.kind is WorkKind.DIAGNOSIS]
+    ) == 1
+    assert len(
+        [
+            event
+            for event in audit.list_events(session_id=SESSION_ID)
+            if event.type == audit.DIAGNOSED
+        ]
+    ) == 1
+
+
 # --- 이상거래가 없을 때 -------------------------------------------------------
 
 

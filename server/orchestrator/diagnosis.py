@@ -53,6 +53,13 @@ def diagnose(session_id: str) -> DiagnosisResult:
         # 받지 못한 것을 "이상 없음"으로 답하면 사용자는 진단받았다고 믿는다
         raise ValueError(f"세션 {session_id} 의 프로필이 없다 — 마이데이터 수신이 먼저다")
 
+    existing = next(
+        (item for item in work.list_works(session_id) if item.kind is WorkKind.DIAGNOSIS),
+        None,
+    )
+    if existing is not None:
+        return DiagnosisResult(card=existing.detail, work=existing)
+
     transactions = stored["transactions"]
     withdrawals = [
         transaction for transaction in transactions if transaction["trans_type"] == WITHDRAWAL

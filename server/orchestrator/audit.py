@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from server.orchestrator.db import connect, now
 
 # 이벤트 종류 — 호출부가 문자열을 직접 쓰면 오타가 조용히 감사 로그를 갈라놓는다
+SESSION_STARTED = "session_started"
 MYDATA_RECEIVED = "mydata_received"
 DIAGNOSED = "diagnosed"
 WORK_CREATED = "work_created"
