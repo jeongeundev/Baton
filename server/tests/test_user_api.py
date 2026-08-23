@@ -1,13 +1,14 @@
 """사용자 HTTP 인터페이스가 결정론적 게이트와 세션 격리를 보존하는지 검증한다."""
 
 import json
+from datetime import date
 
 import httpx
 import pytest
 from fastapi import FastAPI
 
 from server.mydata import create_mydata_app
-from server.orchestrator import consent, registry
+from server.orchestrator import consent, registry, work
 from server.orchestrator.main import DEMO_NOTICE, create_orchestrator_app
 from server.run import AGENT_MODULES
 
@@ -98,8 +99,10 @@ async def test_client_cannot_widen_the_server_built_consent_scope(client):
     )
 
     assert response.status_code == 201
-    assert response.json()["scope"] == expected
-    assert consent.get_active_consent(session_id).scope == expected
+    stored_scope = consent.get_active_consent(session_id).scope
+    assert response.json()["scope"] == stored_scope
+    assert {key: stored_scope[key] for key in expected} == expected
+    assert stored_scope["fraud_type"] == "loan_impersonation"
 
 
 async def test_sessions_cannot_read_each_others_user_data(client):
@@ -154,6 +157,24 @@ async def test_inbox_contains_only_items_that_need_user_judgment(client):
     )
     assert filed.status_code == 200
     assert filed.json()["status"] == "filed"
+
+
+async def test_inbox_excludes_a_deadline_after_it_has_been_filed(client):
+    session_id = (await _start(client))["session_id"]
+    deadline = work.create_deadline_work(
+        session_id=session_id, spec_id="T1", basis_date=date(2026, 8, 24)
+    )
+    assert "deadline" in {
+        item["type"]
+        for item in (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
+    }
+
+    work.transition(deadline.id, work.WorkStatus.FILED)
+
+    assert "deadline" not in {
+        item["type"]
+        for item in (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
+    }
 
 
 async def test_public_responses_never_expose_resident_registration_number(client):

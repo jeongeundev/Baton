@@ -174,8 +174,12 @@ def create_orchestrator_app() -> FastAPI:
         if body.fraud_type not in claim.FRAUD_TYPES:
             return _error(400, "unknown_fraud_type", "알 수 없는 사기 유형이다")
         selected = routing.select_agents(session_id=session_id).selected
+        scope = {
+            **consent.build_consent_scope(selected),
+            "fraud_type": body.fraud_type,
+        }
         granted = consent.grant_consent(
-            session_id=session_id, scope=consent.build_consent_scope(selected)
+            session_id=session_id, scope=scope
         )
         _ensure_police_work(session_id)
         return {**asdict(granted), "fraud_type": body.fraud_type}
@@ -226,9 +230,9 @@ def create_orchestrator_app() -> FastAPI:
         for item in works:
             if item.kind is work.WorkKind.POLICE_REPORT and item.status is work.WorkStatus.IN_PROGRESS:
                 items.append({"type": "police_report", "work_id": item.id, "title": item.title})
-            elif item.kind is work.WorkKind.DEADLINE and item.status not in {
-                work.WorkStatus.CONFIRMED,
-                work.WorkStatus.FAILED,
+            elif item.kind is work.WorkKind.DEADLINE and item.status in {
+                work.WorkStatus.IN_PROGRESS,
+                work.WorkStatus.AWAITING_APPROVAL,
             }:
                 items.append(
                     {"type": "deadline", "work_id": item.id, "title": item.title, "due_at": item.due_at}
