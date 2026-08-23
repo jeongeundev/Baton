@@ -1,0 +1,56 @@
+{
+  "project": "Baton",
+  "phase": "2-orchestrator-api",
+  "steps": [
+    {
+      "step": 0,
+      "name": "identity-profile",
+      "status": "pending"
+    },
+    {
+      "step": 1,
+      "name": "session",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "fraud-account-relay",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "claim",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "user-api",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "flow-api",
+      "status": "pending"
+    },
+    {
+      "step": 6,
+      "name": "events-sse",
+      "status": "pending"
+    },
+    {
+      "step": 7,
+      "name": "company-api",
+      "status": "pending"
+    },
+    {
+      "step": 8,
+      "name": "brain",
+      "status": "pending"
+    },
+    {
+      "step": 9,
+      "name": "wiring",
+      "status": "pending"
+    }
+  ]
+}
