@@ -1,14 +1,16 @@
 """Baton 사용자 HTTP 인터페이스."""
 
 import asyncio
+import json
 import os
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from time import monotonic
 
 import httpx
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Header, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from server.orchestrator import (
@@ -28,6 +30,10 @@ from server.orchestrator.db import init_db
 DEMO_NOTICE = "데모 서비스 — 실제 피해 시 112·1332"
 WEB_ORIGINS_ENV = "BATON_WEB_ORIGINS"
 BASE_URL_ENV = "BATON_BASE_URL"
+# SQLite 단일 프로세스에서 250ms 폴링은 활동 패널에 충분히 즉각적이면서 조회 부하를 제한한다.
+SSE_POLL_INTERVAL_SECONDS = 0.25
+# 일반적인 프록시 유휴 제한보다 짧게 보내 연결을 유지한다.
+SSE_HEARTBEAT_INTERVAL_SECONDS = 15.0
 
 
 class ConsentRequest(BaseModel):
@@ -311,14 +317,39 @@ def create_orchestrator_app() -> FastAPI:
         return {"items": items}
 
     @app.get("/sessions/{session_id}/events")
-    async def list_user_events(session_id: str, since_id: int = Query(0, ge=0)):
+    async def stream_user_events(
+        request: Request,
+        session_id: str,
+        since_id: int | None = Query(None, ge=0),
+        last_event_id: int | None = Header(None, alias="Last-Event-ID", ge=0),
+    ):
         _require_session(session_id)
-        return {
-            "items": [
-                asdict(item)
-                for item in audit.list_events(session_id=session_id, since_id=since_id)
-            ]
-        }
+        cursor = since_id if since_id is not None else (last_event_id or 0)
+
+        async def event_stream():
+            nonlocal cursor
+            last_sent_at = monotonic()
+            while not await request.is_disconnected():
+                events = audit.list_events(session_id=session_id, since_id=cursor)
+                if events:
+                    for item in events:
+                        payload = json.dumps(
+                            asdict(item), ensure_ascii=False, separators=(",", ":")
+                        )
+                        yield f"id: {item.id}\nevent: {item.type}\ndata: {payload}\n\n"
+                        cursor = item.id
+                        last_sent_at = monotonic()
+                    continue
+                if monotonic() - last_sent_at >= SSE_HEARTBEAT_INTERVAL_SECONDS:
+                    yield ": heartbeat\n\n"
+                    last_sent_at = monotonic()
+                await asyncio.sleep(SSE_POLL_INTERVAL_SECONDS)
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.post("/sessions/{session_id}/report-number")
     async def submit_report_number(session_id: str, body: ReportNumberRequest):

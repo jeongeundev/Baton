@@ -52,7 +52,9 @@
     {
       "step": 6,
       "name": "events-sse",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-24T00:02:37+0900",
+      "summary": "GET /sessions/{session_id}/events SSE를 추가했다. since_id 쿼리(우선)와 Last-Event-ID 재연결 커서를 지원하고 0.25초 폴링하며, 각 감사 이벤트를 id/event/data 형식으로 그대로 전달한다."
     },
     {
       "step": 7,

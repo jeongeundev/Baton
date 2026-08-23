@@ -1,6 +1,7 @@
 """사용자 HTTP 인터페이스가 결정론적 게이트와 세션 격리를 보존하는지 검증한다."""
 
 import json
+from dataclasses import asdict
 from datetime import date
 
 import httpx
@@ -8,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 
 from server.mydata import create_mydata_app
-from server.orchestrator import consent, registry, work
+from server.orchestrator import audit, consent, registry, work
 from server.orchestrator.main import DEMO_NOTICE, create_orchestrator_app
 from server.run import AGENT_MODULES
 
@@ -111,13 +112,13 @@ async def test_sessions_cannot_read_each_others_user_data(client):
     await _diagnose(client, first)
 
     assert (await client.get(f"/sessions/{second}/works")).json()["items"] == []
-    assert (await client.get(f"/sessions/{second}/events")).json()["items"]
+    assert audit.list_events(session_id=second)
     diagnosis = await client.get(f"/sessions/{second}/diagnosis")
     assert diagnosis.status_code == 404
     rendered = json.dumps(
         {
             "works": (await client.get(f"/sessions/{second}/works")).json(),
-            "events": (await client.get(f"/sessions/{second}/events")).json(),
+            "events": [asdict(item) for item in audit.list_events(session_id=second)],
         },
         ensure_ascii=False,
     )
@@ -186,7 +187,6 @@ async def test_public_responses_never_expose_resident_registration_number(client
         f"/sessions/{session_id}/diagnosis",
         f"/sessions/{session_id}/works",
         f"/sessions/{session_id}/inbox",
-        f"/sessions/{session_id}/events",
         "/meta",
     ]
 
@@ -194,6 +194,10 @@ async def test_public_responses_never_expose_resident_registration_number(client
         response = await client.get(path)
         assert response.status_code == 200
         assert RESIDENT_REGISTRATION_NUMBER not in response.text
+    assert RESIDENT_REGISTRATION_NUMBER not in json.dumps(
+        [asdict(item) for item in audit.list_events(session_id=session_id)],
+        ensure_ascii=False,
+    )
 
 
 async def test_meta_contains_the_permanent_demo_notice(client):
