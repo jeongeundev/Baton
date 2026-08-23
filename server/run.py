@@ -9,6 +9,7 @@ BATON_BASE_URL 로 조립한 절대 주소여야 한다.
 
 import os
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 # `python server/run.py` 로 실행하면 sys.path[0] 이 server/ 라 server 패키지를 찾지 못한다.
@@ -17,9 +18,12 @@ if __package__ in (None, ""):
 
 from dotenv import load_dotenv  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
+import httpx  # noqa: E402
 
 from server.agents import bank_a, bank_b, credit_guard, fss_relief  # noqa: E402
 from server.mydata import create_mydata_app  # noqa: E402
+from server.orchestrator import registry  # noqa: E402
+from server.orchestrator.main import create_orchestrator_app  # noqa: E402
 
 BASE_URL_ENV = "BATON_BASE_URL"
 DEFAULT_BASE_URL = "http://localhost:8000"
@@ -33,20 +37,36 @@ AGENT_MODULES = (bank_a, bank_b, fss_relief, credit_guard)
 def create_root_app() -> FastAPI:
     """루트 앱. 환경변수는 여기서만 읽어 각 에이전트에 넘긴다."""
     base_url = os.environ.get(BASE_URL_ENV, DEFAULT_BASE_URL)
+    orchestrator = create_orchestrator_app()
 
-    app = FastAPI(title="Baton 서버")
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Starlette mount 는 서브앱 lifespan 을 실행하지 않으므로 명시적으로 연결한다.
+        async with orchestrator.router.lifespan_context(orchestrator):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(
+                transport=transport, base_url=base_url, timeout=10
+            ) as http_client:
+                # 같은 컨테이너 안에서도 카드 해석과 A2A 호출은 HTTP 인터페이스를 지난다.
+                orchestrator.state.http_client = http_client
+                await registry.seed_registry(base_url=base_url, http_client=http_client)
+                yield
+
+    app = FastAPI(title="Baton 서버", lifespan=lifespan)
     mounts = [MYDATA_MOUNT_PATH]
     app.mount(MYDATA_MOUNT_PATH, create_mydata_app())
     for module in AGENT_MODULES:
         app.mount(module.MOUNT_PATH, module.create_app(base_url=base_url))
         mounts.append(module.MOUNT_PATH)
 
-    # orchestrator 는 여기서 루트("/")에 마운트된다 — task 1(1-orchestrator) 소관.
-
     @app.get("/health")
     async def health() -> dict:
         """배포 플랫폼의 헬스 체크와 심사 기간 상시 가동 확인용."""
         return {"status": "ok", "mounts": mounts}
+
+    # 루트는 모든 경로와 매칭되므로 구체적인 서브앱과 /health 뒤, 반드시 마지막에 둔다.
+    app.mount("/", orchestrator)
+    mounts.append("/")
 
     return app
 

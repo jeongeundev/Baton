@@ -119,8 +119,22 @@ async def test_health_reports_the_mounted_subapps(client):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    # orchestrator 는 아직 붙지 않는다 (task 1 소관) — 마운트 목록이 그것까지 증명한다
-    assert set(body["mounts"]) == {"/mydata", *AGENT_MOUNTS}
+    assert set(body["mounts"]) == {"/mydata", *AGENT_MOUNTS, "/"}
+
+
+async def test_root_lifespan_prepares_orchestrator_and_seeds_three_agents(app):
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url=BASE_URL) as http_client:
+            session_id = (await http_client.post("/sessions")).json()["session_id"]
+            response = await http_client.get(f"/sessions/{session_id}/registry")
+
+    assert response.status_code == 200
+    assert {item["id"] for item in response.json()["items"]} == {
+        "bank-a",
+        "bank-b",
+        "fss-relief",
+    }
 
 
 async def test_boots_without_anthropic_api_key(monkeypatch):

@@ -121,7 +121,8 @@ def _fraud_account_for(payload: dict) -> dict:
         (
             item
             for item in _DATA["transfers"]
-            if _occurred_at(item) == occurred_at and item["amount_krw"] == amount_krw
+            if _same_local_time(_occurred_at(item), occurred_at)
+            and item["amount_krw"] == amount_krw
         ),
         None,
     )
@@ -136,6 +137,18 @@ def _fraud_account_for(payload: dict) -> dict:
         "occurred_at": _occurred_at(transfer),
         "amount_krw": transfer["amount_krw"],
     }
+
+
+def _same_local_time(expected: str, received: object) -> bool:
+    """A2A가 오프셋을 생략해도 은행이 기록한 현지 일시와 같은지 비교한다."""
+    if not isinstance(received, str):
+        return False
+    try:
+        return datetime.fromisoformat(expected).replace(tzinfo=None) == datetime.fromisoformat(
+            received
+        ).replace(tzinfo=None)
+    except ValueError:
+        return False
 
 
 class BankAExecutor(BatonAgentExecutor):

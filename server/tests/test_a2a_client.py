@@ -97,7 +97,14 @@ def requested_paths() -> list[str]:
 async def client(requested_paths):
     """실제 에이전트 4종 + 규격위반 에이전트를 붙인 서버에 HTTP 로 붙는다."""
     app = create_root_app()
+    orchestrator_index = next(
+        index
+        for index, route in enumerate(app.router.routes)
+        if getattr(getattr(route, "app", None), "title", None) == "Baton 오케스트레이터"
+    )
+    orchestrator_mount = app.router.routes.pop(orchestrator_index)
     _mount(app, MALFORMED_PATH, MalformedExecutor())
+    app.router.routes.append(orchestrator_mount)
 
     async def record(request: httpx.Request) -> None:
         requested_paths.append(request.url.path)
