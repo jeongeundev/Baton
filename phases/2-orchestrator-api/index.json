@@ -47,7 +47,9 @@
       "name": "flow-api",
       "status": "completed",
       "started_at": "2026-08-23T21:40:16+0900",
-      "summary": "POST /sessions/{session_id}/dispatch를 추가하고 sessions.execution_state를 idle/running/completed/failed로 원자 전이하며 중복 요청은 409로 거절한다."
+      "summary": "POST /sessions/{session_id}/dispatch를 추가하고 sessions.execution_state를 idle/running/completed/failed로 원자 전이하며 중복 요청은 409로 거절한다.",
+      "completed_at": "2026-08-23T21:43:35+0900",
+      "note": "실행 중단으로 step5-output.json(에이전트 실행 로그)이 캡처되지 않았다. completed_at 은 산출물이 올라간 커밋 4ebbcd3 의 시각이다."
     },
     {
       "step": 6,
