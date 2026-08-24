@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "activity-panel",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-25T00:49:16+0900",
+      "summary": "SSE 감사 이벤트를 중복 없이 실시간 수신하고 기관별 위임·바통 중계·실패·타임라인을 표시하는 ActivityPanel을 구현하고 테스트했다.",
+      "completed_at": "2026-08-25T00:56:35+0900"
     },
     {
       "step": 4,

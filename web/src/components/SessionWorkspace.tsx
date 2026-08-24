@@ -9,6 +9,7 @@ import { clearSessionId, saveSessionId } from "@/lib/session-storage";
 import type { DiagnosisResponse, SessionInfo } from "@/types/api";
 
 import DiagnosisCard from "./DiagnosisCard";
+import { ActivityPanel } from "./ActivityPanel";
 import ProfileSummary from "./ProfileSummary";
 
 type LoadedWorkspace = { session: SessionInfo; diagnosis: DiagnosisResponse };
@@ -91,10 +92,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
         <section aria-label="대응 스트림">
           <DiagnosisCard diagnosis={loaded.diagnosis} />
         </section>
-        <aside className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-          <h2 className="text-sm font-medium text-neutral-400">활동 패널</h2>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-500">활동 기록이 여기에 표시됩니다.</p>
-        </aside>
+        <ActivityPanel sessionId={sessionId} />
       </div>
     </main>
   );
