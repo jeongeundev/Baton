@@ -1,0 +1,143 @@
+import type {
+  Consent,
+  ConsentCard,
+  DiagnosisResponse,
+  DispatchStarted,
+  GrantedConsent,
+  InboxItem,
+  IssuedMandate,
+  Mandate,
+  Meta,
+  SessionInfo,
+  StartedSession,
+  Work,
+} from "@/types/api";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly reason: string;
+
+  constructor(status: number, code: string, reason: string) {
+    super(reason);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.reason = reason;
+  }
+}
+
+export function apiBase(): string {
+  return (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/$/, "");
+}
+
+export function eventsUrl(sessionId: string): string {
+  return `${apiBase()}/sessions/${encodeURIComponent(sessionId)}/events`;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${apiBase()}${path}`, init);
+  if (!response.ok) {
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    const error = body && typeof body === "object" ? body as Record<string, unknown> : {};
+    const code = typeof error.code === "string" ? error.code : "unknown";
+    const reason = typeof error.reason === "string" ? error.reason : response.statusText;
+    throw new ApiError(response.status, code, reason);
+  }
+  return response.json() as Promise<T>;
+}
+
+function sessionPath(sessionId: string, suffix = ""): string {
+  return `/sessions/${encodeURIComponent(sessionId)}${suffix}`;
+}
+
+function post<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+export function startSession(): Promise<StartedSession> {
+  return post("/sessions");
+}
+
+export function getSession(sessionId: string): Promise<SessionInfo> {
+  return request(sessionPath(sessionId));
+}
+
+export function runDiagnosis(sessionId: string): Promise<DiagnosisResponse> {
+  return post(sessionPath(sessionId, "/diagnosis"));
+}
+
+export function getDiagnosis(sessionId: string): Promise<DiagnosisResponse> {
+  return request(sessionPath(sessionId, "/diagnosis"));
+}
+
+export function getConsentCard(sessionId: string): Promise<ConsentCard> {
+  return request(sessionPath(sessionId, "/consent-card"));
+}
+
+export function grantConsent(sessionId: string, fraudType: string): Promise<GrantedConsent> {
+  return post(sessionPath(sessionId, "/consent"), { fraud_type: fraudType });
+}
+
+export function revokeConsent(sessionId: string): Promise<Consent> {
+  return request(sessionPath(sessionId, "/consent"), { method: "DELETE" });
+}
+
+export function issueMandate(sessionId: string): Promise<IssuedMandate> {
+  return post(sessionPath(sessionId, "/mandate"));
+}
+
+export function revokeMandate(sessionId: string): Promise<Mandate> {
+  return request(sessionPath(sessionId, "/mandate"), { method: "DELETE" });
+}
+
+export function startDispatch(sessionId: string): Promise<DispatchStarted> {
+  return post(sessionPath(sessionId, "/dispatch"));
+}
+
+export async function listWorks(sessionId: string): Promise<Work[]> {
+  const response = await request<{ items: Work[] }>(sessionPath(sessionId, "/works"));
+  return response.items;
+}
+
+export async function getInbox(sessionId: string): Promise<InboxItem[]> {
+  const response = await request<{ items: InboxItem[] }>(sessionPath(sessionId, "/inbox"));
+  return response.items;
+}
+
+export function submitReportNumber(
+  sessionId: string,
+  workId: string,
+  reportNumber: string,
+): Promise<Work> {
+  return post(sessionPath(sessionId, "/report-number"), {
+    work_id: workId,
+    report_number: reportNumber,
+  });
+}
+
+export function getResponsePlan(
+  sessionId: string,
+): Promise<{ plan: string; llm_calls_remaining: number }> {
+  return request(sessionPath(sessionId, "/brain/response-plan"));
+}
+
+export function askBrain(
+  sessionId: string,
+  question: string,
+): Promise<{ answer: string; llm_calls_remaining: number }> {
+  return post(sessionPath(sessionId, "/brain/question"), { question });
+}
+
+export function getMeta(): Promise<Meta> {
+  return request("/meta");
+}
