@@ -204,6 +204,17 @@ def revoke_mandate(mandate_id: str) -> Mandate:
     )
 
 
+def get_active_mandate(session_id: str) -> Mandate | None:
+    """세션의 가장 최근 미철회 위임장. 실행 유효성은 verify_mandate가 판단한다."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM mandates WHERE session_id = ? AND revoked_at IS NULL"
+            " ORDER BY issued_at DESC, rowid DESC LIMIT 1",
+            (session_id,),
+        ).fetchone()
+    return _to_mandate(row) if row else None
+
+
 def _deny(session_id: str, mandate_id: str, code: str, message: str) -> MandateError:
     audit.record(
         session_id=session_id,
@@ -255,8 +266,10 @@ def _sign(*, id: str, session_id: str, scope: dict, issued_at: str, expires_at: 
 def _get(mandate_id: str) -> Mandate | None:
     with connect() as conn:
         row = conn.execute("SELECT * FROM mandates WHERE id = ?", (mandate_id,)).fetchone()
-    if row is None:
-        return None
+    return _to_mandate(row) if row else None
+
+
+def _to_mandate(row) -> Mandate:
     return Mandate(
         id=row["id"],
         session_id=row["session_id"],

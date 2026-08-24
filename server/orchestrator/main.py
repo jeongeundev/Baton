@@ -1,0 +1,529 @@
+"""Baton 사용자 HTTP 인터페이스."""
+
+import asyncio
+import json
+import os
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from time import monotonic
+
+import httpx
+from fastapi import FastAPI, Header, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel
+
+from server.orchestrator import (
+    audit,
+    brain,
+    claim,
+    consent,
+    diagnosis,
+    dispatch,
+    mandate,
+    profile,
+    registry,
+    routing,
+    session,
+    work,
+)
+from server.orchestrator.db import init_db
+
+DEMO_NOTICE = "데모 서비스 — 실제 피해 시 112·1332"
+WEB_ORIGINS_ENV = "BATON_WEB_ORIGINS"
+BASE_URL_ENV = "BATON_BASE_URL"
+# SQLite 단일 프로세스에서 250ms 폴링은 활동 패널에 충분히 즉각적이면서 조회 부하를 제한한다.
+SSE_POLL_INTERVAL_SECONDS = 0.25
+# 일반적인 프록시 유휴 제한보다 짧게 보내 연결을 유지한다.
+SSE_HEARTBEAT_INTERVAL_SECONDS = 15.0
+
+
+class ConsentRequest(BaseModel):
+    fraud_type: str
+
+
+class ReportNumberRequest(BaseModel):
+    work_id: str
+    report_number: str
+
+
+class RegistrationRequest(BaseModel):
+    card_url: str
+
+
+class BrainQuestionRequest(BaseModel):
+    question: str
+
+
+def _error(status: int, code: str, reason: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"code": code, "reason": reason})
+
+
+def _work(item: work.Work) -> dict:
+    result_type = item.detail.get("result_type")
+    result_labels = {"draft_received": "초안 수령", "registration": "등록 완료"}
+    status_label = (
+        result_labels.get(result_type, work.STATUS_LABELS[item.status])
+        if item.status is work.WorkStatus.FILED
+        else work.STATUS_LABELS[item.status]
+    )
+    return {**asdict(item), "result_type": result_type, "status_label": status_label}
+
+
+def _agent(item: registry.RegisteredAgent) -> dict:
+    return {
+        **asdict(item),
+        "scope": "global" if item.owner_session_id is None else "session",
+    }
+
+
+def _agent_missing(session_id: str, agent_id: str) -> bool:
+    return registry.get_agent(agent_id, session_id=session_id) is None
+
+
+def _delegation_fields(session_id: str) -> dict[str, list[str]]:
+    return {
+        event.work_id: event.detail.get("fields", [])
+        for event in audit.list_events_of_type(
+            session_id=session_id, type=audit.DELEGATION_STARTED
+        )
+        if event.work_id is not None
+    }
+
+
+def _require_session(session_id: str) -> session.Session:
+    return session.require_session(session_id)
+
+
+def _active_consent(session_id: str) -> consent.Consent:
+    active = consent.get_active_consent(session_id)
+    if active is None:
+        raise consent.ConsentError("no_consent", "착수 동의가 없다")
+    return active
+
+
+def _ensure_police_work(session_id: str) -> work.Work:
+    existing = next(
+        (item for item in work.list_works(session_id) if item.kind is work.WorkKind.POLICE_REPORT),
+        None,
+    )
+    return existing or work.create_work(
+        session_id=session_id,
+        kind=work.WorkKind.POLICE_REPORT,
+        title="경찰 신고(112) — 접수번호 입력 필요",
+        status=work.INITIAL_STATUS[work.WorkKind.POLICE_REPORT],
+        detail={"contact": "112", "report_number_required": True},
+    )
+
+
+def create_orchestrator_app() -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        init_db()
+        app.state.dispatch_tasks = set()
+        async with httpx.AsyncClient(timeout=10) as http_client:
+            app.state.http_client = http_client
+            yield
+            if app.state.dispatch_tasks:
+                await asyncio.gather(*app.state.dispatch_tasks, return_exceptions=True)
+
+    app = FastAPI(title="Baton 오케스트레이터", lifespan=lifespan)
+    origins = [
+        value.strip()
+        for value in os.environ.get(WEB_ORIGINS_ENV, "http://localhost:3000").split(",")
+        if value.strip()
+    ]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(session.SessionError)
+    async def session_error(_request: Request, error: session.SessionError):
+        status = 404 if error.code == "not_found" else 429
+        reason = "세션을 찾을 수 없다" if error.code == "not_found" else "LLM 호출 한도를 초과했다"
+        return _error(status, error.code, reason)
+
+    @app.exception_handler(consent.ConsentError)
+    async def consent_error(_request: Request, error: consent.ConsentError):
+        return _error(409, error.code, str(error))
+
+    @app.exception_handler(mandate.MandateError)
+    async def mandate_error(_request: Request, error: mandate.MandateError):
+        return _error(404 if error.code == "not_found" else 409, error.code, str(error))
+
+    @app.exception_handler(routing.RoutingError)
+    async def routing_error(_request: Request, error: routing.RoutingError):
+        return _error(400, error.code, str(error))
+
+    @app.exception_handler(work.InvalidTransition)
+    async def transition_error(_request: Request, error: work.InvalidTransition):
+        return _error(409, "invalid_transition", str(error))
+
+    @app.exception_handler(profile.MydataError)
+    async def mydata_error(_request: Request, error: profile.MydataError):
+        return _error(400, "mydata_error", str(error))
+
+    @app.exception_handler(brain.BrainUnavailable)
+    async def brain_unavailable(_request: Request, error: brain.BrainUnavailable):
+        return _error(503, "brain_unavailable", str(error))
+
+    @app.post("/sessions", status_code=201)
+    async def start_user_session(request: Request):
+        started = await session.start_session(
+            base_url=os.environ.get(BASE_URL_ENV, "http://localhost:8000"),
+            http_client=request.app.state.http_client,
+        )
+        return {
+            "session_id": started.id,
+            "profile": profile.masked_profile(started.id),
+            "demo_notice": DEMO_NOTICE,
+        }
+
+    @app.get("/sessions/{session_id}")
+    async def get_user_session(session_id: str):
+        found = _require_session(session_id)
+        return {
+            "session_id": found.id,
+            "created_at": found.created_at,
+            "profile": profile.masked_profile(found.id),
+            "llm_calls_remaining": session.LLM_CALL_LIMIT - found.llm_calls,
+        }
+
+    @app.post("/sessions/{session_id}/diagnosis")
+    async def run_diagnosis(session_id: str):
+        _require_session(session_id)
+        result = diagnosis.diagnose(session_id)
+        return {"card": result.card, "work": _work(result.work) if result.work else None}
+
+    @app.get("/sessions/{session_id}/diagnosis")
+    async def get_diagnosis(session_id: str):
+        _require_session(session_id)
+        diagnosed = next(
+            (item for item in work.list_works(session_id) if item.kind is work.WorkKind.DIAGNOSIS),
+            None,
+        )
+        if diagnosed is None:
+            return _error(404, "diagnosis_not_found", "진단 결과가 없다")
+        return {"card": diagnosed.detail, "work": _work(diagnosed)}
+
+    @app.get("/sessions/{session_id}/consent-card")
+    async def get_consent_card(session_id: str, situation: str = Query("fraud_emergency")):
+        _require_session(session_id)
+        result = routing.select_agents(session_id=session_id, situation=situation)
+        return {
+            "situation": result.situation,
+            "selected": [
+                {
+                    "agent_id": item.agent_id,
+                    "name": item.agent.name,
+                    "skill_id": item.skill_id,
+                    "reason": item.reason,
+                    "depends_on": item.depends_on,
+                }
+                for item in result.selected
+            ],
+            "skipped": result.skipped,
+            "scope": consent.build_consent_scope(result.selected),
+            "fraud_types": claim.FRAUD_TYPES,
+        }
+
+    @app.post("/sessions/{session_id}/consent", status_code=201)
+    async def grant_user_consent(
+        session_id: str,
+        body: ConsentRequest,
+        situation: str = Query("fraud_emergency"),
+    ):
+        _require_session(session_id)
+        if body.fraud_type not in claim.FRAUD_TYPES:
+            return _error(400, "unknown_fraud_type", "알 수 없는 사기 유형이다")
+        # 동의 카드와 같은 situation 으로 다시 선별한다 — 화면에 보인 것과 나갈 것이 같아야 한다
+        selected = routing.select_agents(
+            session_id=session_id, situation=situation
+        ).selected
+        scope = {
+            **consent.build_consent_scope(selected),
+            "fraud_type": body.fraud_type,
+        }
+        granted = consent.grant_consent(
+            session_id=session_id, scope=scope
+        )
+        _ensure_police_work(session_id)
+        return {**asdict(granted), "fraud_type": body.fraud_type}
+
+    @app.delete("/sessions/{session_id}/consent")
+    async def revoke_user_consent(session_id: str):
+        _require_session(session_id)
+        return asdict(consent.revoke_consent(_active_consent(session_id).id))
+
+    @app.post("/sessions/{session_id}/mandate", status_code=201)
+    async def issue_user_mandate(session_id: str):
+        _require_session(session_id)
+        active = _active_consent(session_id)
+        issued = mandate.issue_mandate(
+            session_id=session_id, grants=active.scope.get("grants", {})
+        )
+        return {
+            "mandate_id": issued.id,
+            "issued_at": issued.issued_at,
+            "expires_at": issued.expires_at,
+            "grants": issued.scope["grants"],
+            "revoked_at": issued.revoked_at,
+        }
+
+    @app.delete("/sessions/{session_id}/mandate")
+    async def revoke_user_mandate(session_id: str):
+        _require_session(session_id)
+        active = mandate.get_active_mandate(session_id)
+        if active is None:
+            raise mandate.MandateError("not_found", "활성 위임장이 없다")
+        return asdict(mandate.revoke_mandate(active.id))
+
+    async def run_dispatch(*, session_id: str, selections, fraud_type: str, mandate_id: str):
+        try:
+            payloads = claim.build_payloads(
+                session_id=session_id, selections=selections, fraud_type=fraud_type
+            )
+            await dispatch.dispatch_all(
+                session_id=session_id,
+                selections=selections,
+                payloads=payloads,
+                mandate_id=mandate_id,
+                http_client=app.state.http_client,
+            )
+        except Exception as error:
+            audit.record(
+                session_id=session_id,
+                actor="hub",
+                type=audit.FLOW_FAILED,
+                detail={"reason": str(error), "error_type": type(error).__name__},
+            )
+            session.finish_execution(session_id, "failed")
+        else:
+            session.finish_execution(session_id, "completed")
+
+    @app.post("/sessions/{session_id}/dispatch", status_code=202)
+    async def start_dispatch(session_id: str):
+        _require_session(session_id)
+        active_consent = _active_consent(session_id)
+        active_mandate = mandate.get_active_mandate(session_id)
+        if active_mandate is None:
+            raise mandate.MandateError("not_found", "활성 위임장이 없다")
+        selections = routing.select_agents(session_id=session_id).selected
+        for selection in selections:
+            mandate.verify_mandate(
+                active_mandate.id,
+                session_id=session_id,
+                agent_id=selection.agent_id,
+                action=selection.skill_id,
+            )
+        if not session.acquire_execution(session_id):
+            return _error(409, "execution_already_started", "이미 실행 중이거나 끝난 세션이다")
+
+        task = asyncio.create_task(
+            run_dispatch(
+                session_id=session_id,
+                selections=selections,
+                fraud_type=active_consent.scope["fraud_type"],
+                mandate_id=active_mandate.id,
+            )
+        )
+        tasks = getattr(app.state, "dispatch_tasks", None)
+        if tasks is None:
+            tasks = app.state.dispatch_tasks = set()
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+        return {"started": True, "agents": [item.agent_id for item in selections]}
+
+    @app.get("/sessions/{session_id}/works")
+    async def list_user_works(session_id: str):
+        _require_session(session_id)
+        return {"items": [_work(item) for item in work.list_works(session_id)]}
+
+    @app.get("/sessions/{session_id}/inbox")
+    async def get_inbox(session_id: str):
+        _require_session(session_id)
+        works = work.list_works(session_id)
+        active_consent = consent.get_active_consent(session_id)
+        items = []
+        if any(item.kind is work.WorkKind.DIAGNOSIS for item in works) and active_consent is None:
+            items.append({"type": "consent", "title": "긴급 대응 착수 동의"})
+        if active_consent is not None and mandate.get_active_mandate(session_id) is None:
+            items.append({"type": "mandate", "title": "기관 신청 제출 위임장 승인"})
+        for item in works:
+            if item.kind is work.WorkKind.POLICE_REPORT and item.status is work.WorkStatus.IN_PROGRESS:
+                items.append({"type": "police_report", "work_id": item.id, "title": item.title})
+            elif item.kind is work.WorkKind.DEADLINE and item.status in {
+                work.WorkStatus.IN_PROGRESS,
+                work.WorkStatus.AWAITING_APPROVAL,
+            }:
+                items.append(
+                    {"type": "deadline", "work_id": item.id, "title": item.title, "due_at": item.due_at}
+                )
+        return {"items": items}
+
+    @app.post("/sessions/{session_id}/brain/question")
+    async def answer_brain_question(session_id: str, body: BrainQuestionRequest):
+        _require_session(session_id)
+        if not body.question.strip():
+            return _error(400, "empty_question", "질문을 입력해야 한다")
+        result = await brain.answer_question(
+            session_id=session_id, question=body.question.strip()
+        )
+        return {"answer": result.text, "llm_calls_remaining": result.llm_calls_remaining}
+
+    @app.get("/sessions/{session_id}/brain/response-plan")
+    async def get_brain_response_plan(session_id: str):
+        _require_session(session_id)
+        result = await brain.summarize_response_plan(session_id=session_id)
+        return {"plan": result.text, "llm_calls_remaining": result.llm_calls_remaining}
+
+    @app.post("/sessions/{session_id}/registry")
+    async def register_company_agent(
+        request: Request, session_id: str, body: RegistrationRequest
+    ):
+        _require_session(session_id)
+        result = await registry.register_agent(
+            card_url=body.card_url,
+            registered_by="corp",
+            session_id=session_id,
+            http_client=request.app.state.http_client,
+        )
+        if not result.accepted:
+            return JSONResponse(
+                status_code=422,
+                content={
+                    "accepted": False,
+                    "reason_code": result.reason_code,
+                    "reason": result.reason,
+                },
+            )
+        return JSONResponse(
+            status_code=201,
+            content={"accepted": True, "agent": _agent(result.agent)},
+        )
+
+    @app.get("/sessions/{session_id}/registry")
+    async def list_company_agents(session_id: str):
+        _require_session(session_id)
+        return {"items": [_agent(item) for item in registry.list_agents(session_id=session_id)]}
+
+    @app.get("/sessions/{session_id}/requests/{agent_id}")
+    async def list_company_requests(session_id: str, agent_id: str):
+        _require_session(session_id)
+        if _agent_missing(session_id, agent_id):
+            return _error(404, "agent_not_found", "이 세션에서 볼 수 없는 에이전트다")
+        fields = _delegation_fields(session_id)
+        items = [
+            {
+                "work_id": item.id,
+                "title": item.title,
+                "status": item.status,
+                "status_label": _work(item)["status_label"],
+                "result_type": item.detail.get("result_type"),
+                "created_at": item.created_at,
+                "updated_at": item.updated_at,
+                "elapsed_ms": item.detail.get("elapsed_ms"),
+                "receipt_number": item.detail.get("receipt_number"),
+                "fields": fields.get(item.id, []),
+            }
+            for item in work.list_works(session_id)
+            if item.kind is work.WorkKind.DELEGATION
+            and item.agent_id == agent_id
+            and item.id in fields
+        ]
+        return {"items": items}
+
+    @app.post("/sessions/{session_id}/requests/{agent_id}/{work_id}/ack")
+    async def acknowledge_company_request(session_id: str, agent_id: str, work_id: str):
+        _require_session(session_id)
+        if _agent_missing(session_id, agent_id):
+            return _error(404, "agent_not_found", "이 세션에서 볼 수 없는 에이전트다")
+        item = work.get_work(work_id)
+        if (
+            item is None
+            or item.session_id != session_id
+            or item.kind is not work.WorkKind.DELEGATION
+            or item.agent_id != agent_id
+            or item.id not in _delegation_fields(session_id)
+        ):
+            return _error(404, "request_not_found", "이 기관에 도착한 요청이 아니다")
+        return _work(work.transition(item.id, work.WorkStatus.CONFIRMED))
+
+    @app.get("/sessions/{session_id}/stats/{agent_id}")
+    async def get_company_stats(session_id: str, agent_id: str):
+        _require_session(session_id)
+        if _agent_missing(session_id, agent_id):
+            return _error(404, "agent_not_found", "이 세션에서 볼 수 없는 에이전트다")
+        arrived_work_ids = _delegation_fields(session_id)
+        relevant = [
+            item
+            for item in work.list_works(session_id)
+            if item.kind is work.WorkKind.DELEGATION
+            and item.agent_id == agent_id
+            and item.id in arrived_work_ids
+        ]
+        by_status: dict[str, int] = {}
+        for item in relevant:
+            by_status[item.status] = by_status.get(item.status, 0) + 1
+        return {"agent_id": agent_id, "total": len(relevant), "by_status": by_status}
+
+    @app.get("/sessions/{session_id}/events")
+    async def stream_user_events(
+        request: Request,
+        session_id: str,
+        since_id: int | None = Query(None, ge=0),
+        last_event_id: int | None = Header(None, alias="Last-Event-ID", ge=0),
+    ):
+        _require_session(session_id)
+        cursor = since_id if since_id is not None else (last_event_id or 0)
+
+        async def event_stream():
+            nonlocal cursor
+            last_sent_at = monotonic()
+            while not await request.is_disconnected():
+                events = audit.list_events(session_id=session_id, since_id=cursor)
+                if events:
+                    for item in events:
+                        payload = json.dumps(
+                            asdict(item), ensure_ascii=False, separators=(",", ":")
+                        )
+                        yield f"id: {item.id}\nevent: {item.type}\ndata: {payload}\n\n"
+                        cursor = item.id
+                        last_sent_at = monotonic()
+                    continue
+                if monotonic() - last_sent_at >= SSE_HEARTBEAT_INTERVAL_SECONDS:
+                    yield ": heartbeat\n\n"
+                    last_sent_at = monotonic()
+                await asyncio.sleep(SSE_POLL_INTERVAL_SECONDS)
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    @app.post("/sessions/{session_id}/report-number")
+    async def submit_report_number(session_id: str, body: ReportNumberRequest):
+        _require_session(session_id)
+        item = work.get_work(body.work_id)
+        if item is None or item.session_id != session_id or item.kind is not work.WorkKind.POLICE_REPORT:
+            return _error(404, "police_work_not_found", "이 세션의 경찰 신고 Work가 아니다")
+        if not body.report_number.strip():
+            return _error(400, "invalid_report_number", "사건접수번호를 입력해야 한다")
+        return _work(
+            work.transition(
+                item.id,
+                work.WorkStatus.FILED,
+                detail_patch={"report_number": body.report_number.strip()},
+            )
+        )
+
+    @app.get("/meta")
+    async def meta():
+        return {"demo_notice": DEMO_NOTICE, "fraud_types": claim.FRAUD_TYPES}
+
+    return app

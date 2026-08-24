@@ -1,0 +1,89 @@
+{
+  "project": "Baton",
+  "phase": "2-orchestrator-api",
+  "steps": [
+    {
+      "step": 0,
+      "name": "identity-profile",
+      "status": "completed",
+      "started_at": "2026-08-23T21:07:49+0900",
+      "summary": "표준 개인 신원 조회 API 없음(2026-08-23 공식 규격 조사)에 따라 POST /demo/account-holder를 추가하고 holder(name, birth_date, address, phone, mobile, email, resident_registration_number)를 HTTP 수신·암호화 보관했다. 화면은 이름 가운데·생년 연도·주소 시/구·전화 뒤 4자리·이메일 로컬을 마스킹하며 주민등록번호는 제외한다.",
+      "completed_at": "2026-08-23T21:12:26+0900"
+    },
+    {
+      "step": 1,
+      "name": "session",
+      "status": "completed",
+      "started_at": "2026-08-23T21:12:26+0900",
+      "summary": "Session(id, created_at, llm_calls), start_session(*, base_url, http_client, authorization_code=None), get_session(session_id), require_session(session_id), consume_llm_call(session_id)를 SQLite 기반으로 추가했다. LLM_CALL_LIMIT=8이며 기본 인가코드는 BATON_MYDATA_AUTH_CODE로 설정한다. 진단 재호출은 기존 DIAGNOSIS Work와 카드를 재사용한다.",
+      "completed_at": "2026-08-23T21:14:52+0900"
+    },
+    {
+      "step": 2,
+      "name": "fraud-account-relay",
+      "status": "completed",
+      "started_at": "2026-08-23T21:14:52+0900",
+      "summary": "은행A 응답에 fraud_account(matched, bank, account_number, holder_masked, occurred_at, amount_krw)를 추가하고 FRAUD_ACCOUNT_UNKNOWN 스킵을 도입했다. RELAYED_FIELDS는 requester_institution, requester_receipt_number, target_account.bank, target_account.account_number이며 다음 step은 bank-a payload의 damage_transfer.occurred_at, damage_transfer.amount_krw를 조립한다.",
+      "completed_at": "2026-08-23T21:24:38+0900"
+    },
+    {
+      "step": 3,
+      "name": "claim",
+      "status": "completed",
+      "started_at": "2026-08-23T21:24:38+0900",
+      "summary": "build_payloads(*, session_id: str, selections: list[Selection], fraud_type: str)로 저장 프로필·진단 Work에서 선별 기관 payload만 결정론적으로 조립한다. FRAUD_TYPES 코드: prosecutor_impersonation, loan_impersonation, acquaintance_impersonation.",
+      "completed_at": "2026-08-23T21:30:13+0900"
+    },
+    {
+      "step": 4,
+      "name": "user-api",
+      "status": "completed",
+      "started_at": "2026-08-23T21:30:13+0900",
+      "summary": "사용자 API 계약: POST /sessions(세션 ID·마스킹 프로필·고지), GET /sessions/{id}(프로필·LLM 잔여량), POST·GET /sessions/{id}/diagnosis(진단 카드·Work), GET /sessions/{id}/consent-card(선별·제외 사유·scope·사기유형), POST·DELETE /sessions/{id}/consent, POST·DELETE /sessions/{id}/mandate(만료·grants), GET /sessions/{id}/works(상태 라벨), GET /sessions/{id}/inbox, GET /sessions/{id}/events, POST /sessions/{id}/report-number, GET /meta를 추가했다. 동의 scope에 grants와 검증된 fraud_type을 결합하고 경찰 신고 WorkKind POLICE_REPORT를 추가했다.",
+      "completed_at": "2026-08-23T21:40:16+0900"
+    },
+    {
+      "step": 5,
+      "name": "flow-api",
+      "status": "completed",
+      "started_at": "2026-08-23T21:40:16+0900",
+      "summary": "POST /sessions/{session_id}/dispatch를 추가하고 sessions.execution_state를 idle/running/completed/failed로 원자 전이하며 중복 요청은 409로 거절한다.",
+      "completed_at": "2026-08-23T21:43:35+0900",
+      "note": "실행 중단으로 step5-output.json(에이전트 실행 로그)이 캡처되지 않았다. completed_at 은 산출물이 올라간 커밋 4ebbcd3 의 시각이다."
+    },
+    {
+      "step": 6,
+      "name": "events-sse",
+      "status": "completed",
+      "started_at": "2026-08-24T00:02:37+0900",
+      "summary": "GET /sessions/{session_id}/events SSE를 추가했다. since_id 쿼리(우선)와 Last-Event-ID 재연결 커서를 지원하고 0.25초 폴링하며, 각 감사 이벤트를 id/event/data 형식으로 그대로 전달한다.",
+      "completed_at": "2026-08-24T00:07:33+0900"
+    },
+    {
+      "step": 7,
+      "name": "company-api",
+      "status": "completed",
+      "started_at": "2026-08-24T00:07:34+0900",
+      "summary": "기업 API POST·GET /sessions/{session_id}/registry, GET /sessions/{session_id}/requests/{agent_id}, POST /sessions/{session_id}/requests/{agent_id}/{work_id}/ack, GET /sessions/{session_id}/stats/{agent_id}를 추가했다. 레지스트리 소유 컬럼은 owner_session_id이며 seed 3종은 NULL 전역, 심사자 등록은 세션 소유다. 위임 Work의 결과 종류 필드는 detail.result_type이다.",
+      "completed_at": "2026-08-24T00:17:59+0900"
+    },
+    {
+      "step": 8,
+      "name": "brain",
+      "status": "completed",
+      "started_at": "2026-08-24T00:17:59+0900",
+      "summary": "answer_question·summarize_response_plan 공개 함수와 진단 카드·Work·감사 이벤트·등록 에이전트/스킬의 세션 한정 읽기 도구를 추가하고, POST /sessions/{session_id}/brain/question 및 GET /sessions/{session_id}/brain/response-plan을 연결했다. ANTHROPIC_API_KEY 부재 시 brain 경로만 503이며 서버와 나머지 API는 정상 동작한다.",
+      "completed_at": "2026-08-24T00:21:12+0900"
+    },
+    {
+      "step": 9,
+      "name": "wiring",
+      "status": "completed",
+      "started_at": "2026-08-24T00:21:12+0900",
+      "summary": "구체 경로(/mydata·/agents/*) 뒤 루트(/)에 orchestrator를 마운트하고 루트 lifespan의 httpx.ASGITransport로 bank-a·bank-b·fss-relief 3종만 seed했다. server/tests/test_journey.py가 등록 유무를 포함한 심사자 HTTP 여정을 검증하며 README에 직접 의존성 26개(서버 9·web 17)의 확인된 라이선스를 기록했다.",
+      "completed_at": "2026-08-24T00:33:39+0900"
+    }
+  ],
+  "created_at": "2026-08-23T21:07:49+0900",
+  "completed_at": "2026-08-24T00:33:39+0900"
+}

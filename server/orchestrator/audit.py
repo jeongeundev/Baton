@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from server.orchestrator.db import connect, now
 
 # 이벤트 종류 — 호출부가 문자열을 직접 쓰면 오타가 조용히 감사 로그를 갈라놓는다
+SESSION_STARTED = "session_started"
 MYDATA_RECEIVED = "mydata_received"
 DIAGNOSED = "diagnosed"
 WORK_CREATED = "work_created"
@@ -30,6 +31,7 @@ DELEGATION_SUCCEEDED = "delegation_succeeded"
 DELEGATION_FAILED = "delegation_failed"
 RELAY_STARTED = "relay_started"
 DEADLINE_BASIS_UNREADABLE = "deadline_basis_unreadable"
+FLOW_FAILED = "flow_failed"
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,17 @@ def list_events(*, session_id: str, since_id: int = 0, limit: int = 200) -> list
         rows = conn.execute(
             "SELECT * FROM audit_events WHERE session_id = ? AND id > ? ORDER BY id LIMIT ?",
             (session_id, since_id, limit),
+        ).fetchall()
+
+    return [_to_event(row) for row in rows]
+
+
+def list_events_of_type(*, session_id: str, type: str) -> list[AuditEvent]:
+    """한 세션의 특정 종류 이벤트 전부 — 요청함·현황은 오래된 위임도 잃으면 안 되므로 상한이 없다."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM audit_events WHERE session_id = ? AND type = ? ORDER BY id",
+            (session_id, type),
         ).fetchall()
 
     return [_to_event(row) for row in rows]

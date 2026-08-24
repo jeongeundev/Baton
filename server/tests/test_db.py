@@ -3,6 +3,8 @@
 증명 대상: 초기화는 몇 번 해도 안전하고, 커넥션 안에서 실패한 쓰기는 흔적을 남기지 않는다.
 """
 
+import sqlite3
+
 import pytest
 
 from server.orchestrator.db import DB_PATH_ENV, connect, get_db_path, init_db
@@ -28,6 +30,37 @@ def test_init_db_is_idempotent():
         rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
 
     assert TABLES <= {row["name"] for row in rows}
+
+
+def test_init_db_migrates_the_global_agent_registry(tmp_path, monkeypatch):
+    legacy_path = tmp_path / "legacy.db"
+    with sqlite3.connect(legacy_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE agents (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, card_url TEXT NOT NULL,
+                rpc_url TEXT NOT NULL, skills TEXT NOT NULL, institution TEXT,
+                registered_at TEXT NOT NULL, registered_by TEXT NOT NULL
+            );
+            INSERT INTO agents VALUES (
+                'bank-a', '은행A', 'card', 'rpc', '[]', '은행A', 'at', 'seed'
+            );
+            INSERT INTO agents VALUES (
+                'credit-guard', '명의보호', 'card', 'rpc', '[]', '명의보호', 'at', 'corp'
+            );
+            """
+        )
+    monkeypatch.setenv(DB_PATH_ENV, str(legacy_path))
+
+    init_db()
+
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM agents WHERE id = 'bank-a'").fetchone()
+        migrated_corp = conn.execute(
+            "SELECT * FROM agents WHERE id = 'credit-guard'"
+        ).fetchone()
+    assert row["owner_session_id"] is None
+    assert migrated_corp is None
 
 
 def test_audit_events_are_indexed_by_session_cursor():

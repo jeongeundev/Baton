@@ -109,6 +109,48 @@ def _public_transfer(transfer: dict) -> dict:
     }
 
 
+def _fraud_account_for(payload: dict) -> dict:
+    """허브가 아는 발생시각·금액으로 은행 내부 이체를 특정한다 (ADR-004)."""
+    damage_transfer = payload.get("damage_transfer")
+    if not isinstance(damage_transfer, dict):
+        return {"matched": False}
+
+    occurred_at = damage_transfer.get("occurred_at")
+    amount_krw = damage_transfer.get("amount_krw")
+    transfer = next(
+        (
+            item
+            for item in _DATA["transfers"]
+            if _same_local_time(_occurred_at(item), occurred_at)
+            and item["amount_krw"] == amount_krw
+        ),
+        None,
+    )
+    if transfer is None or not transfer.get("counterparty_account"):
+        return {"matched": False}
+
+    return {
+        "matched": True,
+        "bank": transfer.get("counterparty_bank"),
+        "account_number": transfer["counterparty_account"],
+        "holder_masked": _mask_name(transfer["counterparty"]),
+        "occurred_at": _occurred_at(transfer),
+        "amount_krw": transfer["amount_krw"],
+    }
+
+
+def _same_local_time(expected: str, received: object) -> bool:
+    """A2A가 오프셋을 생략해도 은행이 기록한 현지 일시와 같은지 비교한다."""
+    if not isinstance(received, str):
+        return False
+    try:
+        return datetime.fromisoformat(expected).replace(tzinfo=None) == datetime.fromisoformat(
+            received
+        ).replace(tzinfo=None)
+    except ValueError:
+        return False
+
+
 class BankAExecutor(BatonAgentExecutor):
     skill_ids = frozenset({skill.id for skill in SKILLS})
 
@@ -204,6 +246,7 @@ class BankAExecutor(BatonAgentExecutor):
                 "damage_summary": statement["damage_summary"],
                 "claim_reason_statement": statement["claim_reason_statement"],
             },
+            "fraud_account": _fraud_account_for(payload),
             "suspension": {
                 "applied": True,
                 "timing": "즉시",

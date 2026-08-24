@@ -32,6 +32,7 @@ server/
 ├── orchestrator/
 │   ├── main.py           # 사용자 API(/chat /consent /mandate /report-number /events) + 기업 API(/registry /requests /ack) + 세션 호출 제한
 │   ├── brain.py          # Claude tool runner 루프: 상황 분석 → ask_agent(병렬) → 종합·대응 플랜
+│   ├── readmodel.py      # brain 에 노출하는 세션 읽기 모델 (실행 모듈은 이 뒤에 없다 — ADR-003)
 │   ├── routing.py        # 레지스트리 조회 + 상황에 필요한 에이전트 선별(이유 기록)
 │   ├── registry.py       # Agent Card 등록·검증(화이트리스트 + 카드 검증), 목록
 │   ├── dispatch.py       # 병렬 A2A 위임 + 경과 타이머 이벤트 + 접수번호 수집

@@ -1,0 +1,13 @@
+{
+  "org_code": "B010000001",
+  "account_num": "1102345678901",
+  "holder": {
+    "name": "김도현",
+    "birth_date": "1991-04-17",
+    "address": "서울특별시 강남구 테헤란로 1",
+    "phone": "02-3456-7890",
+    "mobile": "010-2345-6789",
+    "email": "dohyun@example.test",
+    "resident_registration_number": "910417-1234567"
+  }
+}

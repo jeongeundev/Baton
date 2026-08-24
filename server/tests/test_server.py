@@ -6,7 +6,9 @@
 규격 출처와 미확인 항목은 server/mydata/README.md 를 따른다.
 """
 
+import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 import pytest
@@ -167,6 +169,40 @@ async def test_transaction_list_follows_the_spec_fields(client):
         assert len(transaction["trans_dtime"]) == 14  # YYYYMMDDhhmmss
         assert transaction["trans_type"] in mydata.TRANS_TYPE_CODES
         assert transaction["currency_code"] == "KRW"
+
+
+async def test_account_holder_without_a_token_is_refused(client):
+    response = await client.post(
+        mydata.ACCOUNT_HOLDER_PATH,
+        json={"org_code": mydata.ORG_CODE, "account_num": mydata.PRIMARY_ACCOUNT_NUM},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["rsp_code"] == mydata.RSP_CODE_UNAUTHORIZED
+    assert "holder" not in response.json()
+
+
+async def test_account_holder_returns_the_demo_source_with_the_spec_envelope(client):
+    token = await _issue_token(client)
+
+    response = await client.post(
+        mydata.ACCOUNT_HOLDER_PATH,
+        json={"org_code": mydata.ORG_CODE, "account_num": mydata.PRIMARY_ACCOUNT_NUM},
+        headers={"Authorization": f"Bearer {token}", "x-api-tran-id": TRAN_ID},
+    )
+
+    source = json.loads(
+        (Path(mydata.__file__).parent / "data" / "account_holder.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert response.status_code == 200
+    assert response.headers["x-api-tran-id"] == TRAN_ID
+    assert response.json() == {
+        "rsp_code": mydata.RSP_CODE_OK,
+        "rsp_msg": "정상 처리되었습니다",
+        "holder": source["holder"],
+    }
 
 
 # --- 동의(접근토큰) 게이트 ---------------------------------------------------

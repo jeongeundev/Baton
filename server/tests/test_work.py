@@ -109,6 +109,7 @@ def test_status_labels_cover_every_status():
         (WorkKind.DIAGNOSIS, WorkStatus.DIAGNOSED),
         (WorkKind.DELEGATION, WorkStatus.IN_PROGRESS),
         (WorkKind.DEADLINE, WorkStatus.IN_PROGRESS),
+        (WorkKind.POLICE_REPORT, WorkStatus.IN_PROGRESS),
     ],
 )
 def test_initial_status_is_accepted(kind, status):
@@ -125,6 +126,7 @@ def test_initial_status_is_accepted(kind, status):
         (WorkKind.DIAGNOSIS, WorkStatus.IN_PROGRESS),
         (WorkKind.DELEGATION, WorkStatus.DIAGNOSED),
         (WorkKind.DEADLINE, WorkStatus.FILED),
+        (WorkKind.POLICE_REPORT, WorkStatus.DIAGNOSED),
     ],
 )
 def test_wrong_initial_status_is_rejected(kind, status):

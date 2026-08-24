@@ -28,6 +28,32 @@
 
 오케스트레이터 앱에 `/mydata` 로 마운트되므로 실제 주소는 `/mydata/v2/...` 다 (ARCHITECTURE).
 
+## 표준에 없는 데모 전용 라우트
+
+2026-08-23 에 공식 테스트베드의 [표준 API 분류](https://developers.mydatakorea.org/mdtb/tbi/mtb/FSTI0205),
+[표준 처리절차](https://developers.mydatakorea.org/mdtb/apg/dgi/bas/FSAG0103),
+[은행 업권 전체 정보제공 API 규격](https://developers.mydatakorea.org/mdtb/apg/mac/bas/FSAG0404?id=1),
+[인증 규격](https://developers.mydatakorea.org/mdtb/apg/dgi/bas/FSAG0102)과 각 업권 API 목차를 조사했다.
+이름·생년월일·주소·연락처를 마이데이터사업자에게 전달하는 범용 개인 신원 조회 API는 확인되지 않았다.
+인증 흐름의 CI 는 정보제공자가 정보주체를 확인하고 접근토큰을 발급하기 위한 값이지, 마이데이터사업자가
+회원 신원 프로필을 조회하는 API 가 아니다.
+
+정보제공자는 거래 고객을 이미 식별하고, 실서비스의 마이데이터사업자는 회원가입·본인확인 과정에서 확보한
+자체 회원 정보로 신청서 신원란을 채운다. Baton 은 회원가입을 MVP 에서 제외했으므로 아래 라우트로 그 입력을
+대체한다.
+
+| 구분 | 메서드·경로 | 요청 | 응답 |
+|---|---|---|---|
+| 비표준 데모 회원정보 조회 | `POST /demo/account-holder` | `org_code`, `account_num` | `rsp_code`, `rsp_msg`, `holder` |
+
+이 라우트는 **마이데이터 표준 API 가 아니며 규격 호환 주장의 근거가 아니다.** `/demo/` 접두사로 표준
+라우트와 구분한다. 다만 기존 정보제공 라우트와 같은 접근토큰 게이트, `rsp_code`·`rsp_msg` 응답 관례,
+`x-api-tran-id` 응답 헤더 echo 를 적용한다.
+
+`holder` 의 주민등록번호는 실제 마이데이터 표준이 제공하는 값이 아니다. 개인정보 노출자 사고예방시스템
+(`pd.fss.or.kr`)이 등록 시 수집하는 항목을 데모에서 시연하기 위한 형식상 임의값이며, 모든 신원 값은
+`data/account_holder.json` 에만 있는 합성 데이터다.
+
 ## 규격에서 그대로 가져온 것
 
 - **표현 규격**: JSON · UTF-8 · snake_case · ISO 4217 통화코드 · REST(GET·POST)
@@ -69,6 +95,7 @@
   헤더로 되돌려주고, 없으면 서버가 채번한다.
 - `org_code`·`client_id`·`client_secret`·`redirect_uri` 는 존재만 확인한다 (정보제공자가 1곳뿐인 데모).
 - **다만 접근토큰 게이트는 실제로 동작한다** — 토큰 없이 계좌 목록·거래내역을 조회하면 거부된다.
+- 비표준 신원 조회도 같은 접근토큰 게이트를 통과해야 한다.
   동의 없이 데이터가 나가지 않는다는 것이 이 프로젝트의 서사이므로, 모의라도 이 게이트는 실물이다.
 
 ## 합성 데이터 (`data/*.json`)

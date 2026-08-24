@@ -97,6 +97,25 @@ async def test_registering_credit_guard_adds_a_response_item(seeded):
     assert all(s.structured_only is False for s in after.selected if s.agent_id != "credit-guard")
 
 
+async def test_registered_credit_guard_is_not_routed_for_another_session(seeded):
+    await registry.register_agent(
+        card_url=CREDIT_GUARD_URL,
+        registered_by="corp",
+        session_id=SESSION_ID,
+        http_client=seeded,
+    )
+
+    result = routing.select_agents(session_id="s-2")
+
+    assert [selection.agent_id for selection in result.selected] == [
+        "bank-a",
+        "fss-relief",
+        "bank-b",
+    ]
+    assert result.skipped[0]["agent_id"] == "credit-guard"
+    assert result.skipped[0]["code"] == "not_registered"
+
+
 async def test_audit_records_both_the_reasons_and_the_exclusions(seeded):
     routing.select_agents(session_id=SESSION_ID)
 

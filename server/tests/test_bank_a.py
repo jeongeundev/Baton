@@ -4,6 +4,7 @@
 """
 
 import re
+from datetime import date, datetime, time
 
 import pytest
 
@@ -18,6 +19,18 @@ FULL_CLAIM = {
     "damage_detail": "오늘 14:02 은행B 계좌로 4,980,000원을 이체했다",
     "claim_reason": "검찰을 사칭한 전화를 받고 이체했다",
 }
+
+
+def _claim_with_known_damage_transfer() -> dict:
+    return {
+        **FULL_CLAIM,
+        "damage_transfer": {
+            "occurred_at": datetime.combine(date.today(), time(14, 2))
+            .astimezone()
+            .isoformat(timespec="seconds"),
+            "amount_krw": 4980000,
+        },
+    }
 
 
 @pytest.fixture
@@ -88,6 +101,38 @@ async def test_claim_receipt_number_is_issued_by_code(executor):
     assert first["receipt_number"] != second["receipt_number"]
     # LLM 이 돌려준 번호는 절대 쓰지 않는다
     assert "LLM" not in first["receipt_number"]
+
+
+async def test_claim_identifies_the_fraud_account_from_transfer_time_and_amount(executor):
+    data = await executor.handle("file_relief_claim", _claim_with_known_damage_transfer())
+
+    account = data["fraud_account"]
+    assert account["matched"] is True
+    assert account["bank"] == "은행B"
+    assert account["account_number"] == "302-9911-224466"
+    assert account["holder_masked"] == "박*훈"
+    assert account["occurred_at"] == _claim_with_known_damage_transfer()["damage_transfer"]["occurred_at"]
+    assert account["amount_krw"] == 4980000
+    assert "박지훈" not in str(account)
+
+
+async def test_claim_is_accepted_without_a_matching_fraud_account(executor):
+    payload = {
+        **FULL_CLAIM,
+        "damage_transfer": {"occurred_at": "2026-01-01T00:00:00+09:00", "amount_krw": 1},
+    }
+
+    data = await executor.handle("file_relief_claim", payload)
+
+    assert data["accepted"] is True
+    assert data["fraud_account"] == {"matched": False}
+
+
+async def test_claim_is_accepted_without_damage_transfer(executor):
+    data = await executor.handle("file_relief_claim", FULL_CLAIM)
+
+    assert data["accepted"] is True
+    assert data["fraud_account"] == {"matched": False}
 
 
 async def test_claim_triggers_immediate_suspension_without_invented_deadline(executor):
