@@ -77,18 +77,17 @@ def _agent(item: registry.RegisteredAgent) -> dict:
     }
 
 
-def _company_agent(session_id: str, agent_id: str) -> registry.RegisteredAgent:
-    agent = registry.get_agent(agent_id, session_id=session_id)
-    if agent is None:
-        raise session.SessionError("not_found", "이 세션에서 볼 수 없는 에이전트다")
-    return agent
+def _agent_missing(session_id: str, agent_id: str) -> bool:
+    return registry.get_agent(agent_id, session_id=session_id) is None
 
 
 def _delegation_fields(session_id: str) -> dict[str, list[str]]:
     return {
         event.work_id: event.detail.get("fields", [])
-        for event in audit.list_events(session_id=session_id)
-        if event.type == audit.DELEGATION_STARTED and event.work_id is not None
+        for event in audit.list_events_of_type(
+            session_id=session_id, type=audit.DELEGATION_STARTED
+        )
+        if event.work_id is not None
     }
 
 
@@ -233,11 +232,18 @@ def create_orchestrator_app() -> FastAPI:
         }
 
     @app.post("/sessions/{session_id}/consent", status_code=201)
-    async def grant_user_consent(session_id: str, body: ConsentRequest):
+    async def grant_user_consent(
+        session_id: str,
+        body: ConsentRequest,
+        situation: str = Query("fraud_emergency"),
+    ):
         _require_session(session_id)
         if body.fraud_type not in claim.FRAUD_TYPES:
             return _error(400, "unknown_fraud_type", "알 수 없는 사기 유형이다")
-        selected = routing.select_agents(session_id=session_id).selected
+        # 동의 카드와 같은 situation 으로 다시 선별한다 — 화면에 보인 것과 나갈 것이 같아야 한다
+        selected = routing.select_agents(
+            session_id=session_id, situation=situation
+        ).selected
         scope = {
             **consent.build_consent_scope(selected),
             "fraud_type": body.fraud_type,
@@ -288,7 +294,7 @@ def create_orchestrator_app() -> FastAPI:
                 mandate_id=mandate_id,
                 http_client=app.state.http_client,
             )
-        except BaseException as error:
+        except Exception as error:
             audit.record(
                 session_id=session_id,
                 actor="hub",
@@ -408,7 +414,8 @@ def create_orchestrator_app() -> FastAPI:
     @app.get("/sessions/{session_id}/requests/{agent_id}")
     async def list_company_requests(session_id: str, agent_id: str):
         _require_session(session_id)
-        _company_agent(session_id, agent_id)
+        if _agent_missing(session_id, agent_id):
+            return _error(404, "agent_not_found", "이 세션에서 볼 수 없는 에이전트다")
         fields = _delegation_fields(session_id)
         items = [
             {
@@ -433,7 +440,8 @@ def create_orchestrator_app() -> FastAPI:
     @app.post("/sessions/{session_id}/requests/{agent_id}/{work_id}/ack")
     async def acknowledge_company_request(session_id: str, agent_id: str, work_id: str):
         _require_session(session_id)
-        _company_agent(session_id, agent_id)
+        if _agent_missing(session_id, agent_id):
+            return _error(404, "agent_not_found", "이 세션에서 볼 수 없는 에이전트다")
         item = work.get_work(work_id)
         if (
             item is None
@@ -448,7 +456,8 @@ def create_orchestrator_app() -> FastAPI:
     @app.get("/sessions/{session_id}/stats/{agent_id}")
     async def get_company_stats(session_id: str, agent_id: str):
         _require_session(session_id)
-        _company_agent(session_id, agent_id)
+        if _agent_missing(session_id, agent_id):
+            return _error(404, "agent_not_found", "이 세션에서 볼 수 없는 에이전트다")
         arrived_work_ids = _delegation_fields(session_id)
         relevant = [
             item

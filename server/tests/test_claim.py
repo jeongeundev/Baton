@@ -248,3 +248,12 @@ def test_an_unknown_selected_agent_is_rejected(saved_claim):
             selections=[unknown],
             fraud_type="prosecutor_impersonation",
         )
+
+
+def test_every_playbook_rule_has_a_payload_builder():
+    """플레이북에 기관을 추가하고 조립을 빠뜨리면 위임 실행 전체가 죽는다 — 여기서 먼저 깨진다."""
+    for situation, rules in PLAYBOOKS.items():
+        for rule in rules:
+            assert (rule.agent_id, rule.skill_id) in claim.SUPPORTED_DELEGATIONS, (
+                f"{situation} 의 {rule.agent_id}/{rule.skill_id} payload 조립이 없다"
+            )

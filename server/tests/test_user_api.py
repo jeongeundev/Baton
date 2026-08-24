@@ -206,3 +206,21 @@ async def test_meta_contains_the_permanent_demo_notice(client):
     assert response.status_code == 200
     assert response.json()["demo_notice"] == DEMO_NOTICE
     assert response.json()["fraud_types"]
+
+
+async def test_consent_refuses_a_situation_the_card_refused(client):
+    session_id = (await _start(client))["session_id"]
+    await client.post(f"/sessions/{session_id}/diagnosis")
+
+    card = await client.get(
+        f"/sessions/{session_id}/consent-card", params={"situation": "unknown"}
+    )
+    granted = await client.post(
+        f"/sessions/{session_id}/consent",
+        params={"situation": "unknown"},
+        json={"fraud_type": "prosecutor_impersonation"},
+    )
+
+    assert card.status_code == 400
+    assert granted.status_code == 400
+    assert granted.json()["code"] == "unknown_situation"

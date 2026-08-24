@@ -1,13 +1,14 @@
 """PRD 심사자 여정 1~7을 배포 앱의 HTTP 인터페이스로 검증한다."""
 
 import asyncio
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
 from server import run
 from server.agents.common import llm
-from server.orchestrator import brain
+from server.orchestrator import brain, session
 
 BASE_URL = "http://baton.test"
 FRAUD_TYPE = "prosecutor_impersonation"
@@ -45,15 +46,34 @@ async def client(monkeypatch):
             "summary": "서면 신청서류를 3영업일 안에 제출해야 한다.",
         }
 
-    async def fake_response_plan(*, session_id: str):
-        assert session_id
-        return brain.BrainResult(
-            text="완료 항목: 기관 접수 완료\n남은 항목: 피해구제 서면 서류를 3영업일 내 제출",
-            llm_calls_remaining=8,
-        )
+    # brain 도 실제 코드가 돈다 — mock 하는 것은 SDK 호출뿐이다
+    brain_tools: set[str] = set()
+
+    class FakeRunner:
+        async def until_done(self):
+            return SimpleNamespace(
+                content=[
+                    SimpleNamespace(
+                        type="text",
+                        text=(
+                            "완료 항목: 기관 접수 완료\n"
+                            "남은 항목: 피해구제 서면 서류를 3영업일 내 제출"
+                        ),
+                    )
+                ]
+            )
+
+    class FakeMessages:
+        def tool_runner(self, **kwargs):
+            brain_tools.update(tool.name for tool in kwargs["tools"])
+            return FakeRunner()
 
     monkeypatch.setattr(llm, "ask_structured", fake_agent_llm)
-    monkeypatch.setattr(brain, "summarize_response_plan", fake_response_plan)
+    monkeypatch.setattr(
+        brain,
+        "get_client",
+        lambda: SimpleNamespace(beta=SimpleNamespace(messages=FakeMessages())),
+    )
 
     app = run.create_root_app()
     async with app.router.lifespan_context(app):
@@ -61,6 +81,7 @@ async def client(monkeypatch):
         async with httpx.AsyncClient(
             transport=transport, base_url=BASE_URL, timeout=10
         ) as http_client:
+            http_client.brain_tools = brain_tools
             http_client.wave_one_calls = wave_one_calls
             http_client.bank_b_followed_wave_one = lambda: bank_b_followed_wave_one
             yield http_client
@@ -143,9 +164,12 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     assert deadline["detail"]["days"] == 3
     assert deadline["detail"]["unit"] == "business_days"
 
-    plan = (await client.get(f"/sessions/{session_id}/brain/response-plan")).json()["plan"]
-    assert "완료 항목" in plan
-    assert "남은 항목" in plan
+    planned = (await client.get(f"/sessions/{session_id}/brain/response-plan")).json()
+    assert "완료 항목" in planned["plan"]
+    assert "남은 항목" in planned["plan"]
+    # 실제 brain 이 돌았다는 증거 — 세션 호출 예산이 줄고 읽기 도구만 전달됐다
+    assert planned["llm_calls_remaining"] == session.LLM_CALL_LIMIT - 1
+    assert client.brain_tools == brain.READ_TOOL_NAMES
 
     requests = (await client.get(f"/sessions/{session_id}/requests/bank-a")).json()["items"]
     assert len(requests) == 1

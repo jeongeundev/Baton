@@ -2,12 +2,12 @@
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 import anthropic
 from anthropic import beta_async_tool
 
-from server.orchestrator import audit, registry, session, work
+from server.orchestrator import readmodel, session
 
 MODEL = "claude-opus-5"
 MAX_TOKENS = 2000
@@ -51,52 +51,31 @@ def get_client() -> anthropic.AsyncAnthropic:
     return _client
 
 
-def read_context(session_id: str) -> dict:
-    """공개된 읽기 모델 네 가지를 한 세션 범위에서 구조화해 반환한다."""
-    session.require_session(session_id)
-    works = work.list_works(session_id)
-    diagnosed = next(
-        (item for item in works if item.kind is work.WorkKind.DIAGNOSIS), None
-    )
-    return {
-        "diagnosis": diagnosed.detail if diagnosed else None,
-        "works": [asdict(item) for item in works],
-        "audit_events": [asdict(item) for item in audit.list_events(session_id=session_id)],
-        "registered_agents": [
-            {
-                "id": item.id,
-                "name": item.name,
-                "institution": item.institution,
-                "skills": item.skills,
-            }
-            for item in registry.list_agents(session_id=session_id)
-        ],
-    }
-
-
 def _read_tools(session_id: str) -> list:
     @beta_async_tool
     async def get_diagnosis_card() -> str:
         """현재 세션의 진단 카드를 조회한다."""
-        return json.dumps(read_context(session_id)["diagnosis"], ensure_ascii=False)
+        return json.dumps(readmodel.read_context(session_id)["diagnosis"], ensure_ascii=False)
 
     @beta_async_tool
     async def list_session_works() -> str:
         """현재 세션의 Work 상태와 시한을 조회한다."""
-        return json.dumps(read_context(session_id)["works"], ensure_ascii=False, default=str)
+        return json.dumps(
+            readmodel.read_context(session_id)["works"], ensure_ascii=False, default=str
+        )
 
     @beta_async_tool
     async def summarize_audit_events() -> str:
         """현재 세션의 감사 이벤트를 구조화된 목록으로 조회한다."""
         return json.dumps(
-            read_context(session_id)["audit_events"], ensure_ascii=False, default=str
+            readmodel.read_context(session_id)["audit_events"], ensure_ascii=False, default=str
         )
 
     @beta_async_tool
     async def list_registered_agents() -> str:
         """현재 세션에 보이는 등록 에이전트와 스킬을 조회한다."""
         return json.dumps(
-            read_context(session_id)["registered_agents"], ensure_ascii=False
+            readmodel.read_context(session_id)["registered_agents"], ensure_ascii=False
         )
 
     return [

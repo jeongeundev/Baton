@@ -191,3 +191,44 @@ async def test_user_work_label_distinguishes_an_fss_draft_from_a_filing(client):
 
     assert displayed["result_type"] == "draft_received"
     assert displayed["status_label"] == "초안 수령"
+
+
+async def test_company_endpoints_reject_an_agent_from_another_session(client):
+    owner_id = await _start(client)
+    registered = await client.post(
+        f"/sessions/{owner_id}/registry",
+        json={"card_url": f"{BASE_URL}/agents/credit-guard"},
+    )
+    assert registered.status_code == 201
+    outsider_id = await _start(client)
+
+    responses = [
+        await client.get(f"/sessions/{outsider_id}/requests/credit-guard"),
+        await client.post(
+            f"/sessions/{outsider_id}/requests/credit-guard/no-such-work/ack"
+        ),
+        await client.get(f"/sessions/{outsider_id}/stats/credit-guard"),
+    ]
+
+    assert [response.status_code for response in responses] == [404, 404, 404]
+    assert {response.json()["code"] for response in responses} == {"agent_not_found"}
+
+
+async def test_request_inbox_survives_a_long_audit_stream(client):
+    session_id = await _start(client)
+    # 감사 조회의 기본 상한(200건)보다 뒤에 도착한 위임도 요청함에 남아야 한다
+    for index in range(250):
+        audit.record(
+            session_id=session_id,
+            actor="hub",
+            type="noise",
+            detail={"index": index},
+        )
+    filed = _filed_delegation(session_id)
+
+    items = (await client.get(f"/sessions/{session_id}/requests/bank-a")).json()["items"]
+    stats = (await client.get(f"/sessions/{session_id}/stats/bank-a")).json()
+
+    assert [item["work_id"] for item in items] == [filed.id]
+    assert items[0]["fields"]
+    assert stats["total"] == 1

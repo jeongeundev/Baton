@@ -169,3 +169,20 @@ async def test_background_failure_closes_state_and_records_reason(client, monkey
         item.type == audit.FLOW_FAILED and item.detail["reason"] == "profile exploded"
         for item in events
     )
+
+
+async def test_a_cancelled_dispatch_is_not_recorded_as_a_flow_failure(client, monkeypatch):
+    session_id = await _ready(client)
+
+    def cancelled_build_payloads(**_kwargs):
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(claim, "build_payloads", cancelled_build_payloads)
+    assert (await client.post(f"/sessions/{session_id}/dispatch")).status_code == 202
+    # 백그라운드 태스크가 취소로 끝날 때까지 이벤트 루프를 넘긴다
+    await asyncio.sleep(0.05)
+
+    assert not any(
+        item.type == audit.FLOW_FAILED
+        for item in audit.list_events(session_id=session_id)
+    )
