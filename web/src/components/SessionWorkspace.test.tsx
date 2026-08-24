@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
+import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
 import type { DiagnosisResponse, SessionInfo } from "@/types/api";
 
@@ -21,6 +21,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     getConsentCard: vi.fn(),
     getInbox: vi.fn(),
     listWorks: vi.fn(),
+    askBrain: vi.fn(),
   };
 });
 vi.mock("@/lib/session-storage", () => ({
@@ -82,6 +83,7 @@ describe("세션 작업 공간", () => {
     });
     vi.mocked(getInbox).mockReset().mockResolvedValue([]);
     vi.mocked(listWorks).mockReset().mockResolvedValue([]);
+    vi.mocked(askBrain).mockReset();
     vi.mocked(clearSessionId).mockReset();
     vi.mocked(saveSessionId).mockReset();
     vi.mocked(getSession).mockResolvedValue(session);
@@ -178,5 +180,30 @@ describe("세션 작업 공간", () => {
 
     await waitFor(() => expect(listWorks).toHaveBeenCalledTimes(2));
     expect(getInbox).toHaveBeenCalledTimes(2);
+  });
+
+  it("질문 기능이 503이어도 완료 요약은 그대로 유지한다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: {
+      id: "diagnosis-1", session_id: "session-1", kind: "diagnosis", title: "진단",
+      status: "diagnosed", agent_id: null, due_at: null, detail: {},
+      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
+      result_type: null, status_label: "진단됨",
+    }});
+    vi.mocked(listWorks).mockResolvedValue([{
+      id: "delegation-1", session_id: "session-1", kind: "delegation", title: "피해구제 접수",
+      status: "filed", agent_id: "bank-a", due_at: null, detail: { receipt_number: "BA-DEMO-001" },
+      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:01:00",
+      result_type: null, status_label: "접수됨",
+    }]);
+    vi.mocked(askBrain).mockRejectedValue(new ApiError(503, "brain_unavailable", "키 없음"));
+
+    render(<SessionWorkspace sessionId="session-1" />);
+
+    expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+    fireEvent.change(screen.getByRole("textbox", { name: "허브에 질문" }), { target: { value: "상태는?" } });
+    fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+
+    expect(await screen.findByText(/API 키가 없어 질문 기능만 꺼져 있습니다/)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
   });
 });

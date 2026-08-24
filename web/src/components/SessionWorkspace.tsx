@@ -11,11 +11,14 @@ import type { ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, Sess
 
 import DiagnosisCard from "./DiagnosisCard";
 import { ActivityPanel } from "./ActivityPanel";
+import AskBrain from "./AskBrain";
+import CompletionSummary from "./CompletionSummary";
 import ConsentCard from "./ConsentCard";
 import MandateCard from "./MandateCard";
 import Inbox from "./Inbox";
 import PoliceReportForm from "./PoliceReportForm";
 import ProfileSummary from "./ProfileSummary";
+import ResponsePlan from "./ResponsePlan";
 import WorkBoard from "./WorkBoard";
 
 type LoadedWorkspace = {
@@ -119,6 +122,11 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
   const finished = delegationWorks.length > 0 && delegationWorks.every((item) => item.status !== "in_progress");
   const awaitingConsent = loaded.inbox.some((item) => item.type === "consent");
   const consentApproved = !awaitingConsent;
+  const updateRemaining = (llmCallsRemaining: number) => setLoaded((current) => (
+    current?.sessionId === sessionId
+      ? { ...current, session: { ...current.session, llm_calls_remaining: llmCallsRemaining } }
+      : current
+  ));
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
@@ -132,6 +140,14 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
         </div>
       </header>
       <Inbox items={loaded.inbox} onOpenPoliceReport={setOpenPoliceWorkId} />
+      {openPoliceWorkId && <PoliceReportForm
+        sessionId={sessionId}
+        workId={openPoliceWorkId}
+        onSubmitted={async () => {
+          const [works, inbox] = await Promise.all([listWorks(sessionId), getInbox(sessionId)]);
+          setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
+        }}
+      />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <section aria-label="대응 스트림" className="space-y-4">
           <DiagnosisCard diagnosis={loaded.diagnosis} />
@@ -159,18 +175,23 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
               dispatchStarted: true,
             } : current)}
           /></div>}
-          {openPoliceWorkId && <PoliceReportForm
-            sessionId={sessionId}
-            workId={openPoliceWorkId}
-            onSubmitted={async () => {
-              const [works, inbox] = await Promise.all([listWorks(sessionId), getInbox(sessionId)]);
-              setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
-            }}
-          />}
-          <WorkBoard works={loaded.works} />
+          {finished && <>
+            <CompletionSummary works={loaded.works} />
+            <ResponsePlan
+              sessionId={sessionId}
+              remaining={loaded.session.llm_calls_remaining}
+              onRemainingChange={updateRemaining}
+            />
+            <AskBrain
+              sessionId={sessionId}
+              remaining={loaded.session.llm_calls_remaining}
+              onRemainingChange={updateRemaining}
+            />
+          </>}
         </section>
         <ActivityPanel sessionId={sessionId} eventFeed={eventFeed} />
       </div>
+      <WorkBoard works={loaded.works} />
     </main>
   );
 }
