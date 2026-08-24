@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-08-25T00:42:35+0900",
       "summary": "SessionWorkspace(sessionId)가 좌측 대응 스트림의 DiagnosisCard(diagnosis)와 우측 ActivityPanel 교체용 빈 패널을 구성하고, ProfileSummary(profile)·세션 복구 흐름을 제공한다.",
-      "completed_at": "2026-08-25T00:46:58+0900"
+      "completed_at": "2026-08-25T00:49:16+0900"
     },
     {
       "step": 3,
