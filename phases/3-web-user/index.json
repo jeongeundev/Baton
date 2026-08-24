@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "consent-mandate",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-25T00:57:10+0900",
+      "summary": "서버의 선별·최소화 범위를 그대로 표시하는 착수 동의와 철회, 위임장 발급 후 즉시 병렬 위임을 시작하고 새로고침 상태를 복구하는 승인 2회 스트림을 구현했다.",
+      "completed_at": "2026-08-25T01:07:10+0900"
     },
     {
       "step": 5,

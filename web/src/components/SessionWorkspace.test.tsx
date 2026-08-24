@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getDiagnosis, getSession, runDiagnosis } from "@/lib/api";
+import { ApiError, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
 import type { DiagnosisResponse, SessionInfo } from "@/types/api";
 
@@ -17,6 +17,9 @@ vi.mock("@/lib/api", async (importOriginal) => {
     getSession: vi.fn(),
     getDiagnosis: vi.fn(),
     runDiagnosis: vi.fn(),
+    getConsentCard: vi.fn(),
+    getInbox: vi.fn(),
+    listWorks: vi.fn(),
   };
 });
 vi.mock("@/lib/session-storage", () => ({
@@ -68,6 +71,12 @@ describe("세션 작업 공간", () => {
     vi.mocked(getSession).mockReset();
     vi.mocked(getDiagnosis).mockReset();
     vi.mocked(runDiagnosis).mockReset();
+    vi.mocked(getConsentCard).mockReset().mockResolvedValue({
+      situation: "fraud_emergency", selected: [], skipped: [],
+      scope: { agents: [], grants: {}, fields: {} }, fraud_types: {},
+    });
+    vi.mocked(getInbox).mockReset().mockResolvedValue([]);
+    vi.mocked(listWorks).mockReset().mockResolvedValue([]);
     vi.mocked(clearSessionId).mockReset();
     vi.mocked(saveSessionId).mockReset();
     vi.mocked(getSession).mockResolvedValue(session);
@@ -115,5 +124,38 @@ describe("세션 작업 공간", () => {
     expect(getSession).toHaveBeenCalledTimes(2);
     expect(getSession).toHaveBeenLastCalledWith("session-2");
     expect(saveSessionId).toHaveBeenLastCalledWith("session-2");
+  });
+
+  it("서버 inbox와 delegation Work로 새로고침 후 승인 단계를 복구한다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: {
+      id: "diagnosis-1", session_id: "session-1", kind: "diagnosis", title: "진단",
+      status: "diagnosed", agent_id: null, due_at: null, detail: {},
+      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
+      result_type: null, status_label: "진단됨",
+    }});
+    vi.mocked(getInbox).mockResolvedValue([{ type: "mandate", title: "위임장 승인" }]);
+    vi.mocked(getConsentCard).mockResolvedValue({
+      situation: "fraud_emergency", selected: [], skipped: [],
+      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
+      fraud_types: {},
+    });
+
+    render(<SessionWorkspace sessionId="session-1" />);
+
+    expect(await screen.findByText("승인됨")).toBeVisible();
+    expect(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+  });
+
+  it("활성 위임장 직후 inbox가 비어도 동의 승인 상태를 유지한다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: {
+      id: "diagnosis-1", session_id: "session-1", kind: "diagnosis", title: "진단",
+      status: "diagnosed", agent_id: null, due_at: null, detail: {},
+      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
+      result_type: null, status_label: "진단됨",
+    }});
+
+    render(<SessionWorkspace sessionId="session-1" />);
+
+    expect(await screen.findByText("승인됨")).toBeVisible();
   });
 });

@@ -4,33 +4,49 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { ApiError, getDiagnosis, getSession, runDiagnosis } from "@/lib/api";
+import { ApiError, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
-import type { DiagnosisResponse, SessionInfo } from "@/types/api";
+import type { ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, SessionInfo, Work } from "@/types/api";
 
 import DiagnosisCard from "./DiagnosisCard";
 import { ActivityPanel } from "./ActivityPanel";
+import ConsentCard from "./ConsentCard";
+import MandateCard from "./MandateCard";
 import ProfileSummary from "./ProfileSummary";
 
-type LoadedWorkspace = { session: SessionInfo; diagnosis: DiagnosisResponse };
-type WorkspaceState = LoadedWorkspace & { sessionId: string };
+type LoadedWorkspace = {
+  session: SessionInfo;
+  diagnosis: DiagnosisResponse;
+  consentCard: ConsentCardData;
+  inbox: InboxItem[];
+  works: Work[];
+};
+type WorkspaceState = LoadedWorkspace & { sessionId: string; dispatchStarted?: boolean };
 
 async function loadWorkspace(sessionId: string): Promise<LoadedWorkspace> {
   const session = await getSession(sessionId);
   saveSessionId(sessionId);
 
+  let diagnosis: DiagnosisResponse;
   try {
-    return { session, diagnosis: await getDiagnosis(sessionId) };
+    diagnosis = await getDiagnosis(sessionId);
   } catch (caught) {
     if (
       caught instanceof ApiError
       && caught.status === 404
       && caught.code === "diagnosis_not_found"
     ) {
-      return { session, diagnosis: await runDiagnosis(sessionId) };
+      diagnosis = await runDiagnosis(sessionId);
+    } else {
+      throw caught;
     }
-    throw caught;
   }
+  const [consentCard, inbox, works] = await Promise.all([
+    getConsentCard(sessionId),
+    getInbox(sessionId),
+    listWorks(sessionId),
+  ]);
+  return { session, diagnosis, consentCard, inbox, works };
 }
 
 export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
@@ -77,6 +93,12 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
     );
   }
 
+  const delegationWorks = loaded.works.filter((item) => item.kind === "delegation");
+  const dispatched = delegationWorks.length > 0 || loaded.dispatchStarted === true;
+  const finished = delegationWorks.length > 0 && delegationWorks.every((item) => item.status !== "in_progress");
+  const awaitingConsent = loaded.inbox.some((item) => item.type === "consent");
+  const consentApproved = !awaitingConsent;
+
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
       <header className="grid gap-5 border-b border-neutral-800 pb-6 lg:grid-cols-[1fr_auto]">
@@ -89,8 +111,32 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
         </div>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <section aria-label="대응 스트림">
+        <section aria-label="대응 스트림" className="space-y-4">
           <DiagnosisCard diagnosis={loaded.diagnosis} />
+          {loaded.diagnosis.work && <ConsentCard
+            sessionId={sessionId}
+            approved={consentApproved}
+            initialCard={loaded.consentCard}
+            onGranted={() => setLoaded((current) => current && current.sessionId === sessionId ? {
+              ...current,
+              inbox: current.inbox.filter((item) => item.type !== "consent").concat({ type: "mandate", title: "기관 신청 제출 위임장 승인" }),
+            } : current)}
+            onRevoked={() => setLoaded((current) => current && current.sessionId === sessionId ? {
+              ...current,
+              inbox: current.inbox.filter((item) => item.type !== "mandate").concat({ type: "consent", title: "긴급 대응 착수 동의" }),
+            } : current)}
+          />}
+          {loaded.diagnosis.work && consentApproved && <MandateCard
+            sessionId={sessionId}
+            grants={loaded.consentCard.scope.grants}
+            dispatched={dispatched}
+            finished={finished}
+            onDispatched={() => setLoaded((current) => current && current.sessionId === sessionId ? {
+              ...current,
+              inbox: current.inbox.filter((item) => item.type !== "mandate"),
+              dispatchStarted: true,
+            } : current)}
+          />}
         </section>
         <ActivityPanel sessionId={sessionId} />
       </div>
