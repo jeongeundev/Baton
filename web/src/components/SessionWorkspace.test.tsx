@@ -1,0 +1,119 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError, getDiagnosis, getSession, runDiagnosis } from "@/lib/api";
+import { clearSessionId, saveSessionId } from "@/lib/session-storage";
+import type { DiagnosisResponse, SessionInfo } from "@/types/api";
+
+import SessionWorkspace from "./SessionWorkspace";
+
+const push = vi.fn();
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    getSession: vi.fn(),
+    getDiagnosis: vi.fn(),
+    runDiagnosis: vi.fn(),
+  };
+});
+vi.mock("@/lib/session-storage", () => ({
+  clearSessionId: vi.fn(),
+  saveSessionId: vi.fn(),
+}));
+
+const session: SessionInfo = {
+  session_id: "session-1",
+  created_at: "2026-08-25T14:00:00",
+  llm_calls_remaining: 8,
+  profile: {
+    institution_name: "은행A",
+    holder: {
+      name: "김*현",
+      birth_date: "1991",
+      address: "서울특별시 마포구",
+      phone: "02-1234-****",
+      mobile: "010-1234-****",
+      email: "k**@example.com",
+    },
+    accounts: [{ account_num: "123******4567", prod_name: "입출금통장" }],
+    transaction_count: 8,
+    period: { from_date: "20260527", to_date: "20260825" },
+    fetched_at: "2026-08-25T14:00:00",
+  },
+};
+
+const diagnosis: DiagnosisResponse = {
+  card: {
+    suspicious: false,
+    transaction: null,
+    signals: [],
+    baseline: {
+      withdrawal_max_krw: 650_000,
+      withdrawal_median_krw: 180_000,
+      reviewed_count: 8,
+      period: session.profile.period,
+    },
+    confidence: "low",
+    summary: "이상거래 없음 — 최근 출금 8건이 평소 패턴 안에 있다",
+  },
+  work: null,
+};
+
+describe("세션 작업 공간", () => {
+  beforeEach(() => {
+    push.mockReset();
+    vi.mocked(getSession).mockReset();
+    vi.mocked(getDiagnosis).mockReset();
+    vi.mocked(runDiagnosis).mockReset();
+    vi.mocked(clearSessionId).mockReset();
+    vi.mocked(saveSessionId).mockReset();
+    vi.mocked(getSession).mockResolvedValue(session);
+  });
+
+  it("저장된 진단이 없으면 진단을 한 번 실행해 작업 공간을 연다", async () => {
+    vi.mocked(getDiagnosis).mockRejectedValue(
+      new ApiError(404, "diagnosis_not_found", "진단이 없다"),
+    );
+    vi.mocked(runDiagnosis).mockResolvedValue(diagnosis);
+
+    render(<SessionWorkspace sessionId="session-1" />);
+
+    expect(await screen.findByRole("heading", { name: /이상거래 없음/ })).toBeVisible();
+    expect(runDiagnosis).toHaveBeenCalledOnce();
+    expect(runDiagnosis).toHaveBeenCalledWith("session-1");
+    expect(saveSessionId).toHaveBeenCalledWith("session-1");
+    await waitFor(() => expect(getSession).toHaveBeenCalledOnce());
+  });
+
+  it("서버에 없는 세션이면 저장값을 지우고 랜딩으로 이동한다", async () => {
+    vi.mocked(getSession).mockRejectedValue(new ApiError(404, "not_found", "세션이 없다"));
+
+    render(<SessionWorkspace sessionId="missing" />);
+
+    await waitFor(() => expect(clearSessionId).toHaveBeenCalledOnce());
+    expect(push).toHaveBeenCalledWith("/");
+    expect(getDiagnosis).not.toHaveBeenCalled();
+    expect(runDiagnosis).not.toHaveBeenCalled();
+  });
+
+  it("URL의 세션 ID가 바뀌면 새 세션을 불러온다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    const { rerender } = render(<SessionWorkspace sessionId="session-1" />);
+    await screen.findByText("은행A");
+
+    vi.mocked(getSession).mockResolvedValue({
+      ...session,
+      session_id: "session-2",
+      profile: { ...session.profile, institution_name: "은행B" },
+    });
+    rerender(<SessionWorkspace sessionId="session-2" />);
+
+    expect(await screen.findByText("은행B")).toBeVisible();
+    expect(getSession).toHaveBeenCalledTimes(2);
+    expect(getSession).toHaveBeenLastCalledWith("session-2");
+    expect(saveSessionId).toHaveBeenLastCalledWith("session-2");
+  });
+});
