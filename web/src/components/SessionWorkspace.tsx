@@ -6,13 +6,17 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
+import { useEvents } from "@/lib/useEvents";
 import type { ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, SessionInfo, Work } from "@/types/api";
 
 import DiagnosisCard from "./DiagnosisCard";
 import { ActivityPanel } from "./ActivityPanel";
 import ConsentCard from "./ConsentCard";
 import MandateCard from "./MandateCard";
+import Inbox from "./Inbox";
+import PoliceReportForm from "./PoliceReportForm";
 import ProfileSummary from "./ProfileSummary";
+import WorkBoard from "./WorkBoard";
 
 type LoadedWorkspace = {
   session: SessionInfo;
@@ -54,6 +58,12 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
   const requestRef = useRef<{ sessionId: string; promise: Promise<LoadedWorkspace> } | null>(null);
   const [loaded, setLoaded] = useState<WorkspaceState | null>(null);
   const [error, setError] = useState<{ sessionId: string; message: string } | null>(null);
+  const [openPoliceWorkId, setOpenPoliceWorkId] = useState<string | null>(null);
+  const eventFeed = useEvents(sessionId);
+  const latestWorkEventId = eventFeed.events.reduce(
+    (latest, event) => event.type === "work_created" || event.type === "work_updated" ? Math.max(latest, event.id) : latest,
+    0,
+  );
 
   useEffect(() => {
     let active = true;
@@ -80,6 +90,17 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       active = false;
     };
   }, [sessionId]);
+
+  useEffect(() => {
+    if (!latestWorkEventId || loaded?.sessionId !== sessionId) return;
+    let active = true;
+    Promise.all([listWorks(sessionId), getInbox(sessionId)])
+      .then(([works, inbox]) => {
+        if (active) setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [latestWorkEventId, loaded?.sessionId, sessionId]);
 
   if (error?.sessionId === sessionId) {
     return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-red-400" role="alert">{error.message}</main>;
@@ -110,10 +131,11 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
           <Link href="/corp" className="text-blue-400 hover:text-blue-300">기업 콘솔 →</Link>
         </div>
       </header>
+      <Inbox items={loaded.inbox} onOpenPoliceReport={setOpenPoliceWorkId} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <section aria-label="대응 스트림" className="space-y-4">
           <DiagnosisCard diagnosis={loaded.diagnosis} />
-          {loaded.diagnosis.work && <ConsentCard
+          {loaded.diagnosis.work && <div id="consent-card" tabIndex={-1}><ConsentCard
             sessionId={sessionId}
             approved={consentApproved}
             initialCard={loaded.consentCard}
@@ -125,8 +147,8 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
               ...current,
               inbox: current.inbox.filter((item) => item.type !== "mandate").concat({ type: "consent", title: "긴급 대응 착수 동의" }),
             } : current)}
-          />}
-          {loaded.diagnosis.work && consentApproved && <MandateCard
+          /></div>}
+          {loaded.diagnosis.work && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
             sessionId={sessionId}
             grants={loaded.consentCard.scope.grants}
             dispatched={dispatched}
@@ -136,9 +158,18 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
               inbox: current.inbox.filter((item) => item.type !== "mandate"),
               dispatchStarted: true,
             } : current)}
+          /></div>}
+          {openPoliceWorkId && <PoliceReportForm
+            sessionId={sessionId}
+            workId={openPoliceWorkId}
+            onSubmitted={async () => {
+              const [works, inbox] = await Promise.all([listWorks(sessionId), getInbox(sessionId)]);
+              setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
+            }}
           />}
+          <WorkBoard works={loaded.works} />
         </section>
-        <ActivityPanel sessionId={sessionId} />
+        <ActivityPanel sessionId={sessionId} eventFeed={eventFeed} />
       </div>
     </main>
   );

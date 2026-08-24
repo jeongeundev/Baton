@@ -40,8 +40,19 @@ function summary(event: AuditEvent): string {
   return agentId ? agentName(agentId) : text(event, "message") ?? text(event, "reason") ?? "상세 기록됨";
 }
 
-export function ActivityPanel({ sessionId }: { sessionId: string }): ReactElement {
+type EventFeed = { events: AuditEvent[]; connected: boolean };
+
+export function ActivityPanel({ sessionId, eventFeed }: { sessionId: string; eventFeed?: EventFeed }): ReactElement {
+  if (eventFeed) return <ActivityPanelView sessionId={sessionId} {...eventFeed} />;
+  return <LiveActivityPanel sessionId={sessionId} />;
+}
+
+function LiveActivityPanel({ sessionId }: { sessionId: string }) {
   const { events, connected } = useEvents(sessionId);
+  return <ActivityPanelView sessionId={sessionId} events={events} connected={connected} />;
+}
+
+function ActivityPanelView({ sessionId, events, connected }: { sessionId: string } & EventFeed): ReactElement {
   const receivedAt = useRef(new Map<number, number>());
   const [, setTick] = useState(0);
   const rows = useMemo(() => progressRows(events), [events]);

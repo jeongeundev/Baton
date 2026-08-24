@@ -45,7 +45,10 @@
     {
       "step": 5,
       "name": "board-inbox",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-25T01:07:55+0900",
+      "summary": "서버 Work를 종류별로 표시하는 보드와 판단 전용 인박스, 경찰 신고 안내·사건접수번호 입력 및 SSE 이벤트 기반 갱신을 구현했다.",
+      "completed_at": "2026-08-25T07:45:11+0900"
     },
     {
       "step": 6,

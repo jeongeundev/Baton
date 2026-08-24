@@ -8,6 +8,7 @@ import type { DiagnosisResponse, SessionInfo } from "@/types/api";
 import SessionWorkspace from "./SessionWorkspace";
 
 const push = vi.fn();
+let streamedEvents: import("@/types/api").AuditEvent[] = [];
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -25,6 +26,9 @@ vi.mock("@/lib/api", async (importOriginal) => {
 vi.mock("@/lib/session-storage", () => ({
   clearSessionId: vi.fn(),
   saveSessionId: vi.fn(),
+}));
+vi.mock("@/lib/useEvents", () => ({
+  useEvents: () => ({ events: streamedEvents, connected: true }),
 }));
 
 const session: SessionInfo = {
@@ -67,6 +71,7 @@ const diagnosis: DiagnosisResponse = {
 
 describe("세션 작업 공간", () => {
   beforeEach(() => {
+    streamedEvents = [];
     push.mockReset();
     vi.mocked(getSession).mockReset();
     vi.mocked(getDiagnosis).mockReset();
@@ -157,5 +162,21 @@ describe("세션 작업 공간", () => {
     render(<SessionWorkspace sessionId="session-1" />);
 
     expect(await screen.findByText("승인됨")).toBeVisible();
+  });
+
+  it("SSE Work 이벤트를 받으면 Work와 인박스를 다시 불러온다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    const { rerender } = render(<SessionWorkspace sessionId="session-1" />);
+    await screen.findByText("지금 필요한 판단이 없다");
+    expect(listWorks).toHaveBeenCalledOnce();
+
+    streamedEvents = [{
+      id: 10, session_id: "session-1", occurred_at: "2026-08-25T14:02:00",
+      actor: "hub", type: "work_updated", work_id: "police-1", detail: {},
+    }];
+    rerender(<SessionWorkspace sessionId="session-1" />);
+
+    await waitFor(() => expect(listWorks).toHaveBeenCalledTimes(2));
+    expect(getInbox).toHaveBeenCalledTimes(2);
   });
 });
