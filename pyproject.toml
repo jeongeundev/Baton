@@ -4,3 +4,5 @@ pythonpath = ["."]
 testpaths = ["server/tests", "scripts"]
 asyncio_mode = "auto"
 norecursedirs = [".venv", "node_modules", ".next", ".git", "phases"]
+markers = ["live: 실제 Anthropic API 를 호출한다 (유료). 기본 실행에서 제외된다"]
+addopts = "-m 'not live'"

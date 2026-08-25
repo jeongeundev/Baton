@@ -51,6 +51,14 @@ def app(monkeypatch):
     return run.create_root_app()
 
 
+def test_runtime_port_uses_injected_value_and_keeps_local_default(monkeypatch):
+    monkeypatch.delenv(run.PORT_ENV, raising=False)
+    assert run.runtime_port() == 8000
+
+    monkeypatch.setenv(run.PORT_ENV, "8080")
+    assert run.runtime_port() == 8080
+
+
 @pytest.fixture
 async def client(app):
     transport = httpx.ASGITransport(app=app)

@@ -1,0 +1,40 @@
+{
+  "project": "Baton",
+  "phase": "5-deploy",
+  "steps": [
+    {
+      "step": 0,
+      "name": "live-smoke",
+      "status": "completed",
+      "started_at": "2026-08-25T16:14:56+0900",
+      "summary": "실 Anthropic 여정 통과: 진단 0.00초, 디스패치 22.61초, brain 질의 18.98초, 대응 플랜 17.62초, 총합 59.26초; MAX_TOKENS·effort 교정 없음",
+      "completed_at": "2026-08-25T16:20:16+0900"
+    },
+    {
+      "step": 1,
+      "name": "container",
+      "status": "completed",
+      "started_at": "2026-08-25T16:20:16+0900",
+      "summary": "baton-server 이미지 빌드 및 docker run -p 18000:8080 -e PORT=8080 -e BATON_BASE_URL=http://localhost:18000 기동 검증 완료; BATON_WEB_ORIGINS·PORT 환경변수 예시 추가",
+      "completed_at": "2026-08-25T16:24:12+0900"
+    },
+    {
+      "step": 2,
+      "name": "cross-origin",
+      "status": "completed",
+      "started_at": "2026-08-25T16:24:12+0900",
+      "summary": "python scripts/verify_deploy.py <api_base> --origin <web_origin>으로 health·meta·Agent Card URL·CORS·SSE를 외부 점검하며, 실제 크로스 오리진과 CORS 누락 반증 통과; 서버 결함 없음",
+      "completed_at": "2026-08-25T16:28:57+0900"
+    },
+    {
+      "step": 3,
+      "name": "deploy-guide",
+      "status": "completed",
+      "started_at": "2026-08-25T16:28:57+0900",
+      "summary": "docs/DEPLOY.md에 범용 Dockerfile+Vercel 배포 순서, 환경변수·시크릿·SQLite 영속화·배포 점검·심사 운영·실 LLM 성능 기준을 문서화하고 README에 연결",
+      "completed_at": "2026-08-25T16:34:24+0900"
+    }
+  ],
+  "created_at": "2026-08-25T16:14:56+0900",
+  "completed_at": "2026-08-25T16:34:24+0900"
+}
