@@ -32,7 +32,7 @@
       "status": "completed",
       "started_at": "2026-08-25T16:28:57+0900",
       "summary": "docs/DEPLOY.md에 범용 Dockerfile+Vercel 배포 순서, 환경변수·시크릿·SQLite 영속화·배포 점검·심사 운영·실 LLM 성능 기준을 문서화하고 README에 연결",
-      "completed_at": "2026-08-25T16:32:44+0900"
+      "completed_at": "2026-08-25T16:34:24+0900"
     }
   ],
   "created_at": "2026-08-25T16:14:56+0900"
