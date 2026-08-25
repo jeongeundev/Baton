@@ -7,20 +7,13 @@ import type { ReactElement } from "react";
 import { ApiError, getSession, listAgents, listRequests } from "@/lib/api";
 import { clearSessionId, loadSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
-import type { AuditEvent, CompanyRequest, RegisteredAgent } from "@/types/api";
+import type { CompanyRequest, RegisteredAgent } from "@/types/api";
 
 import AgentRegistry from "./AgentRegistry";
+import CorpStats from "./CorpStats";
 import RequestInbox from "./RequestInbox";
 
 type TabId = "registry" | "requests" | "stats";
-
-interface TabPlaceholderProps {
-  sessionId: string;
-  selectedAgentId: string | null;
-  events: AuditEvent[];
-  connected: boolean;
-  refreshAgents: () => Promise<void>;
-}
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "registry", label: "에이전트 등록" },
@@ -44,22 +37,13 @@ function SessionGuide(): ReactElement {
   );
 }
 
-function TabPlaceholder(props: TabPlaceholderProps): ReactElement {
-  void props;
-  return (
-    <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-      <p className="text-sm text-neutral-400">다음 단계에서 연결됩니다.</p>
-    </section>
-  );
-}
-
 function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
   const [agents, setAgents] = useState<RegisteredAgent[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<TabId>("registry");
   const [requests, setRequests] = useState<CompanyRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const { events, connected } = useEvents(sessionId);
+  const { events } = useEvents(sessionId);
 
   const refreshAgents = useCallback(async () => {
     try {
@@ -111,14 +95,6 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
     setSelectedTab(tab);
   }
 
-  const tabProps: TabPlaceholderProps = {
-    sessionId,
-    selectedAgentId,
-    events,
-    connected,
-    refreshAgents,
-  };
-
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
       <header className="flex flex-wrap items-center gap-4 border-b border-neutral-800 pb-6">
@@ -165,7 +141,9 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
           ? selectedAgentId
             ? <RequestInbox sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} onAcknowledged={() => void refreshRequests()} />
             : <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6"><p className="text-sm text-neutral-500">요청함을 볼 등록 기관이 없습니다.</p></section>
-          : <TabPlaceholder {...tabProps} />}
+          : selectedAgentId
+            ? <CorpStats sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} />
+            : <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6"><p className="text-sm text-neutral-500">현황을 볼 등록 기관이 없습니다.</p></section>}
     </main>
   );
 }

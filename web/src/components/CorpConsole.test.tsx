@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getSession, listAgents, listRequests, startSession } from "@/lib/api";
+import { ApiError, getSession, getStats, listAgents, listRequests, startSession } from "@/lib/api";
 
 import CorpConsole from "./CorpConsole";
 
@@ -10,6 +10,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return {
     ...actual,
     getSession: vi.fn(),
+    getStats: vi.fn(),
     listAgents: vi.fn(),
     listRequests: vi.fn(),
     startSession: vi.fn(),
@@ -24,6 +25,7 @@ describe("CorpConsole", () => {
     window.localStorage.clear();
     vi.clearAllMocks();
     vi.mocked(listRequests).mockResolvedValue([]);
+    vi.mocked(getStats).mockResolvedValue({ agent_id: "bank-a", total: 0, by_status: {} });
   });
 
   it("세션 ID가 없으면 세션 시작 안내와 랜딩 링크를 보여준다", () => {
@@ -110,5 +112,23 @@ describe("CorpConsole", () => {
     await waitFor(() => expect(listRequests).toHaveBeenCalledWith("session-1", "bank-a"));
     fireEvent.change(selector, { target: { value: "bank-b" } });
     await waitFor(() => expect(listRequests).toHaveBeenCalledWith("session-1", "bank-b"));
+  });
+
+  it("현황 탭에 선택 기관의 현황을 연결한다", async () => {
+    window.localStorage.setItem("baton.session_id", "session-1");
+    vi.mocked(getSession).mockResolvedValue({} as never);
+    vi.mocked(listAgents).mockResolvedValue([{
+      id: "bank-a", name: "은행A", card_url: "a", rpc_url: "a", skills: [], institution: "bank-a",
+      registered_at: "2026-08-25T00:00:00Z", registered_by: "system", owner_session_id: null, scope: "global",
+    }]);
+
+    render(<CorpConsole />);
+
+    await screen.findByRole("option", { name: "은행A" });
+    const statsTab = screen.getByRole("tab", { name: "현황" });
+    await waitFor(() => expect(statsTab).toBeEnabled());
+    fireEvent.click(statsTab);
+    expect(await screen.findByText("이 허브를 통해 접수한 요청")).toBeVisible();
+    await waitFor(() => expect(getStats).toHaveBeenCalledWith("session-1", "bank-a"));
   });
 });
