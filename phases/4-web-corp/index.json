@@ -16,7 +16,7 @@
       "status": "completed",
       "started_at": "2026-08-25T11:54:08+0900",
       "summary": "CorpConsole 셸이 sessionId·selectedAgentId·events·connected·refreshAgents를 탭 자리 컴포넌트에 전달하고 selectTab으로 탭을 전환하도록 구현했다.",
-      "completed_at": "2026-08-25T11:57:28+0900"
+      "completed_at": "2026-08-25T11:58:58+0900"
     },
     {
       "step": 2,
