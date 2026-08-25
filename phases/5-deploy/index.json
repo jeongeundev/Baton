@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-08-25T16:24:12+0900",
       "summary": "python scripts/verify_deploy.py <api_base> --origin <web_origin>으로 health·meta·Agent Card URL·CORS·SSE를 외부 점검하며, 실제 크로스 오리진과 CORS 누락 반증 통과; 서버 결함 없음",
-      "completed_at": "2026-08-25T16:27:50+0900"
+      "completed_at": "2026-08-25T16:28:57+0900"
     },
     {
       "step": 3,
