@@ -1,0 +1,92 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError, getSession, listAgents, startSession } from "@/lib/api";
+
+import CorpConsole from "./CorpConsole";
+
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    getSession: vi.fn(),
+    listAgents: vi.fn(),
+    startSession: vi.fn(),
+  };
+});
+vi.mock("@/lib/useEvents", () => ({
+  useEvents: () => ({ events: [], connected: false }),
+}));
+
+describe("CorpConsole", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it("세션 ID가 없으면 세션 시작 안내와 랜딩 링크를 보여준다", () => {
+    render(<CorpConsole />);
+
+    expect(screen.getByText(/데모 세션을 먼저 시작/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "데모 세션 시작하기" })).toHaveAttribute("href", "/");
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
+  it("세션 ID가 있으면 등록 API 결과로 기관 선택기를 채운다", async () => {
+    window.localStorage.setItem("baton.session_id", "session-1");
+    vi.mocked(getSession).mockResolvedValue({} as never);
+    vi.mocked(listAgents).mockResolvedValue([
+      {
+        id: "bank-a",
+        name: "은행A",
+        card_url: "https://bank-a.example/card",
+        rpc_url: "https://bank-a.example/rpc",
+        skills: [],
+        institution: "bank-a",
+        registered_at: "2026-08-25T00:00:00Z",
+        registered_by: "system",
+        owner_session_id: null,
+        scope: "global",
+      },
+    ]);
+
+    render(<CorpConsole />);
+
+    expect(await screen.findByRole("option", { name: "은행A" })).toBeVisible();
+    await waitFor(() => expect(listAgents).toHaveBeenCalledWith("session-1"));
+  });
+
+  it("저장된 세션이 서버에 없으면 세션 시작 안내로 돌아간다", async () => {
+    window.localStorage.setItem("baton.session_id", "expired-session");
+    vi.mocked(getSession).mockRejectedValue(new ApiError(404, "not_found", "세션 없음"));
+
+    render(<CorpConsole />);
+
+    expect(await screen.findByText(/데모 세션을 먼저 시작/)).toBeVisible();
+    expect(window.localStorage.getItem("baton.session_id")).toBeNull();
+  });
+
+  it("탭을 누르면 선택된 탭이 바뀐다", async () => {
+    window.localStorage.setItem("baton.session_id", "session-1");
+    vi.mocked(getSession).mockResolvedValue({} as never);
+    vi.mocked(listAgents).mockResolvedValue([{
+      id: "bank-a",
+      name: "은행A",
+      card_url: "https://bank-a.example/card",
+      rpc_url: "https://bank-a.example/rpc",
+      skills: [],
+      institution: "bank-a",
+      registered_at: "2026-08-25T00:00:00Z",
+      registered_by: "system",
+      owner_session_id: null,
+      scope: "global",
+    }]);
+    render(<CorpConsole />);
+
+    const requestsTab = await screen.findByRole("tab", { name: "요청함" });
+    fireEvent.click(requestsTab);
+
+    expect(requestsTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "에이전트 등록" })).toHaveAttribute("aria-selected", "false");
+  });
+});
