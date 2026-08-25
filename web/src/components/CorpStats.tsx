@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
-import { getStats } from "@/lib/api";
+import { ApiError, getStats } from "@/lib/api";
+import { latestRelatedEventId } from "@/lib/corp-events";
 import type { AuditEvent, CompanyRequest, CompanyStats } from "@/types/api";
 
 export default function CorpStats({
@@ -18,32 +19,46 @@ export default function CorpStats({
   events: AuditEvent[];
 }): ReactElement {
   const [stats, setStats] = useState<CompanyStats | null>(null);
-  const statusLabels = useMemo(
-    () => Object.fromEntries(requests.map((request) => [request.status, request.status_label])),
-    [requests],
+  const [error, setError] = useState<string | null>(null);
+  // 서버는 같은 상태에도 result_type 별로 다른 라벨을 준다(_work) — 상태 코드의 라벨은 종착 결과가 없는 요청의 것이다
+  const statusLabels = useMemo(() => {
+    const labels: Record<string, string> = {};
+    for (const request of requests) {
+      if (request.result_type === null || !(request.status in labels)) {
+        labels[request.status] = request.status_label;
+      }
+    }
+    return labels;
+  }, [requests]);
+  const relatedEventId = useMemo(
+    () => latestRelatedEventId(events, agentId, requests),
+    [agentId, events, requests],
   );
-  const relatedEventId = useMemo(() => {
-    const requestWorkIds = new Set(requests.map((request) => request.work_id));
-    return events.reduce((latest, event) => {
-      const delegationEvent = event.type.startsWith("delegation_")
-        && event.detail.agent_id === agentId;
-      const workEvent = event.type === "work_updated"
-        && event.work_id !== null
-        && requestWorkIds.has(event.work_id);
-      return delegationEvent || workEvent ? Math.max(latest, event.id) : latest;
-    }, 0);
-  }, [agentId, events, requests]);
 
   useEffect(() => {
-    void getStats(sessionId, agentId).then(setStats);
+    let active = true;
+    setError(null);
+    void getStats(sessionId, agentId)
+      .then((next) => {
+        if (active) setStats(next);
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setStats(null);
+        setError(caught instanceof ApiError ? caught.reason : "현황을 불러오지 못했습니다");
+      });
+    return () => {
+      active = false;
+    };
   }, [agentId, relatedEventId, sessionId]);
 
   return (
     <section aria-labelledby="corp-stats-title" className="space-y-4">
       <h2 id="corp-stats-title" className="text-sm font-medium text-neutral-400">기관 현황</h2>
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <div className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
         <p className="text-sm text-neutral-400">이 허브를 통해 접수한 요청</p>
-        <p className="mt-2 text-lg font-semibold tabular-nums text-white">{stats?.total ?? 0}</p>
+        <p className="mt-2 text-lg font-semibold tabular-nums text-white">{stats ? stats.total : "—"}</p>
         {stats?.total === 0 && (
           <p className="mt-3 text-sm text-neutral-500">아직 접수한 요청이 없습니다.</p>
         )}

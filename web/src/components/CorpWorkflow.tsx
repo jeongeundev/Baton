@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 
-import type { AuditEvent, CompanyRequest, RegisteredAgent } from "@/types/api";
+import type { CompanyRequest, RegisteredAgent } from "@/types/api";
+import type { CorpTabId } from "@/types/corp";
 
-type WorkflowTab = "registry" | "requests" | "stats";
 type StepStatus = "완료" | "지금 할 일" | "대기";
 
 type Step = {
@@ -10,7 +10,7 @@ type Step = {
   title: string;
   detail: string;
   status: StepStatus;
-  tab?: WorkflowTab;
+  tab?: CorpTabId;
 };
 
 export default function CorpWorkflow({
@@ -20,8 +20,7 @@ export default function CorpWorkflow({
 }: {
   agents: RegisteredAgent[];
   requests: CompanyRequest[];
-  events: AuditEvent[];
-  onOpenTab: (tab: WorkflowTab) => void;
+  onOpenTab: (tab: CorpTabId) => void;
 }): ReactElement {
   const sessionAgents = agents.filter((agent) => agent.scope === "session");
   const remainingRequests = requests.filter((request) => (
@@ -55,7 +54,7 @@ export default function CorpWorkflow({
     {
       number: "③",
       title: "접수 확인",
-      detail: `${remainingRequests.length}건 남음`,
+      detail: requestsArrived ? `${remainingRequests.length}건 남음` : "도착한 요청 없음",
       status: acknowledgementComplete ? "완료" : currentHumanStep === "requests" ? "지금 할 일" : "대기",
       tab: "requests",
     },
@@ -71,7 +70,7 @@ export default function CorpWorkflow({
     <section aria-labelledby="corp-workflow-title">
       <h2 id="corp-workflow-title" className="mb-3 text-sm font-medium text-neutral-400">기업 업무 흐름</h2>
       <ol className="grid gap-3 md:grid-cols-4">
-        {steps.map((step) => {
+        {steps.map(({ tab, ...step }) => {
           const content = <>
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm font-medium text-white">{step.number} {step.title}</span>
@@ -84,8 +83,8 @@ export default function CorpWorkflow({
           const className = `w-full rounded-lg border bg-[#141414] p-6 text-left ${step.status === "지금 할 일" ? "border-blue-500" : "border-neutral-800"}`;
           return (
             <li key={step.number}>
-              {step.tab
-                ? <button type="button" className={`${className} hover:border-neutral-600`} onClick={() => onOpenTab(step.tab!)}>{content}</button>
+              {tab
+                ? <button type="button" className={`${className} hover:border-neutral-600`} onClick={() => onOpenTab(tab)}>{content}</button>
                 : <div className={className}>{content}</div>}
             </li>
           );

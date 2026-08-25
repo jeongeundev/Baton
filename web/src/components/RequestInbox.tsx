@@ -71,8 +71,8 @@ export default function RequestInbox({
             <dl className="mt-4 grid gap-3 text-xs text-neutral-400 sm:grid-cols-2">
               {request.receipt_number && <div><dt className="text-neutral-500">접수번호</dt><dd className="mt-1 font-mono text-neutral-300">{request.receipt_number}</dd></div>}
               {request.elapsed_ms !== null && <div><dt className="text-neutral-500">처리 경과</dt><dd className="mt-1 tabular-nums text-neutral-300">{elapsedLabel(request.elapsed_ms)}</dd></div>}
-              <div><dt className="text-neutral-500">도착 시각</dt><dd className="mt-1 text-neutral-300"><time dateTime={request.created_at}>{request.created_at}</time></dd></div>
-              <div><dt className="text-neutral-500">갱신 시각</dt><dd className="mt-1 text-neutral-300"><time dateTime={request.updated_at}>{request.updated_at}</time></dd></div>
+              <div><dt className="text-neutral-500">도착 시각</dt><dd className="mt-1 text-neutral-300"><time dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("ko-KR")}</time></dd></div>
+              <div><dt className="text-neutral-500">갱신 시각</dt><dd className="mt-1 text-neutral-300"><time dateTime={request.updated_at}>{new Date(request.updated_at).toLocaleString("ko-KR")}</time></dd></div>
             </dl>
 
             <div className="mt-5">

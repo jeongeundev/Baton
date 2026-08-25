@@ -16,9 +16,8 @@ vi.mock("@/lib/api", async (importOriginal) => {
     startSession: vi.fn(),
   };
 });
-vi.mock("@/lib/useEvents", () => ({
-  useEvents: () => ({ events: [], connected: false }),
-}));
+const eventFeed = vi.hoisted(() => ({ events: [], connected: false }));
+vi.mock("@/lib/useEvents", () => ({ useEvents: () => eventFeed }));
 
 describe("CorpConsole", () => {
   beforeEach(() => {
@@ -26,6 +25,7 @@ describe("CorpConsole", () => {
     vi.clearAllMocks();
     vi.mocked(listRequests).mockResolvedValue([]);
     vi.mocked(getStats).mockResolvedValue({ agent_id: "bank-a", total: 0, by_status: {} });
+    eventFeed.connected = false;
   });
 
   it("세션 ID가 없으면 세션 시작 안내와 랜딩 링크를 보여준다", () => {
@@ -130,5 +130,27 @@ describe("CorpConsole", () => {
     fireEvent.click(statsTab);
     expect(await screen.findByText("이 허브를 통해 접수한 요청")).toBeVisible();
     await waitFor(() => expect(getStats).toHaveBeenCalledWith("session-1", "bank-a"));
+  });
+
+  it("이벤트 스트림이 끊기면 헤더에 재연결 상태를 알린다", async () => {
+    window.localStorage.setItem("baton.session_id", "session-1");
+    vi.mocked(getSession).mockResolvedValue({} as never);
+    vi.mocked(listAgents).mockResolvedValue([]);
+
+    render(<CorpConsole />);
+
+    expect(await screen.findByText("연결 끊김 — 재연결 중")).toBeVisible();
+  });
+
+  it("이벤트 스트림이 연결되어 있으면 재연결 안내를 띄우지 않는다", async () => {
+    window.localStorage.setItem("baton.session_id", "session-1");
+    vi.mocked(getSession).mockResolvedValue({} as never);
+    vi.mocked(listAgents).mockResolvedValue([]);
+    eventFeed.connected = true;
+
+    render(<CorpConsole />);
+
+    await screen.findByRole("tab", { name: "에이전트 등록" });
+    expect(screen.queryByText("연결 끊김 — 재연결 중")).toBeNull();
   });
 });

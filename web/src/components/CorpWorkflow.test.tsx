@@ -42,7 +42,7 @@ const request: CompanyRequest = {
 describe("CorpWorkflow", () => {
   it("세션 등록 에이전트가 없으면 등록을 지금 할 일로 안내하고 등록 탭을 연다", () => {
     const onOpenTab = vi.fn();
-    render(<CorpWorkflow agents={[globalAgent]} requests={[]} events={[]} onOpenTab={onOpenTab} />);
+    render(<CorpWorkflow agents={[globalAgent]} requests={[]} onOpenTab={onOpenTab} />);
 
     const registration = screen.getByRole("button", { name: /① 에이전트 등록/ });
     expect(registration).toHaveTextContent("지금 할 일");
@@ -55,7 +55,6 @@ describe("CorpWorkflow", () => {
     render(<CorpWorkflow
       agents={[globalAgent, sessionAgent]}
       requests={[]}
-      events={[]}
       onOpenTab={vi.fn()}
     />);
 
@@ -66,7 +65,7 @@ describe("CorpWorkflow", () => {
 
   it("미확인 요청이 있으면 접수 확인을 지금 할 일로 안내하고 남은 건수를 표시한다", () => {
     const onOpenTab = vi.fn();
-    render(<CorpWorkflow agents={[sessionAgent]} requests={[request]} events={[]} onOpenTab={onOpenTab} />);
+    render(<CorpWorkflow agents={[sessionAgent]} requests={[request]} onOpenTab={onOpenTab} />);
 
     const acknowledgement = screen.getByRole("button", { name: /③ 접수 확인/ });
     expect(acknowledgement).toHaveTextContent("지금 할 일");
@@ -79,7 +78,6 @@ describe("CorpWorkflow", () => {
     render(<CorpWorkflow
       agents={[sessionAgent]}
       requests={[request, { ...request, work_id: "work-2", result_type: "draft_received" }]}
-      events={[]}
       onOpenTab={vi.fn()}
     />);
 
@@ -90,11 +88,18 @@ describe("CorpWorkflow", () => {
     render(<CorpWorkflow
       agents={[sessionAgent]}
       requests={[{ ...request, status: "confirmed", status_label: "확인됨" }]}
-      events={[]}
       onOpenTab={vi.fn()}
     />);
 
     expect(screen.getByRole("button", { name: /③ 접수 확인/ })).toHaveTextContent("완료");
     expect(screen.getByText("④ 사용자 상태 환류").parentElement).toHaveTextContent("완료");
+  });
+
+  it("도착한 요청이 없으면 접수 확인에 남은 건수 대신 대기 문구를 표시한다", () => {
+    render(<CorpWorkflow agents={[sessionAgent]} requests={[]} onOpenTab={vi.fn()} />);
+
+    const acknowledgement = screen.getByRole("button", { name: /③ 접수 확인/ });
+    expect(acknowledgement).toHaveTextContent("도착한 요청 없음");
+    expect(acknowledgement).not.toHaveTextContent("0건 남음");
   });
 });

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getStats } from "@/lib/api";
+import { ApiError, getStats } from "@/lib/api";
 import type { AuditEvent, CompanyRequest } from "@/types/api";
 
 import CorpStats from "./CorpStats";
@@ -81,5 +81,29 @@ describe("CorpStats", () => {
 
     expect(await screen.findByText("0")).toBeVisible();
     expect(screen.getByText("아직 접수한 요청이 없습니다.")).toBeVisible();
+  });
+
+  it("현황을 불러오지 못하면 사유를 표시하고 총계를 0으로 단정하지 않는다", async () => {
+    vi.mocked(getStats).mockRejectedValue(new ApiError(500, "stats_failed", "현황을 불러오지 못했습니다"));
+
+    render(<CorpStats sessionId="session-1" agentId="bank-a" requests={[]} events={[]} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("현황을 불러오지 못했습니다");
+    expect(screen.queryByText("0")).toBeNull();
+  });
+
+  it("같은 상태에 종착 결과가 섞여도 상태 자체의 라벨을 쓴다", async () => {
+    vi.mocked(getStats).mockResolvedValue({ agent_id: "bank-a", total: 2, by_status: { filed: 2 } });
+    const drafted: CompanyRequest = {
+      ...request,
+      work_id: "work-2",
+      result_type: "draft_received",
+      status_label: "초안 수령",
+    };
+
+    render(<CorpStats sessionId="session-1" agentId="bank-a" requests={[drafted, request]} events={[]} />);
+
+    expect(await screen.findByText("접수됨")).toBeVisible();
+    expect(screen.queryByText("초안 수령")).toBeNull();
   });
 });

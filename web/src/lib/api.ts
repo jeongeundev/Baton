@@ -39,20 +39,22 @@ export function eventsUrl(sessionId: string): string {
   return `${apiBase()}/sessions/${encodeURIComponent(sessionId)}/events`;
 }
 
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  const error = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const code = typeof error.code === "string" ? error.code : "unknown";
+  const reason = typeof error.reason === "string" ? error.reason : response.statusText;
+  return new ApiError(response.status, code, reason);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBase()}${path}`, init);
-  if (!response.ok) {
-    let body: unknown;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
-    }
-    const error = body && typeof body === "object" ? body as Record<string, unknown> : {};
-    const code = typeof error.code === "string" ? error.code : "unknown";
-    const reason = typeof error.reason === "string" ? error.reason : response.statusText;
-    throw new ApiError(response.status, code, reason);
-  }
+  if (!response.ok) throw await toApiError(response);
   return response.json() as Promise<T>;
 }
 
@@ -165,17 +167,7 @@ export async function registerAgent(
   if (response.status === 201 || response.status === 422) {
     return response.json() as Promise<RegistrationResult>;
   }
-
-  let body: unknown;
-  try {
-    body = await response.json();
-  } catch {
-    body = null;
-  }
-  const error = body && typeof body === "object" ? body as Record<string, unknown> : {};
-  const code = typeof error.code === "string" ? error.code : "unknown";
-  const reason = typeof error.reason === "string" ? error.reason : response.statusText;
-  throw new ApiError(response.status, code, reason);
+  throw await toApiError(response);
 }
 
 export async function listRequests(

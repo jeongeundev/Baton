@@ -109,7 +109,43 @@ describe("AgentRegistry", () => {
       },
     }]);
 
+    expect(screen.getByText("에이전트 등록 거부")).toBeVisible();
     expect(screen.getByText("unlisted_path")).toBeVisible();
     expect(screen.getByText("인증 기관 목록에 없는 경로다: /unknown")).toBeVisible();
+  });
+
+  it("형식이 잘못된 URL 도 프론트에서 막지 않고 서버 검증에 맡긴다", async () => {
+    vi.mocked(registerAgent).mockResolvedValue({
+      accepted: false,
+      reason_code: "invalid_card_url",
+      reason: "Agent Card URL 이 아니다",
+    });
+    renderRegistry();
+
+    const input = screen.getByLabelText("Agent Card URL");
+    expect(input).not.toHaveAttribute("required");
+    expect(input).not.toHaveAttribute("type", "url");
+
+    fireEvent.change(input, { target: { value: "not-a-url" } });
+    fireEvent.click(screen.getByRole("button", { name: "에이전트 등록" }));
+
+    await waitFor(() => expect(registerAgent).toHaveBeenCalledWith("session-1", "not-a-url"));
+  });
+
+  it("등록 시도 이력은 최근 5건까지만 보여준다", () => {
+    renderRegistry(Array.from({ length: 7 }, (_, index) => ({
+      id: index + 1,
+      session_id: "session-1",
+      occurred_at: `2026-08-25T0${index}:00:00Z`,
+      actor: "corp",
+      type: "agent_registration_rejected",
+      work_id: null,
+      detail: { reason_code: `code-${index}`, reason: `사유 ${index}` },
+    })));
+
+    expect(screen.getByText("사유 6")).toBeVisible();
+    expect(screen.getByText("사유 2")).toBeVisible();
+    expect(screen.queryByText("사유 1")).toBeNull();
+    expect(screen.queryByText("사유 0")).toBeNull();
   });
 });

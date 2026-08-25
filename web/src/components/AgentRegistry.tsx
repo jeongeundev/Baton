@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 
 import { ApiError, apiBase, registerAgent } from "@/lib/api";
+import { readString } from "@/lib/detail";
+import { eventLabel } from "@/lib/event-labels";
 import type { AuditEvent, RegisteredAgent } from "@/types/api";
 
 type Props = {
@@ -13,9 +15,8 @@ type Props = {
   onRegistered: () => void;
 };
 
-function detailText(detail: Record<string, unknown>, key: string): string | null {
-  return typeof detail[key] === "string" ? detail[key] : null;
-}
+// 등록 시도는 최근 것만 짧게 — 전체 이력은 사용자 보드의 활동 패널이 갖는다
+const HISTORY_LIMIT = 5;
 
 export default function AgentRegistry({
   sessionId,
@@ -31,7 +32,8 @@ export default function AgentRegistry({
     .filter((event) => (
       event.type === "agent_registered" || event.type === "agent_registration_rejected"
     ))
-    .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at));
+    .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at))
+    .slice(0, HISTORY_LIMIT);
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -93,8 +95,7 @@ export default function AgentRegistry({
           <label className="flex-1 text-sm text-neutral-400">
             <span className="sr-only">Agent Card URL</span>
             <input
-              type="url"
-              required
+              type="text"
               value={cardUrl}
               onChange={(event) => setCardUrl(event.target.value)}
               placeholder="Agent Card URL"
@@ -122,14 +123,14 @@ export default function AgentRegistry({
           ? <p className="mt-4 text-sm text-neutral-500">등록 시도 이력이 없습니다.</p>
           : <ol className="mt-4 space-y-3">{registrationEvents.map((event) => {
             const rejected = event.type === "agent_registration_rejected";
-            const name = detailText(event.detail, "name") ?? detailText(event.detail, "agent_id");
-            const reasonCode = detailText(event.detail, "reason_code");
-            const reason = detailText(event.detail, "reason");
+            const name = readString(event.detail, "name") ?? readString(event.detail, "agent_id");
+            const reasonCode = readString(event.detail, "reason_code");
+            const reason = readString(event.detail, "reason");
             return (
               <li key={event.id} className="border-l-2 border-neutral-700 pl-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={rejected ? "text-red-400" : "text-green-400"}>
-                    {rejected ? "등록 거부" : "등록 성공"}
+                    {eventLabel(event)}
                   </span>
                   <time dateTime={event.occurred_at} className="text-xs text-neutral-500">
                     {new Date(event.occurred_at).toLocaleString("ko-KR")}

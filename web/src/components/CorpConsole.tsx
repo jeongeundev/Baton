@@ -5,22 +5,30 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
 import { ApiError, getSession, listAgents, listRequests } from "@/lib/api";
+import { latestRelatedEventId } from "@/lib/corp-events";
 import { clearSessionId, loadSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
 import type { CompanyRequest, RegisteredAgent } from "@/types/api";
+import type { CorpTabId } from "@/types/corp";
 
 import AgentRegistry from "./AgentRegistry";
 import CorpStats from "./CorpStats";
 import CorpWorkflow from "./CorpWorkflow";
 import RequestInbox from "./RequestInbox";
 
-type TabId = "registry" | "requests" | "stats";
-
-const TABS: Array<{ id: TabId; label: string }> = [
+const TABS: Array<{ id: CorpTabId; label: string }> = [
   { id: "registry", label: "에이전트 등록" },
   { id: "requests", label: "요청함" },
   { id: "stats", label: "현황" },
 ];
+
+function EmptyTab({ message }: { message: string }): ReactElement {
+  return (
+    <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+      <p className="text-sm text-neutral-500">{message}</p>
+    </section>
+  );
+}
 
 function SessionGuide(): ReactElement {
   return (
@@ -41,10 +49,10 @@ function SessionGuide(): ReactElement {
 function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
   const [agents, setAgents] = useState<RegisteredAgent[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
-  const [selectedTab, setSelectedTab] = useState<TabId>("registry");
+  const [selectedTab, setSelectedTab] = useState<CorpTabId>("registry");
   const [requests, setRequests] = useState<CompanyRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const { events } = useEvents(sessionId);
+  const { events, connected } = useEvents(sessionId);
 
   const refreshAgents = useCallback(async () => {
     try {
@@ -78,21 +86,16 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
     }
   }, [selectedAgentId, sessionId]);
 
-  const requestEventId = useMemo(() => {
-    const requestWorkIds = new Set(requests.map((request) => request.work_id));
-    return events.reduce((latest, event) => {
-      const delegationEvent = ["delegation_started", "delegation_succeeded", "delegation_failed"].includes(event.type)
-        && event.detail.agent_id === selectedAgentId;
-      const workEvent = event.type === "work_updated" && event.work_id !== null && requestWorkIds.has(event.work_id);
-      return delegationEvent || workEvent ? Math.max(latest, event.id) : latest;
-    }, 0);
-  }, [events, requests, selectedAgentId]);
+  const requestEventId = useMemo(
+    () => latestRelatedEventId(events, selectedAgentId, requests),
+    [events, requests, selectedAgentId],
+  );
 
   useEffect(() => {
     void refreshRequests();
   }, [refreshRequests, requestEventId]);
 
-  function selectTab(tab: TabId): void {
+  function selectTab(tab: CorpTabId): void {
     setSelectedTab(tab);
   }
 
@@ -100,6 +103,7 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
       <header className="flex flex-wrap items-center gap-4 border-b border-neutral-800 pb-6">
         <h1 className="text-2xl font-semibold text-white">기업 콘솔</h1>
+        {!connected && <span className="text-xs text-neutral-500">연결 끊김 — 재연결 중</span>}
         <label className="ml-auto flex items-center gap-2 text-sm text-neutral-400">
           기관
           <select
@@ -120,7 +124,7 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
 
       {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
-      <CorpWorkflow agents={agents} requests={requests} events={events} onOpenTab={selectTab} />
+      <CorpWorkflow agents={agents} requests={requests} onOpenTab={selectTab} />
 
       <div role="tablist" aria-label="기업 콘솔 메뉴" className="flex gap-2 border-b border-neutral-800">
         {TABS.map((tab) => (
@@ -138,15 +142,15 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
         ))}
       </div>
 
-      {selectedTab === "registry"
-        ? <AgentRegistry sessionId={sessionId} agents={agents} events={events} onRegistered={refreshAgents} />
-        : selectedTab === "requests"
-          ? selectedAgentId
-            ? <RequestInbox sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} onAcknowledged={() => void refreshRequests()} />
-            : <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6"><p className="text-sm text-neutral-500">요청함을 볼 등록 기관이 없습니다.</p></section>
-          : selectedAgentId
-            ? <CorpStats sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} />
-            : <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6"><p className="text-sm text-neutral-500">현황을 볼 등록 기관이 없습니다.</p></section>}
+      {selectedTab === "registry" && (
+        <AgentRegistry sessionId={sessionId} agents={agents} events={events} onRegistered={refreshAgents} />
+      )}
+      {selectedTab === "requests" && (selectedAgentId
+        ? <RequestInbox sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} onAcknowledged={() => void refreshRequests()} />
+        : <EmptyTab message="요청함을 볼 등록 기관이 없습니다." />)}
+      {selectedTab === "stats" && (selectedAgentId
+        ? <CorpStats sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} />
+        : <EmptyTab message="현황을 볼 등록 기관이 없습니다." />)}
     </main>
   );
 }
