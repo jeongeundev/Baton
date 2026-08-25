@@ -1,0 +1,56 @@
+{
+  "project": "Baton",
+  "phase": "4-web-corp",
+  "steps": [
+    {
+      "step": 0,
+      "name": "corp-api-client",
+      "status": "completed",
+      "started_at": "2026-08-25T11:51:39+0900",
+      "summary": "RegisteredAgent·RegistrationResult·CompanyRequest·CompanyStats 타입과 listAgents·registerAgent·listRequests·ackRequest·getStats 함수를 추가하고, registerAgent가 HTTP 422 등록 거부를 예외가 아닌 reason_code 포함 결과로 반환하도록 구현했다.",
+      "completed_at": "2026-08-25T11:54:08+0900"
+    },
+    {
+      "step": 1,
+      "name": "corp-shell",
+      "status": "completed",
+      "started_at": "2026-08-25T11:54:08+0900",
+      "summary": "CorpConsole 셸이 sessionId·selectedAgentId·events·connected·refreshAgents를 탭 자리 컴포넌트에 전달하고 selectTab으로 탭을 전환하도록 구현했다.",
+      "completed_at": "2026-08-25T11:58:58+0900"
+    },
+    {
+      "step": 2,
+      "name": "agent-registry",
+      "status": "completed",
+      "started_at": "2026-08-25T11:58:58+0900",
+      "summary": "등록된 에이전트의 기관·스킬·범위를 표시하고 Agent Card 등록 성공/거부 처리와 감사 로그 기반 최근 등록 시도 이력을 제공하는 AgentRegistry 탭을 구현했다.",
+      "completed_at": "2026-08-25T12:02:21+0900"
+    },
+    {
+      "step": 3,
+      "name": "request-inbox",
+      "status": "completed",
+      "started_at": "2026-08-25T12:02:21+0900",
+      "summary": "CorpConsole이 기관별 요청 목록을 단일 조회·SSE 갱신하고, RequestInbox가 서버 상태 라벨·전달/차단 필드 경로·접수 확인 환류를 표시하도록 구현했다.",
+      "completed_at": "2026-08-25T12:06:58+0900"
+    },
+    {
+      "step": 4,
+      "name": "corp-stats",
+      "status": "completed",
+      "started_at": "2026-08-25T12:06:58+0900",
+      "summary": "기업 콘솔 현황 탭에 기관별 접수 총계·서버 유래 상태 라벨별 건수·빈 상태를 표시하고 관련 감사 이벤트 시 통계를 재조회하도록 구현했다.",
+      "completed_at": "2026-08-25T12:14:07+0900"
+    },
+    {
+      "step": 5,
+      "name": "corp-workflow",
+      "status": "completed",
+      "started_at": "2026-08-25T12:14:07+0900",
+      "summary": "기업 담당자의 등록·요청 도착·접수 확인·사용자 상태 환류를 서버 데이터에서 파생해 안내하고 행동 탭으로 연결하는 4단계 워크플로우 스트립을 추가했다.",
+      "completed_at": "2026-08-25T12:18:37+0900"
+    }
+  ],
+  "created_at": "2026-08-25T11:51:39+0900",
+  "completed_at": "2026-08-25T12:18:38+0900"
+}

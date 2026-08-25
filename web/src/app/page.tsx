@@ -123,8 +123,8 @@ export default function Page() {
 
       <section className="max-w-3xl border-t border-neutral-800 pt-6 text-sm leading-relaxed text-neutral-400">
         <p>
-          심사자는 기업과 사용자 두 역할을 오갑니다. 먼저 기업 모드에서 명의보호 에이전트를
-          등록하면 사용자 대응 항목에 반영됩니다.
+          심사자는 먼저 위에서 데모 세션을 시작한 뒤 기업 모드로 이동해 명의보호 에이전트를
+          등록하고, 같은 세션의 사용자 모드로 돌아와 등록 효과를 확인할 수 있습니다.
         </p>
         <Link href="/corp" className="mt-2 inline-block text-blue-400 hover:text-blue-300">
           기업 모드로 이동 →

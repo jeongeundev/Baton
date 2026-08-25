@@ -1,0 +1,149 @@
+"use client";
+
+import { useState } from "react";
+import type { FormEvent, ReactElement } from "react";
+
+import { ApiError, apiBase, registerAgent } from "@/lib/api";
+import { readString } from "@/lib/detail";
+import { eventLabel } from "@/lib/event-labels";
+import type { AuditEvent, RegisteredAgent } from "@/types/api";
+
+type Props = {
+  sessionId: string;
+  agents: RegisteredAgent[];
+  events: AuditEvent[];
+  onRegistered: () => void;
+};
+
+// 등록 시도는 최근 것만 짧게 — 전체 이력은 사용자 보드의 활동 패널이 갖는다
+const HISTORY_LIMIT = 5;
+
+export default function AgentRegistry({
+  sessionId,
+  agents,
+  events,
+  onRegistered,
+}: Props): ReactElement {
+  const [cardUrl, setCardUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<{ code?: string; reason: string } | null>(null);
+  const registrationEvents = events
+    .filter((event) => (
+      event.type === "agent_registered" || event.type === "agent_registration_rejected"
+    ))
+    .sort((left, right) => right.occurred_at.localeCompare(left.occurred_at))
+    .slice(0, HISTORY_LIMIT);
+
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    setBusy(true);
+    setSuccess(null);
+    setError(null);
+    try {
+      const result = await registerAgent(sessionId, cardUrl);
+      if (!result.accepted) {
+        setError({ code: result.reason_code, reason: result.reason });
+        return;
+      }
+      setCardUrl("");
+      setSuccess(`${result.agent.name} 등록 완료`);
+      onRegistered();
+    } catch (caught) {
+      setError({ reason: caught instanceof ApiError ? caught.reason : "에이전트를 등록하지 못했습니다" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <h2 className="text-sm font-medium text-neutral-400">등록된 에이전트</h2>
+        {agents.length === 0
+          ? <p className="mt-4 text-sm text-neutral-500">등록된 에이전트가 없습니다.</p>
+          : <ul className="mt-4 divide-y divide-neutral-800">{agents.map((agent) => (
+            <li key={agent.id} className="py-4 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-start gap-2">
+                <div>
+                  <p className="text-sm font-medium text-white">{agent.name}</p>
+                  <p className="mt-1 text-sm text-neutral-400">{agent.institution}</p>
+                </div>
+                <span className="ml-auto rounded border border-neutral-700 px-2 py-1 text-xs text-neutral-300">
+                  {agent.scope === "global" ? "기본 등록" : "이 세션에서 등록"}
+                </span>
+              </div>
+              <p className="mt-3 font-mono text-xs text-neutral-500">{agent.id}</p>
+              <ul className="mt-2 flex flex-wrap gap-2">{agent.skills.map((skill) => (
+                <li key={skill.id} className="rounded border border-neutral-800 px-2 py-1 text-xs text-neutral-300">
+                  {skill.name}
+                </li>
+              ))}</ul>
+              <time dateTime={agent.registered_at} className="mt-3 block text-xs text-neutral-500">
+                {new Date(agent.registered_at).toLocaleString("ko-KR")}
+              </time>
+            </li>
+          ))}</ul>}
+      </section>
+
+      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <h2 className="text-sm font-medium text-neutral-400">Agent Card 등록</h2>
+        <p className="mt-2 text-sm text-neutral-500">
+          예시: <code className="font-mono text-neutral-300">{apiBase()}/agents/credit-guard</code>
+        </p>
+        <form onSubmit={submit} className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <label className="flex-1 text-sm text-neutral-400">
+            <span className="sr-only">Agent Card URL</span>
+            <input
+              type="text"
+              value={cardUrl}
+              onChange={(event) => setCardUrl(event.target.value)}
+              placeholder="Agent Card URL"
+              className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-3 text-neutral-300 placeholder:text-neutral-600"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
+          >
+            에이전트 등록
+          </button>
+        </form>
+        {success && <p role="status" className="mt-4 text-sm text-green-400">{success}</p>}
+        {error && <div role="alert" className="mt-4 text-sm text-red-400">
+          {error.code && <p className="font-mono">{error.code}</p>}
+          <p className="mt-1">{error.reason}</p>
+        </div>}
+      </section>
+
+      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <h2 className="text-sm font-medium text-neutral-400">최근 등록 시도</h2>
+        {registrationEvents.length === 0
+          ? <p className="mt-4 text-sm text-neutral-500">등록 시도 이력이 없습니다.</p>
+          : <ol className="mt-4 space-y-3">{registrationEvents.map((event) => {
+            const rejected = event.type === "agent_registration_rejected";
+            const name = readString(event.detail, "name") ?? readString(event.detail, "agent_id");
+            const reasonCode = readString(event.detail, "reason_code");
+            const reason = readString(event.detail, "reason");
+            return (
+              <li key={event.id} className="border-l-2 border-neutral-700 pl-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={rejected ? "text-red-400" : "text-green-400"}>
+                    {eventLabel(event)}
+                  </span>
+                  <time dateTime={event.occurred_at} className="text-xs text-neutral-500">
+                    {new Date(event.occurred_at).toLocaleString("ko-KR")}
+                  </time>
+                </div>
+                {rejected ? <>
+                  {reasonCode && <p className="mt-1 font-mono text-xs text-neutral-300">{reasonCode}</p>}
+                  {reason && <p className="mt-1 text-neutral-400">{reason}</p>}
+                </> : name && <p className="mt-1 text-neutral-300">{name}</p>}
+              </li>
+            );
+          })}</ol>}
+      </section>
+    </div>
+  );
+}

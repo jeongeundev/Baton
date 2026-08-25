@@ -173,3 +173,43 @@ export interface Meta {
   demo_notice: string;
   fraud_types: Record<string, { label: string; statement: string }>;
 }
+
+// server/orchestrator/main.py _agent
+export interface RegisteredAgent {
+  id: string;
+  name: string;
+  card_url: string;
+  rpc_url: string;
+  skills: Array<{ id: string; name: string; description: string; tags: string[] }>;
+  institution: string | null;
+  registered_at: string;
+  registered_by: string;
+  owner_session_id: string | null;
+  scope: "global" | "session";
+}
+
+// server/orchestrator/main.py register_company_agent
+export type RegistrationResult =
+  | { accepted: true; agent: RegisteredAgent }
+  | { accepted: false; reason_code: string; reason: string };
+
+// server/orchestrator/main.py list_company_requests
+export interface CompanyRequest {
+  work_id: string;
+  title: string;
+  status: WorkStatus;
+  status_label: string;
+  result_type: string | null;
+  created_at: string;
+  updated_at: string;
+  elapsed_ms: number | null;
+  receipt_number: string | null;
+  fields: string[];
+}
+
+// server/orchestrator/main.py get_company_stats
+export interface CompanyStats {
+  agent_id: string;
+  total: number;
+  by_status: Record<string, number>;
+}
