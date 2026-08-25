@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { ApiError, getConsentCard, grantConsent, revokeConsent } from "@/lib/api";
+import { agentName } from "@/lib/event-labels";
+import type { ConsentCard as ConsentCardData, GrantedConsent } from "@/types/api";
+
+type Props = {
+  sessionId: string;
+  approved: boolean;
+  initialCard?: ConsentCardData;
+  onGranted?: (consent: GrantedConsent) => void;
+  onRevoked?: () => void;
+};
+
+export default function ConsentCard({ sessionId, approved, initialCard, onGranted, onRevoked }: Props) {
+  const [card, setCard] = useState<ConsentCardData | null>(initialCard ?? null);
+  const [fraudType, setFraudType] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (initialCard) {
+      setCard(initialCard);
+      return () => { active = false; };
+    }
+    setCard(null);
+    setError("");
+    getConsentCard(sessionId)
+      .then((result) => { if (active) setCard(result); })
+      .catch((caught: unknown) => {
+        if (active) setError(caught instanceof ApiError ? caught.reason : "동의 범위를 불러오지 못했습니다");
+      });
+    return () => { active = false; };
+  }, [initialCard, sessionId]);
+
+  async function approve() {
+    setBusy(true);
+    setError("");
+    try {
+      const granted = await grantConsent(sessionId, fraudType);
+      onGranted?.(granted);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.reason : "동의를 처리하지 못했습니다");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke() {
+    setBusy(true);
+    setError("");
+    try {
+      await revokeConsent(sessionId);
+      onRevoked?.();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.reason : "동의를 철회하지 못했습니다");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium text-neutral-400">승인 ① · 긴급 대응 착수 동의</h2>
+        {approved && <span className="text-xs text-green-400">승인됨</span>}
+      </div>
+      {!card && !error && <p className="mt-4 text-sm text-neutral-500">동의 범위를 불러오는 중…</p>}
+      {card && <div className="mt-5 space-y-6">
+        <section>
+          <h3 className="text-xs font-medium text-neutral-500">선별된 기관</h3>
+          <div className="mt-3 space-y-4">{card.selected.map((selection) => <div key={selection.agent_id} className="border-l-2 border-blue-500 pl-3">
+            <p className="text-sm font-medium text-neutral-200">{selection.name} · {selection.skill_id}</p>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-400">{selection.reason}</p>
+            {selection.depends_on && <p className="mt-1 text-xs text-blue-400">은행A 접수 후 이어 출발</p>}
+            <p className="mt-2 text-xs text-neutral-500">전달 필드</p>
+            <ul className="mt-1 flex flex-wrap gap-2">{(card.scope.fields[selection.agent_id] ?? []).map((field) => <li key={field} className="rounded border border-neutral-800 px-2 py-1 font-mono text-xs text-neutral-300">{field}</li>)}</ul>
+          </div>)}</div>
+        </section>
+        <section>
+          <h3 className="text-xs font-medium text-neutral-500">제외된 기관과 사유</h3>
+          {card.skipped.length === 0
+            ? <p className="mt-2 text-sm text-neutral-500">제외된 기관 없음</p>
+            : <ul className="mt-2 space-y-2">{card.skipped.map((item) => <li key={`${item.agent_id}:${item.skill_id}`} className="text-sm text-neutral-400"><span className="text-neutral-300">{agentName(item.agent_id)}</span> · {item.reason}</li>)}</ul>}
+        </section>
+        {!approved && <form onSubmit={(event) => { event.preventDefault(); void approve(); }} className="space-y-6"><fieldset>
+          <legend className="text-xs font-medium text-neutral-500">사기 유형</legend>
+          <div className="mt-3 space-y-2">{Object.entries(card.fraud_types).map(([value, item]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-800 p-3">
+            <input type="radio" name="fraud-type" value={value} checked={fraudType === value} onChange={() => setFraudType(value)} className="mt-1" />
+            <span><span className="block text-sm text-neutral-200">{item.label}</span><span className="mt-1 block text-xs leading-relaxed text-neutral-400">{item.statement}</span></span>
+          </label>)}</div>
+        </fieldset>
+        <button type="submit" disabled={!fraudType || busy} className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400">동의하고 대응 시작</button>
+        </form>}
+        {approved
+          && <button type="button" onClick={revoke} disabled={busy} className="text-sm text-neutral-500 hover:text-neutral-300 disabled:opacity-50">동의 철회</button>}
+      </div>}
+      {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
+    </article>
+  );
+}

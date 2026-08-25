@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import DemoNoticeBanner from "@/components/DemoNoticeBanner";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +14,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="bg-[#0a0a0a] text-neutral-300">{children}</body>
+      <body className="min-h-screen bg-[#0a0a0a] text-neutral-300">
+        <DemoNoticeBanner />
+        {children}
+      </body>
     </html>
   );
 }
