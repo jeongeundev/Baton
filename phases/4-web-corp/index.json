@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-08-25T11:58:58+0900",
       "summary": "등록된 에이전트의 기관·스킬·범위를 표시하고 Agent Card 등록 성공/거부 처리와 감사 로그 기반 최근 등록 시도 이력을 제공하는 AgentRegistry 탭을 구현했다.",
-      "completed_at": "2026-08-25T12:01:15+0900"
+      "completed_at": "2026-08-25T12:02:21+0900"
     },
     {
       "step": 3,
