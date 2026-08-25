@@ -83,7 +83,9 @@ describe("CorpConsole", () => {
     }]);
     render(<CorpConsole />);
 
-    const requestsTab = await screen.findByRole("tab", { name: "요청함" });
+    await screen.findByRole("option", { name: "은행A" });
+    const requestsTab = screen.getByRole("tab", { name: "요청함" });
+    expect(requestsTab).toBeEnabled();
     fireEvent.click(requestsTab);
 
     expect(requestsTab).toHaveAttribute("aria-selected", "true");
