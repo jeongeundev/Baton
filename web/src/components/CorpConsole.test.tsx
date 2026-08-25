@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getSession, listAgents, startSession } from "@/lib/api";
+import { ApiError, getSession, listAgents, listRequests, startSession } from "@/lib/api";
 
 import CorpConsole from "./CorpConsole";
 
@@ -11,6 +11,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     ...actual,
     getSession: vi.fn(),
     listAgents: vi.fn(),
+    listRequests: vi.fn(),
     startSession: vi.fn(),
   };
 });
@@ -22,6 +23,7 @@ describe("CorpConsole", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.clearAllMocks();
+    vi.mocked(listRequests).mockResolvedValue([]);
   });
 
   it("세션 ID가 없으면 세션 시작 안내와 랜딩 링크를 보여준다", () => {
@@ -81,6 +83,7 @@ describe("CorpConsole", () => {
       owner_session_id: null,
       scope: "global",
     }]);
+    vi.mocked(listRequests).mockResolvedValue([]);
     render(<CorpConsole />);
 
     await screen.findByRole("option", { name: "은행A" });
@@ -90,5 +93,22 @@ describe("CorpConsole", () => {
 
     expect(requestsTab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "에이전트 등록" })).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("기관 선택이 바뀌면 셸에서 해당 기관의 요청 목록을 다시 읽는다", async () => {
+    window.localStorage.setItem("baton.session_id", "session-1");
+    vi.mocked(getSession).mockResolvedValue({} as never);
+    vi.mocked(listAgents).mockResolvedValue([
+      { id: "bank-a", name: "은행A", card_url: "a", rpc_url: "a", skills: [], institution: "bank-a", registered_at: "2026-08-25T00:00:00Z", registered_by: "system", owner_session_id: null, scope: "global" },
+      { id: "bank-b", name: "은행B", card_url: "b", rpc_url: "b", skills: [], institution: "bank-b", registered_at: "2026-08-25T00:00:00Z", registered_by: "system", owner_session_id: null, scope: "global" },
+    ]);
+    vi.mocked(listRequests).mockResolvedValue([]);
+
+    render(<CorpConsole />);
+
+    const selector = await screen.findByRole("combobox", { name: "기관 선택" });
+    await waitFor(() => expect(listRequests).toHaveBeenCalledWith("session-1", "bank-a"));
+    fireEvent.change(selector, { target: { value: "bank-b" } });
+    await waitFor(() => expect(listRequests).toHaveBeenCalledWith("session-1", "bank-b"));
   });
 });

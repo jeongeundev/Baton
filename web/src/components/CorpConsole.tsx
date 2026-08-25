@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
-import { ApiError, getSession, listAgents } from "@/lib/api";
+import { ApiError, getSession, listAgents, listRequests } from "@/lib/api";
 import { clearSessionId, loadSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
-import type { AuditEvent, RegisteredAgent } from "@/types/api";
+import type { AuditEvent, CompanyRequest, RegisteredAgent } from "@/types/api";
 
 import AgentRegistry from "./AgentRegistry";
+import RequestInbox from "./RequestInbox";
 
 type TabId = "registry" | "requests" | "stats";
 
@@ -56,6 +57,7 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
   const [agents, setAgents] = useState<RegisteredAgent[]>([]);
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState<TabId>("registry");
+  const [requests, setRequests] = useState<CompanyRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { events, connected } = useEvents(sessionId);
 
@@ -77,6 +79,33 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
   useEffect(() => {
     void refreshAgents();
   }, [refreshAgents]);
+
+  const refreshRequests = useCallback(async () => {
+    if (!selectedAgentId) {
+      setRequests([]);
+      return;
+    }
+    try {
+      setRequests(await listRequests(sessionId, selectedAgentId));
+      setError(null);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.reason : "요청 목록을 불러오지 못했습니다");
+    }
+  }, [selectedAgentId, sessionId]);
+
+  const requestEventId = useMemo(() => {
+    const requestWorkIds = new Set(requests.map((request) => request.work_id));
+    return events.reduce((latest, event) => {
+      const delegationEvent = ["delegation_started", "delegation_succeeded", "delegation_failed"].includes(event.type)
+        && event.detail.agent_id === selectedAgentId;
+      const workEvent = event.type === "work_updated" && event.work_id !== null && requestWorkIds.has(event.work_id);
+      return delegationEvent || workEvent ? Math.max(latest, event.id) : latest;
+    }, 0);
+  }, [events, requests, selectedAgentId]);
+
+  useEffect(() => {
+    void refreshRequests();
+  }, [refreshRequests, requestEventId]);
 
   function selectTab(tab: TabId): void {
     setSelectedTab(tab);
@@ -132,7 +161,11 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
 
       {selectedTab === "registry"
         ? <AgentRegistry sessionId={sessionId} agents={agents} events={events} onRegistered={refreshAgents} />
-        : <TabPlaceholder {...tabProps} />}
+        : selectedTab === "requests"
+          ? selectedAgentId
+            ? <RequestInbox sessionId={sessionId} agentId={selectedAgentId} requests={requests} events={events} onAcknowledged={() => void refreshRequests()} />
+            : <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6"><p className="text-sm text-neutral-500">요청함을 볼 등록 기관이 없습니다.</p></section>
+          : <TabPlaceholder {...tabProps} />}
     </main>
   );
 }

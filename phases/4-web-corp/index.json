@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "request-inbox",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-25T12:02:21+0900",
+      "summary": "CorpConsole이 기관별 요청 목록을 단일 조회·SSE 갱신하고, RequestInbox가 서버 상태 라벨·전달/차단 필드 경로·접수 확인 환류를 표시하도록 구현했다.",
+      "completed_at": "2026-08-25T12:05:51+0900"
     },
     {
       "step": 4,
