@@ -32,13 +32,16 @@ codex 등 코딩 에이전트가 Baton 저장소에서 작업할 때 따르는 �
 
 ## 명령어
 ```
-cd web && npm run dev            # 프론트 개발 서버 (:3000)
-cd web && npm run build          # 프론트 프로덕션 빌드
-npm run lint                     # ESLint (루트 → web 프록시)
-npm run test                     # 프론트 테스트 (루트 → web 프록시)
-.venv/bin/python -m pytest -q    # 백엔드 + 하네스 테스트 (루트에서 실행)
-.venv/bin/python server/run.py   # 서버 일괄 기동 (:8000)
+cd web && npm run dev                     # 프론트 개발 서버 (:3000)
+cd web && npm run build                   # 프론트 프로덕션 빌드
+npm run lint                              # ESLint (루트 → web 프록시)
+npm run test                              # 프론트 테스트 (루트 → web 프록시)
+.venv/bin/python -m pytest -q             # 백엔드 + 하네스 테스트 (루트에서 실행, live 제외)
+.venv/bin/python -m pytest -m live -q -s  # 실 Anthropic 호출 (유료) — 명시할 때만 실행
+.venv/bin/python server/run.py            # 서버 일괄 기동 (:8000)
 ```
+
+배포 후 점검은 `.venv/bin/python scripts/verify_deploy.py <api_base> --origin <web_origin>` — 상세는 `docs/DEPLOY.md`.
 
 의존성이 없는 새 워크트리라면 먼저 아래를 실행하라 — 안 하면 검증 게이트가 계속 실패한다.
 

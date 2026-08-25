@@ -114,11 +114,14 @@ SQLite 데이터는 `BATON_DB_PATH`가 가리키는 파일 하나에 저장된�
 
 | 단계 | 측정 시간 |
 |---|---:|
-| 진단 | 0.00초 |
+| 진단 (규칙 기반, LLM 미호출) | 0.00초 |
 | 기관 디스패치 | 22.61초 |
 | brain 질의 | 18.98초 |
 | 대응 플랜 종합 | 17.62초 |
 | 전체 여정 | 59.26초 |
+
+진단은 [`diagnosis.py`](../server/orchestrator/diagnosis.py)가 규칙 기반·결정론적이라 모델을 타지 않는다 —
+이 단계가 느려지면 원인은 LLM 이 아니라 서버 리소스나 DB 다. 실 LLM 구간은 기관 디스패치·brain 질의·대응 플랜 셋이다.
 
 배포 후 각 단계가 이 기준보다 현저히 느리면 sleep/cold start, 서버 리소스, 외부 네트워크,
 Anthropic API 상태를 점검한다. 기준값의 원본은 [`phases/5-deploy/index.json`](../phases/5-deploy/index.json)의

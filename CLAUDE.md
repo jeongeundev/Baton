@@ -21,9 +21,12 @@
 - 오픈소스 의존성은 라이선스를 README에 명시 (공모전 표절 규정 대응)
 
 ## 명령어
-cd web && npm run dev            # 프론트 개발 서버 (:3000)
-cd web && npm run build          # 프론트 프로덕션 빌드
-npm run lint                     # ESLint (루트 → web 프록시)
-npm run test                     # 프론트 테스트 (루트 → web 프록시)
-.venv/bin/python -m pytest -q    # 백엔드 + 하네스 테스트 (루트에서 실행)
-.venv/bin/python server/run.py   # 서버 일괄 기동 (:8000) — step 5에서 생성
+cd web && npm run dev                     # 프론트 개발 서버 (:3000)
+cd web && npm run build                   # 프론트 프로덕션 빌드
+npm run lint                              # ESLint (루트 → web 프록시)
+npm run test                              # 프론트 테스트 (루트 → web 프록시)
+.venv/bin/python -m pytest -q             # 백엔드 + 하네스 테스트 (루트에서 실행, live 제외)
+.venv/bin/python -m pytest -m live -q -s  # 실 Anthropic 호출 (유료) — 명시할 때만 실행
+.venv/bin/python server/run.py            # 서버 일괄 기동 (:8000)
+
+배포 후 점검은 `.venv/bin/python scripts/verify_deploy.py <api_base> --origin <web_origin>` — 상세는 `docs/DEPLOY.md`.

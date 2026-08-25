@@ -8,5 +8,6 @@ scripts/
 .pytest_cache/
 __pycache__/
 server/data/
+server/tests/
 .env
 .env.*
