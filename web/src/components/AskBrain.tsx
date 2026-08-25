@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from "react";
 
-import { ApiError, askBrain } from "@/lib/api";
+import { askBrain } from "@/lib/api";
+import { brainError } from "@/lib/brain-error";
 
 type Exchange = { question: string; answer: string };
 
@@ -33,14 +34,12 @@ export default function AskBrain({
       setQuestion("");
       onRemainingChange(result.llm_calls_remaining);
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 503 && caught.code === "brain_unavailable") {
-        setError("API 키가 없어 질문 기능만 꺼져 있습니다. 나머지 대응 화면은 정상적으로 사용할 수 있습니다.");
-      } else if (caught instanceof ApiError && caught.status === 429) {
-        setError("LLM 호출 한도를 모두 사용했습니다.");
-        onRemainingChange(0);
-      } else {
-        setError(caught instanceof ApiError ? caught.reason : "질문에 답하지 못했습니다");
-      }
+      const { message, exhausted } = brainError(caught, {
+        unavailable: "API 키가 없어 질문 기능만 꺼져 있습니다. 나머지 대응 화면은 정상적으로 사용할 수 있습니다.",
+        fallback: "질문에 답하지 못했습니다",
+      });
+      setError(message);
+      if (exhausted) onRemainingChange(0);
     } finally {
       setLoading(false);
     }

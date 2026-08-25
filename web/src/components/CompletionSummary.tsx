@@ -1,10 +1,8 @@
+import { readString } from "@/lib/detail";
 import { agentName } from "@/lib/event-labels";
 import type { Work } from "@/types/api";
 
-function receipt(work: Work): string | null {
-  const value = work.detail.receipt_number;
-  return typeof value === "string" && value ? value : null;
-}
+const receipt = (work: Work) => readString(work.detail, "receipt_number");
 
 export default function CompletionSummary({ works }: { works: Work[] }) {
   const delegations = works.filter((work) => work.kind === "delegation");

@@ -1,14 +1,5 @@
+import { remainingLabel } from "@/lib/due-date";
 import type { InboxItem } from "@/types/api";
-
-function remainingLabel(dueAt: string): string {
-  const [year, month, day] = dueAt.split("-").map(Number);
-  const today = new Date();
-  const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(
-    today.getFullYear(), today.getMonth(), today.getDate(),
-  )) / 86_400_000);
-  if (days === 0) return "D-Day";
-  return days > 0 ? `D-${days}` : `D+${Math.abs(days)}`;
-}
 
 function focusTarget(id: string) {
   const target = document.getElementById(id);

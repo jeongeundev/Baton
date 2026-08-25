@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import * as api from "@/lib/api";
+import { ApiError, getConsentCard, grantConsent, revokeConsent } from "@/lib/api";
 import { agentName } from "@/lib/event-labels";
 import type { ConsentCard as ConsentCardData, GrantedConsent } from "@/types/api";
 
@@ -28,10 +28,10 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
     }
     setCard(null);
     setError("");
-    api.getConsentCard(sessionId)
+    getConsentCard(sessionId)
       .then((result) => { if (active) setCard(result); })
       .catch((caught: unknown) => {
-        if (active) setError(caught instanceof api.ApiError ? caught.reason : "동의 범위를 불러오지 못했습니다");
+        if (active) setError(caught instanceof ApiError ? caught.reason : "동의 범위를 불러오지 못했습니다");
       });
     return () => { active = false; };
   }, [initialCard, sessionId]);
@@ -40,10 +40,10 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
     setBusy(true);
     setError("");
     try {
-      const granted = await api.grantConsent(sessionId, fraudType);
+      const granted = await grantConsent(sessionId, fraudType);
       onGranted?.(granted);
     } catch (caught) {
-      setError(caught instanceof api.ApiError ? caught.reason : "동의를 처리하지 못했습니다");
+      setError(caught instanceof ApiError ? caught.reason : "동의를 처리하지 못했습니다");
     } finally {
       setBusy(false);
     }
@@ -53,10 +53,10 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
     setBusy(true);
     setError("");
     try {
-      await api.revokeConsent(sessionId);
+      await revokeConsent(sessionId);
       onRevoked?.();
     } catch (caught) {
-      setError(caught instanceof api.ApiError ? caught.reason : "동의를 철회하지 못했습니다");
+      setError(caught instanceof ApiError ? caught.reason : "동의를 철회하지 못했습니다");
     } finally {
       setBusy(false);
     }

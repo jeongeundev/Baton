@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
+import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, grantConsent, listWorks, runDiagnosis } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
 import type { DiagnosisResponse, SessionInfo } from "@/types/api";
 
@@ -22,6 +22,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     getInbox: vi.fn(),
     listWorks: vi.fn(),
     askBrain: vi.fn(),
+    grantConsent: vi.fn(),
   };
 });
 vi.mock("@/lib/session-storage", () => ({
@@ -71,6 +72,13 @@ const diagnosis: DiagnosisResponse = {
 };
 
 describe("세션 작업 공간", () => {
+  const diagnosisWork = {
+    id: "diagnosis-1", session_id: "session-1", kind: "diagnosis" as const, title: "진단",
+    status: "diagnosed" as const, agent_id: null, due_at: null, detail: {},
+    created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
+    result_type: null, status_label: "진단됨",
+  };
+
   beforeEach(() => {
     streamedEvents = [];
     push.mockReset();
@@ -84,6 +92,7 @@ describe("세션 작업 공간", () => {
     vi.mocked(getInbox).mockReset().mockResolvedValue([]);
     vi.mocked(listWorks).mockReset().mockResolvedValue([]);
     vi.mocked(askBrain).mockReset();
+    vi.mocked(grantConsent).mockReset();
     vi.mocked(clearSessionId).mockReset();
     vi.mocked(saveSessionId).mockReset();
     vi.mocked(getSession).mockResolvedValue(session);
@@ -205,5 +214,39 @@ describe("세션 작업 공간", () => {
 
     expect(await screen.findByText(/API 키가 없어 질문 기능만 꺼져 있습니다/)).toBeVisible();
     expect(screen.getByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+  });
+
+  it("동의를 승인하면 화면이 문구를 조립하지 않고 서버 인박스를 다시 읽는다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: diagnosisWork });
+    vi.mocked(getInbox).mockResolvedValue([{ type: "consent", title: "긴급 대응 착수 동의" }]);
+    vi.mocked(getConsentCard).mockResolvedValue({
+      situation: "fraud_emergency", selected: [], skipped: [],
+      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
+      fraud_types: { prosecutor_impersonation: { label: "검사 사칭", statement: "검사를 사칭한 전화를 받았다" } },
+    });
+    vi.mocked(grantConsent).mockResolvedValue({
+      id: "consent-1", session_id: "session-1", fraud_type: "prosecutor_impersonation",
+      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
+      granted_at: "2026-08-25T14:01:00", revoked_at: null,
+    });
+
+    render(<SessionWorkspace sessionId="session-1" />);
+    fireEvent.click(await screen.findByRole("radio", { name: /검사 사칭/ }));
+
+    vi.mocked(getInbox).mockResolvedValue([{ type: "mandate", title: "기관 신청 제출 위임장 승인" }]);
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
+
+    await waitFor(() => expect(getInbox).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+  });
+
+  it("위임이 끝나기 전에도 대응 플랜과 질문 입력을 쓸 수 있다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: diagnosisWork });
+
+    render(<SessionWorkspace sessionId="session-1" />);
+
+    expect(await screen.findByRole("button", { name: "대응 플랜 보기" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "허브에 질문" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: /긴급 대응 실행/ })).not.toBeInTheDocument();
   });
 });

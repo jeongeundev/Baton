@@ -1,3 +1,5 @@
+import { readNumber, readString } from "@/lib/detail";
+import { remainingLabel } from "@/lib/due-date";
 import { agentName } from "@/lib/event-labels";
 import type { Work, WorkKind } from "@/types/api";
 
@@ -7,21 +9,6 @@ const GROUPS: Array<{ kind: WorkKind; label: string }> = [
   { kind: "deadline", label: "시한" },
   { kind: "police_report", label: "경찰 신고" },
 ];
-
-function text(detail: Record<string, unknown>, key: string): string | null {
-  const value = detail[key];
-  return typeof value === "string" && value ? value : null;
-}
-
-function remainingLabel(dueAt: string): string {
-  const [year, month, day] = dueAt.split("-").map(Number);
-  const today = new Date();
-  const due = Date.UTC(year, month - 1, day);
-  const current = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const days = Math.round((due - current) / 86_400_000);
-  if (days === 0) return "D-Day";
-  return days > 0 ? `D-${days}` : `D+${Math.abs(days)}`;
-}
 
 export default function WorkBoard({ works }: { works: Work[] }) {
   return (
@@ -34,14 +21,14 @@ export default function WorkBoard({ works }: { works: Work[] }) {
           <section key={kind} aria-label={label} className="space-y-2">
             <h3 className="text-xs font-medium text-neutral-500">{label}</h3>
             {items.map((item) => {
-              const wave = typeof item.detail.wave === "number" ? item.detail.wave : null;
-              const receiptNumber = text(item.detail, "receipt_number");
-              const code = text(item.detail, "code");
-              const message = text(item.detail, "message");
-              const legalBasis = text(item.detail, "legal_basis");
-              const attachment = text(item.detail, "required_attachment");
+              const wave = readNumber(item.detail, "wave");
+              const receiptNumber = readString(item.detail, "receipt_number");
+              const code = readString(item.detail, "code");
+              const message = readString(item.detail, "message");
+              const legalBasis = readString(item.detail, "legal_basis");
+              const attachment = readString(item.detail, "required_attachment");
               return (
-                <article key={item.id} id={`work-${item.id}`} tabIndex={-1} className={`rounded-lg border bg-[#141414] p-4 ${item.kind === "deadline" ? "border-red-900/70" : "border-neutral-800"}`}>
+                <article key={item.id} id={`work-${item.id}`} tabIndex={-1} className={`rounded-lg border bg-[#141414] p-6 ${item.kind === "deadline" ? "border-red-900/70" : "border-neutral-800"}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-medium text-white">{item.title}</p>

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { ApiError, getResponsePlan } from "@/lib/api";
+import { getResponsePlan } from "@/lib/api";
+import { brainError } from "@/lib/brain-error";
 
 export default function ResponsePlan({
   sessionId,
@@ -27,14 +28,12 @@ export default function ResponsePlan({
       setResultRemaining(result.llm_calls_remaining);
       onRemainingChange(result.llm_calls_remaining);
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 503 && caught.code === "brain_unavailable") {
-        setError("API 키가 없어 대응 플랜 종합 기능만 꺼져 있습니다. 나머지 대응 화면은 정상적으로 사용할 수 있습니다.");
-      } else if (caught instanceof ApiError && caught.status === 429) {
-        setError("LLM 호출 한도를 모두 사용했습니다.");
-        onRemainingChange(0);
-      } else {
-        setError(caught instanceof ApiError ? caught.reason : "대응 플랜을 불러오지 못했습니다");
-      }
+      const { message, exhausted } = brainError(caught, {
+        unavailable: "API 키가 없어 대응 플랜 종합 기능만 꺼져 있습니다. 나머지 대응 화면은 정상적으로 사용할 수 있습니다.",
+        fallback: "대응 플랜을 불러오지 못했습니다",
+      });
+      setError(message);
+      if (exhausted) onRemainingChange(0);
     } finally {
       setLoading(false);
     }

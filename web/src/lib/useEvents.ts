@@ -3,31 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { eventsUrl } from "@/lib/api";
+import { EVENT_TYPES } from "@/lib/event-labels";
 import type { AuditEvent } from "@/types/api";
-
-const EVENT_TYPES = [
-  "session_started",
-  "mydata_received",
-  "diagnosed",
-  "work_created",
-  "work_updated",
-  "agent_registered",
-  "agent_registration_rejected",
-  "routed",
-  "consent_granted",
-  "consent_revoked",
-  "consent_denied",
-  "field_blocked",
-  "mandate_issued",
-  "mandate_revoked",
-  "mandate_rejected",
-  "delegation_started",
-  "delegation_succeeded",
-  "delegation_failed",
-  "relay_started",
-  "deadline_basis_unreadable",
-  "flow_failed",
-] as const;
 
 export function useEvents(sessionId: string): { events: AuditEvent[]; connected: boolean } {
   const [events, setEvents] = useState<AuditEvent[]>([]);

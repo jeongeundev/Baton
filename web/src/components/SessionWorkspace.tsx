@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 
 import { ApiError, getConsentCard, getDiagnosis, getInbox, getSession, listWorks, runDiagnosis } from "@/lib/api";
+import { readString } from "@/lib/detail";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
-import type { ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, SessionInfo, Work } from "@/types/api";
+import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, SessionInfo, Work } from "@/types/api";
 
 import DiagnosisCard from "./DiagnosisCard";
 import { ActivityPanel } from "./ActivityPanel";
@@ -19,6 +21,7 @@ import Inbox from "./Inbox";
 import PoliceReportForm from "./PoliceReportForm";
 import ProfileSummary from "./ProfileSummary";
 import ResponsePlan from "./ResponsePlan";
+import Spinner from "./Spinner";
 import WorkBoard from "./WorkBoard";
 
 type LoadedWorkspace = {
@@ -54,6 +57,25 @@ async function loadWorkspace(sessionId: string): Promise<LoadedWorkspace> {
     listWorks(sessionId),
   ]);
   return { session, diagnosis, consentCard, inbox, works };
+}
+
+// 승인 단계는 서버가 정한다 — 화면은 Work·인박스를 다시 읽을 뿐 상태 문구를 만들지 않는다
+function refreshWorkspace(sessionId: string, setLoaded: Dispatch<SetStateAction<WorkspaceState | null>>): Promise<void> {
+  return Promise.all([listWorks(sessionId), getInbox(sessionId)])
+    .then(([works, inbox]) => {
+      setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
+    })
+    .catch(() => undefined);
+}
+
+// 만료 시각은 발급 응답에만 있다 — 새로고침 뒤에는 감사 이벤트에서 되찾되 철회 이후는 비운다
+function activeMandateExpiry(events: AuditEvent[]): string | null {
+  let expiresAt: string | null = null;
+  for (const event of events) {
+    if (event.type === "mandate_issued") expiresAt = readString(event.detail, "expires_at");
+    if (event.type === "mandate_revoked") expiresAt = null;
+  }
+  return expiresAt;
 }
 
 export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
@@ -96,13 +118,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
 
   useEffect(() => {
     if (!latestWorkEventId || loaded?.sessionId !== sessionId) return;
-    let active = true;
-    Promise.all([listWorks(sessionId), getInbox(sessionId)])
-      .then(([works, inbox]) => {
-        if (active) setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
-      })
-      .catch(() => undefined);
-    return () => { active = false; };
+    void refreshWorkspace(sessionId, setLoaded);
   }, [latestWorkEventId, loaded?.sessionId, sessionId]);
 
   if (error?.sessionId === sessionId) {
@@ -111,7 +127,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
   if (loaded?.sessionId !== sessionId) {
     return (
       <main className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-10 text-sm text-neutral-400">
-        <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-neutral-700 border-t-blue-500" />
+        <Spinner />
         세션과 진단 결과를 불러오는 중…
       </main>
     );
@@ -120,8 +136,9 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
   const delegationWorks = loaded.works.filter((item) => item.kind === "delegation");
   const dispatched = delegationWorks.length > 0 || loaded.dispatchStarted === true;
   const finished = delegationWorks.length > 0 && delegationWorks.every((item) => item.status !== "in_progress");
-  const awaitingConsent = loaded.inbox.some((item) => item.type === "consent");
-  const consentApproved = !awaitingConsent;
+  const consentApproved = !loaded.inbox.some((item) => item.type === "consent");
+  const hasMandate = consentApproved && !loaded.inbox.some((item) => item.type === "mandate");
+  const refresh = () => { void refreshWorkspace(sessionId, setLoaded); };
   const updateRemaining = (llmCallsRemaining: number) => setLoaded((current) => (
     current?.sessionId === sessionId
       ? { ...current, session: { ...current.session, llm_calls_remaining: llmCallsRemaining } }
@@ -143,10 +160,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       {openPoliceWorkId && <PoliceReportForm
         sessionId={sessionId}
         workId={openPoliceWorkId}
-        onSubmitted={async () => {
-          const [works, inbox] = await Promise.all([listWorks(sessionId), getInbox(sessionId)]);
-          setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
-        }}
+        onSubmitted={refresh}
       />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <section aria-label="대응 스트림" className="space-y-4">
@@ -155,41 +169,35 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
             sessionId={sessionId}
             approved={consentApproved}
             initialCard={loaded.consentCard}
-            onGranted={() => setLoaded((current) => current && current.sessionId === sessionId ? {
-              ...current,
-              inbox: current.inbox.filter((item) => item.type !== "consent").concat({ type: "mandate", title: "기관 신청 제출 위임장 승인" }),
-            } : current)}
-            onRevoked={() => setLoaded((current) => current && current.sessionId === sessionId ? {
-              ...current,
-              inbox: current.inbox.filter((item) => item.type !== "mandate").concat({ type: "consent", title: "긴급 대응 착수 동의" }),
-            } : current)}
+            onGranted={refresh}
+            onRevoked={refresh}
           /></div>}
           {loaded.diagnosis.work && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
             sessionId={sessionId}
             grants={loaded.consentCard.scope.grants}
+            hasMandate={hasMandate}
             dispatched={dispatched}
             finished={finished}
-            onDispatched={() => setLoaded((current) => current && current.sessionId === sessionId ? {
-              ...current,
-              inbox: current.inbox.filter((item) => item.type !== "mandate"),
-              dispatchStarted: true,
-            } : current)}
+            expiresAt={activeMandateExpiry(eventFeed.events)}
+            onDispatched={() => {
+              setLoaded((current) => current?.sessionId === sessionId ? { ...current, dispatchStarted: true } : current);
+              refresh();
+            }}
+            onRevoked={refresh}
           /></div>}
-          {finished && <>
-            <CompletionSummary works={loaded.works} />
-            <ResponsePlan
-              sessionId={sessionId}
-              remaining={loaded.session.llm_calls_remaining}
-              onRemainingChange={updateRemaining}
-            />
-            <AskBrain
-              sessionId={sessionId}
-              remaining={loaded.session.llm_calls_remaining}
-              onRemainingChange={updateRemaining}
-            />
-          </>}
+          {finished && <CompletionSummary works={loaded.works} />}
+          <ResponsePlan
+            sessionId={sessionId}
+            remaining={loaded.session.llm_calls_remaining}
+            onRemainingChange={updateRemaining}
+          />
+          <AskBrain
+            sessionId={sessionId}
+            remaining={loaded.session.llm_calls_remaining}
+            onRemainingChange={updateRemaining}
+          />
         </section>
-        <ActivityPanel sessionId={sessionId} eventFeed={eventFeed} />
+        <ActivityPanel sessionId={sessionId} events={eventFeed.events} connected={eventFeed.connected} />
       </div>
       <WorkBoard works={loaded.works} />
     </main>

@@ -15,6 +15,9 @@ const AGENT_NAMES: Record<string, string> = {
   "bank-a": "은행A", "bank-b": "은행B", "fss-relief": "금감원 피해구제", "credit-guard": "명의보호",
 };
 
+// useEvents 가 구독할 타입 목록이자 타임라인 라벨의 유일한 출처 (server/orchestrator/audit.py)
+export const EVENT_TYPES = Object.keys(EVENT_LABELS);
+
 export function eventLabel(event: AuditEvent): string { return EVENT_LABELS[event.type] ?? event.type; }
 export function agentName(agentId: string): string { return AGENT_NAMES[agentId] ?? agentId; }
 export function actorLabel(actor: string): string {

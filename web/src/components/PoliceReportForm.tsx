@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { submitReportNumber } from "@/lib/api";
+import { ApiError, submitReportNumber } from "@/lib/api";
 
 export default function PoliceReportForm({
   sessionId,
@@ -26,11 +26,7 @@ export default function PoliceReportForm({
     void submitReportNumber(sessionId, workId, reportNumber.trim())
       .then(onSubmitted)
       .catch((caught: unknown) => {
-        setError(
-          caught && typeof caught === "object" && "reason" in caught && typeof caught.reason === "string"
-            ? caught.reason
-            : "사건접수번호를 저장하지 못했습니다",
-        );
+        setError(caught instanceof ApiError ? caught.reason : "사건접수번호를 저장하지 못했습니다");
       })
       .finally(() => setSubmitting(false));
   };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AuditEvent } from "@/types/api";
 
-import { actorLabel, agentName, eventLabel } from "./event-labels";
+import { actorLabel, agentName, EVENT_TYPES, eventLabel } from "./event-labels";
 
 const event = (type: string): AuditEvent => ({
   id: 1,
@@ -21,5 +21,10 @@ describe("감사 이벤트 라벨", () => {
     expect(agentName("bank-a")).toBe("은행A");
     expect(agentName("new-agent")).toBe("new-agent");
     expect(actorLabel("agent:bank-b")).toBe("은행B");
+  });
+
+  it("구독하는 이벤트 타입은 모두 라벨을 가진다 — 목록이 갈라지지 않는다", () => {
+    expect(EVENT_TYPES).toContain("mandate_revoked");
+    for (const type of EVENT_TYPES) expect(eventLabel(event(type))).not.toBe(type);
   });
 });
