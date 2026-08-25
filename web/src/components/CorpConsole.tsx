@@ -9,6 +9,8 @@ import { clearSessionId, loadSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
 import type { AuditEvent, RegisteredAgent } from "@/types/api";
 
+import AgentRegistry from "./AgentRegistry";
+
 type TabId = "registry" | "requests" | "stats";
 
 interface TabPlaceholderProps {
@@ -128,7 +130,9 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
         ))}
       </div>
 
-      <TabPlaceholder {...tabProps} />
+      {selectedTab === "registry"
+        ? <AgentRegistry sessionId={sessionId} agents={agents} events={events} onRegistered={refreshAgents} />
+        : <TabPlaceholder {...tabProps} />}
     </main>
   );
 }
