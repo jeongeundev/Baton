@@ -71,3 +71,4 @@ npm run test
 - [아키텍처](docs/ARCHITECTURE.md)
 - [Architecture Decision Records](docs/ADR.md)
 - [금융사기 대응 절차 검증표](docs/PROCESS.md)
+- [배포 절차](docs/DEPLOY.md)
