@@ -11,6 +11,7 @@ import type { CompanyRequest, RegisteredAgent } from "@/types/api";
 
 import AgentRegistry from "./AgentRegistry";
 import CorpStats from "./CorpStats";
+import CorpWorkflow from "./CorpWorkflow";
 import RequestInbox from "./RequestInbox";
 
 type TabId = "registry" | "requests" | "stats";
@@ -118,6 +119,8 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
       </header>
 
       {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+
+      <CorpWorkflow agents={agents} requests={requests} events={events} onOpenTab={selectTab} />
 
       <div role="tablist" aria-label="기업 콘솔 메뉴" className="flex gap-2 border-b border-neutral-800">
         {TABS.map((tab) => (
