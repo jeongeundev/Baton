@@ -1,0 +1,29 @@
+{
+  "project": "Baton",
+  "phase": "5-deploy",
+  "steps": [
+    {
+      "step": 0,
+      "name": "live-smoke",
+      "status": "completed",
+      "started_at": "2026-08-25T16:14:56+0900",
+      "summary": "실 Anthropic 여정 통과: 진단 0.00초, 디스패치 22.61초, brain 질의 18.98초, 대응 플랜 17.62초, 총합 59.26초; MAX_TOKENS·effort 교정 없음"
+    },
+    {
+      "step": 1,
+      "name": "container",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "cross-origin",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "deploy-guide",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-08-25T16:14:56+0900"
+}
