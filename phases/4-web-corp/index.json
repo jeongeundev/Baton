@@ -7,7 +7,8 @@
       "name": "corp-api-client",
       "status": "completed",
       "started_at": "2026-08-25T11:51:39+0900",
-      "summary": "RegisteredAgent·RegistrationResult·CompanyRequest·CompanyStats 타입과 listAgents·registerAgent·listRequests·ackRequest·getStats 함수를 추가하고, registerAgent가 HTTP 422 등록 거부를 예외가 아닌 reason_code 포함 결과로 반환하도록 구현했다."
+      "summary": "RegisteredAgent·RegistrationResult·CompanyRequest·CompanyStats 타입과 listAgents·registerAgent·listRequests·ackRequest·getStats 함수를 추가하고, registerAgent가 HTTP 422 등록 거부를 예외가 아닌 reason_code 포함 결과로 반환하도록 구현했다.",
+      "completed_at": "2026-08-25T11:54:08+0900"
     },
     {
       "step": 1,
