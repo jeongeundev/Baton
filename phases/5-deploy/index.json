@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "container",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-08-25T16:20:16+0900",
+      "summary": "baton-server 이미지 빌드 및 docker run -p 18000:8080 -e PORT=8080 -e BATON_BASE_URL=http://localhost:18000 기동 검증 완료; BATON_WEB_ORIGINS·PORT 환경변수 예시 추가",
+      "completed_at": "2026-08-25T16:23:31+0900"
     },
     {
       "step": 2,

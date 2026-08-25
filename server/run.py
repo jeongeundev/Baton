@@ -28,10 +28,15 @@ from server.orchestrator.main import create_orchestrator_app  # noqa: E402
 BASE_URL_ENV = "BATON_BASE_URL"
 DEFAULT_BASE_URL = "http://localhost:8000"
 MYDATA_MOUNT_PATH = "/mydata"
-PORT = 8000
+PORT_ENV = "PORT"
+DEFAULT_PORT = 8000
 
 # 마운트 경로는 각 에이전트 모듈이 선언한다 (ARCHITECTURE 구성도의 하이픈 표기)
 AGENT_MODULES = (bank_a, bank_b, fss_relief, credit_guard)
+
+
+def runtime_port() -> int:
+    return int(os.environ.get(PORT_ENV, DEFAULT_PORT))
 
 
 def create_root_app() -> FastAPI:
@@ -75,4 +80,4 @@ if __name__ == "__main__":
     load_dotenv()  # .env 가 없어도 기동은 계속된다
     import uvicorn
 
-    uvicorn.run(create_root_app(), host="0.0.0.0", port=PORT)
+    uvicorn.run(create_root_app(), host="0.0.0.0", port=runtime_port())

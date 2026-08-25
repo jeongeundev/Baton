@@ -1,0 +1,12 @@
+web/
+node_modules/
+.venv/
+.git/
+docs/
+phases/
+scripts/
+.pytest_cache/
+__pycache__/
+server/data/
+.env
+.env.*
