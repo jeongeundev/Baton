@@ -7,7 +7,8 @@
       "name": "live-smoke",
       "status": "completed",
       "started_at": "2026-08-25T16:14:56+0900",
-      "summary": "실 Anthropic 여정 통과: 진단 0.00초, 디스패치 22.61초, brain 질의 18.98초, 대응 플랜 17.62초, 총합 59.26초; MAX_TOKENS·effort 교정 없음"
+      "summary": "실 Anthropic 여정 통과: 진단 0.00초, 디스패치 22.61초, brain 질의 18.98초, 대응 플랜 17.62초, 총합 59.26초; MAX_TOKENS·effort 교정 없음",
+      "completed_at": "2026-08-25T16:20:16+0900"
     },
     {
       "step": 1,
