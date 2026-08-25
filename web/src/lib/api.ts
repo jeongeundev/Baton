@@ -1,4 +1,6 @@
 import type {
+  CompanyRequest,
+  CompanyStats,
   Consent,
   ConsentCard,
   DiagnosisResponse,
@@ -8,6 +10,8 @@ import type {
   IssuedMandate,
   Mandate,
   Meta,
+  RegisteredAgent,
+  RegistrationResult,
   SessionInfo,
   StartedSession,
   Work,
@@ -140,4 +144,63 @@ export function askBrain(
 
 export function getMeta(): Promise<Meta> {
   return request("/meta");
+}
+
+export async function listAgents(sessionId: string): Promise<RegisteredAgent[]> {
+  const response = await request<{ items: RegisteredAgent[] }>(
+    sessionPath(sessionId, "/registry"),
+  );
+  return response.items;
+}
+
+export async function registerAgent(
+  sessionId: string,
+  cardUrl: string,
+): Promise<RegistrationResult> {
+  const response = await fetch(`${apiBase()}${sessionPath(sessionId, "/registry")}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ card_url: cardUrl }),
+  });
+  if (response.status === 201 || response.status === 422) {
+    return response.json() as Promise<RegistrationResult>;
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  const error = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const code = typeof error.code === "string" ? error.code : "unknown";
+  const reason = typeof error.reason === "string" ? error.reason : response.statusText;
+  throw new ApiError(response.status, code, reason);
+}
+
+export async function listRequests(
+  sessionId: string,
+  agentId: string,
+): Promise<CompanyRequest[]> {
+  const response = await request<{ items: CompanyRequest[] }>(
+    sessionPath(sessionId, `/requests/${encodeURIComponent(agentId)}`),
+  );
+  return response.items;
+}
+
+export function ackRequest(
+  sessionId: string,
+  agentId: string,
+  workId: string,
+): Promise<Work> {
+  return post(
+    sessionPath(
+      sessionId,
+      `/requests/${encodeURIComponent(agentId)}/${encodeURIComponent(workId)}/ack`,
+    ),
+  );
+}
+
+export function getStats(sessionId: string, agentId: string): Promise<CompanyStats> {
+  return request(sessionPath(sessionId, `/stats/${encodeURIComponent(agentId)}`));
 }

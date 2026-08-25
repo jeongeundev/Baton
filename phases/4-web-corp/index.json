@@ -1,0 +1,39 @@
+{
+  "project": "Baton",
+  "phase": "4-web-corp",
+  "steps": [
+    {
+      "step": 0,
+      "name": "corp-api-client",
+      "status": "completed",
+      "started_at": "2026-08-25T11:51:39+0900",
+      "summary": "RegisteredAgent·RegistrationResult·CompanyRequest·CompanyStats 타입과 listAgents·registerAgent·listRequests·ackRequest·getStats 함수를 추가하고, registerAgent가 HTTP 422 등록 거부를 예외가 아닌 reason_code 포함 결과로 반환하도록 구현했다."
+    },
+    {
+      "step": 1,
+      "name": "corp-shell",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "agent-registry",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "request-inbox",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "corp-stats",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "corp-workflow",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-08-25T11:51:39+0900"
+}

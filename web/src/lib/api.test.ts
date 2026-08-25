@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  ackRequest,
   ApiError,
   eventsUrl,
   grantConsent,
+  listAgents,
   listWorks,
+  registerAgent,
   startDispatch,
   startSession,
 } from "./api";
@@ -43,6 +46,69 @@ describe("API client", () => {
     );
 
     await expect(listWorks("session-1")).resolves.toEqual(items);
+  });
+
+  it("unwraps registered agents from the server envelope", async () => {
+    const items = [{ id: "bank-a" }];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ items })),
+    );
+
+    await expect(listAgents("session-1")).resolves.toEqual(items);
+  });
+
+  it("returns an accepted registration from a 201 response", async () => {
+    const result = { accepted: true, agent: { id: "credit-guard" } };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(result, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      registerAgent("session-1", "http://localhost:8000/agents/credit-guard"),
+    ).resolves.toEqual(result);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/sessions/session-1/registry",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          card_url: "http://localhost:8000/agents/credit-guard",
+        }),
+      },
+    );
+  });
+
+  it("returns a rejected registration from a 422 response", async () => {
+    const result = {
+      accepted: false,
+      reason_code: "unlisted_host",
+      reason: "인증 기관 목록에 없는 host 다",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json(result, { status: 422 })),
+    );
+
+    await expect(registerAgent("session-1", "https://example.com/agent")).resolves.toEqual(
+      result,
+    );
+  });
+
+  it("acknowledges an agent request with an encoded POST path", async () => {
+    const acknowledged = { id: "work/1", status: "confirmed" };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(acknowledged));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(ackRequest("session/1", "bank/a", "work/1")).resolves.toEqual(
+      acknowledged,
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/sessions/session%2F1/requests/bank%2Fa/work%2F1/ack",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   });
 
   it("normalizes a server error as ApiError", async () => {
