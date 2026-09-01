@@ -19,6 +19,9 @@ STRUCTURED_PAYLOAD_INVALID = "structured_payload_invalid"
 NOT_ACCEPTED = "not_accepted"
 INTERNAL_ERROR = "internal_error"
 
+# delegations.state -> 복원할 AgentReply.status. 모르는 state 는 ok 로 취급하지 않는다.
+_RESTORED_STATUS = {"completed": a2a_client.OK, "awaiting_input": a2a_client.INPUT_REQUIRED, "failed": a2a_client.FAILED}
+
 class RelaySourceError(ValueError):
     code = RELAY_SOURCE_FAILED
 
@@ -278,7 +281,10 @@ def _restore(session_id, workflow_id):
     for row in rows:
         states[row["step_id"]] = row["state"]
         if row["reply"]:
-            replies[row["step_id"]] = AgentReply(row["agent_id"], row["capability_id"], a2a_client.OK, json.loads(row["reply"]), 0, task_id=row["a2a_task_id"], context_id=row["a2a_context_id"], task_state=row["state"])
+            # 저장된 state 를 그대로 status 로 되돌린다 — 실패한 응답을 ok 로 복원하면
+            # discovery 가 그것을 근거로 기관을 확정하고 감사에 없던 사실이 남는다.
+            status = _RESTORED_STATUS.get(row["state"], a2a_client.FAILED)
+            replies[row["step_id"]] = AgentReply(row["agent_id"], row["capability_id"], status, json.loads(row["reply"]), 0, task_id=row["a2a_task_id"], context_id=row["a2a_context_id"], task_state=row["state"])
     return replies, states
 
 
