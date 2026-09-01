@@ -48,6 +48,7 @@ export interface DiagnosisCard {
   };
   confidence: string;
   summary: string;
+  workflow_id: string | null;
 }
 
 // server/orchestrator/main.py run_diagnosis and get_diagnosis
@@ -85,23 +86,39 @@ export interface Work {
 }
 
 // server/orchestrator/consent.py build_consent_scope
+// 동의 범위의 단위는 기관이 아니라 workflow step 이다 (ADR-015)
+export interface ConsentStep {
+  step_id: string;
+  capability: string;
+  capability_name: string;
+  // pending = 실행 중 앞 step 응답으로 기관이 확정된다
+  binding: "resolved" | "pending";
+  agent_id: string | null;
+  agent_name: string | null;
+  role: string | null;
+  reason: string;
+  fields: string[];
+}
+
 export interface ConsentScope {
-  agents: string[];
-  grants: Record<string, string[]>;
-  fields: Record<string, string[]>;
+  workflow_id: string;
+  steps: ConsentStep[];
+}
+
+// server/orchestrator/discovery.py Skipped
+export interface SkippedStep {
+  step_id: string;
+  capability: string;
+  code: string;
+  reason: string;
 }
 
 // server/orchestrator/main.py get_consent_card
 export interface ConsentCard {
-  situation: string;
-  selected: Array<{
-    agent_id: string;
-    name: string;
-    skill_id: string;
-    reason: string;
-    depends_on: string | null;
-  }>;
-  skipped: Array<{ agent_id: string; skill_id: string; code: string; reason: string }>;
+  workflow_id: string;
+  title: string;
+  steps: ConsentStep[];
+  skipped: SkippedStep[];
   scope: ConsentScope;
   fraud_types: Record<string, { label: string; statement: string }>;
 }
@@ -123,7 +140,7 @@ export interface IssuedMandate {
   mandate_id: string;
   issued_at: string;
   expires_at: string;
-  grants: Record<string, string[]>;
+  grants: Record<string, string>;
   revoked_at: string | null;
 }
 
@@ -131,7 +148,7 @@ export interface IssuedMandate {
 export interface Mandate {
   id: string;
   session_id: string;
-  scope: { grants: Record<string, string[]> };
+  scope: { grants: Record<string, string> };
   issued_at: string;
   expires_at: string;
   signature: string;
@@ -141,7 +158,7 @@ export interface Mandate {
 // server/orchestrator/main.py start_dispatch
 export interface DispatchStarted {
   started: boolean;
-  agents: string[];
+  steps: string[];
 }
 
 // server/orchestrator/main.py get_inbox

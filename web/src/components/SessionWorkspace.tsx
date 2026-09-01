@@ -174,7 +174,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
           /></div>}
           {loaded.diagnosis.work && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
             sessionId={sessionId}
-            grants={loaded.consentCard.scope.grants}
+            steps={loaded.consentCard.scope.steps}
             hasMandate={hasMandate}
             dispatched={dispatched}
             finished={finished}

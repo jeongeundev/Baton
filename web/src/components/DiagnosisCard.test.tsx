@@ -29,6 +29,7 @@ const suspiciousDiagnosis: DiagnosisResponse = {
     },
     confidence: "high",
     summary: "⚠ 이상거래 의심: 오늘 14:02 498만원 이체 — 평소 패턴과 다름",
+    workflow_id: "fraud_emergency",
   },
   work: {
     id: "work-1",

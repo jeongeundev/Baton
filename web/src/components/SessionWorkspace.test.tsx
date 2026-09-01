@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, grantConsent, listWorks, runDiagnosis } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
-import type { DiagnosisResponse, SessionInfo } from "@/types/api";
+import type { ConsentStep, DiagnosisResponse, SessionInfo } from "@/types/api";
 
 import SessionWorkspace from "./SessionWorkspace";
 
@@ -32,6 +32,18 @@ vi.mock("@/lib/session-storage", () => ({
 vi.mock("@/lib/useEvents", () => ({
   useEvents: () => ({ events: streamedEvents, connected: true }),
 }));
+
+const reliefClaimStep: ConsentStep = {
+  step_id: "relief_claim",
+  capability: "file_relief_claim",
+  capability_name: "피해구제 신청 접수",
+  binding: "resolved",
+  agent_id: "bank-a",
+  agent_name: "은행A (주거래·송금 은행)",
+  role: null,
+  reason: "피해구제 신청의 법정 접수처다",
+  fields: ["victim_name"],
+};
 
 const session: SessionInfo = {
   session_id: "session-1",
@@ -67,6 +79,7 @@ const diagnosis: DiagnosisResponse = {
     },
     confidence: "low",
     summary: "이상거래 없음 — 최근 출금 8건이 평소 패턴 안에 있다",
+    workflow_id: null,
   },
   work: null,
 };
@@ -86,8 +99,8 @@ describe("세션 작업 공간", () => {
     vi.mocked(getDiagnosis).mockReset();
     vi.mocked(runDiagnosis).mockReset();
     vi.mocked(getConsentCard).mockReset().mockResolvedValue({
-      situation: "fraud_emergency", selected: [], skipped: [],
-      scope: { agents: [], grants: {}, fields: {} }, fraud_types: {},
+      workflow_id: "fraud_emergency", title: "보이스피싱 긴급 대응", steps: [], skipped: [],
+      scope: { workflow_id: "fraud_emergency", steps: [] }, fraud_types: {},
     });
     vi.mocked(getInbox).mockReset().mockResolvedValue([]);
     vi.mocked(listWorks).mockReset().mockResolvedValue([]);
@@ -151,8 +164,8 @@ describe("세션 작업 공간", () => {
     }});
     vi.mocked(getInbox).mockResolvedValue([{ type: "mandate", title: "위임장 승인" }]);
     vi.mocked(getConsentCard).mockResolvedValue({
-      situation: "fraud_emergency", selected: [], skipped: [],
-      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
+      workflow_id: "fraud_emergency", title: "보이스피싱 긴급 대응", steps: [reliefClaimStep],
+      skipped: [], scope: { workflow_id: "fraud_emergency", steps: [reliefClaimStep] },
       fraud_types: {},
     });
 
@@ -220,13 +233,13 @@ describe("세션 작업 공간", () => {
     vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: diagnosisWork });
     vi.mocked(getInbox).mockResolvedValue([{ type: "consent", title: "긴급 대응 착수 동의" }]);
     vi.mocked(getConsentCard).mockResolvedValue({
-      situation: "fraud_emergency", selected: [], skipped: [],
-      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
+      workflow_id: "fraud_emergency", title: "보이스피싱 긴급 대응", steps: [reliefClaimStep],
+      skipped: [], scope: { workflow_id: "fraud_emergency", steps: [reliefClaimStep] },
       fraud_types: { prosecutor_impersonation: { label: "검사 사칭", statement: "검사를 사칭한 전화를 받았다" } },
     });
     vi.mocked(grantConsent).mockResolvedValue({
       id: "consent-1", session_id: "session-1", fraud_type: "prosecutor_impersonation",
-      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
+      scope: { workflow_id: "fraud_emergency", steps: [reliefClaimStep] },
       granted_at: "2026-08-25T14:01:00", revoked_at: null,
     });
 

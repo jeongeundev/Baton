@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { ApiError, issueMandate, revokeMandate, startDispatch } from "@/lib/api";
-import { agentName } from "@/lib/event-labels";
-import type { IssuedMandate } from "@/types/api";
+import type { ConsentStep, IssuedMandate } from "@/types/api";
 
 type Props = {
   sessionId: string;
-  grants: Record<string, string[]>;
+  // 위임 범위의 단위는 기관이 아니라 동의한 workflow step 이다 (ADR-015)
+  steps: ConsentStep[];
   // 활성 위임장 유무는 서버 inbox 가 정한다 — 화면이 감사 이벤트로 추론하지 않는다 (ADR-006)
   hasMandate: boolean;
   dispatched: boolean;
@@ -24,14 +24,17 @@ function remaining(expiresAt: string, now: number): string {
   return `${minutes}분 ${seconds % 60}초 남음`;
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  file_relief_claim: "피해구제 신청 접수",
-  draft_relief_application: "피해구제 신청서 초안 작성",
-  register_identity_theft_block: "명의도용 차단 등록",
-  suspend_fraud_account: "사기이용계좌 지급정지 요청",
-};
+// 라벨은 서버가 준 capability_name·agent_name 만 쓴다 — web 이 같은 이름을 두 번 정의하지 않는다
+function grantSentence(stepId: string, capability: string, steps: ConsentStep[]): string {
+  const step = steps.find((item) => item.step_id === stepId);
+  if (step === undefined) return `${capability} 수행을 허용`;
+  const performer = step.binding === "resolved" ? step.agent_name : step.role;
+  return performer === null
+    ? `${step.capability_name} 수행을 허용`
+    : `${performer}에게 ${step.capability_name} 수행을 허용`;
+}
 
-export default function MandateCard({ sessionId, grants, hasMandate, dispatched, finished = false, expiresAt = null, onDispatched, onRevoked }: Props) {
+export default function MandateCard({ sessionId, steps, hasMandate, dispatched, finished = false, expiresAt = null, onDispatched, onRevoked }: Props) {
   const [issued, setIssued] = useState<IssuedMandate | null>(null);
   const [running, setRunning] = useState(dispatched);
   const [alreadyRunning, setAlreadyRunning] = useState(false);
@@ -103,7 +106,7 @@ export default function MandateCard({ sessionId, grants, hasMandate, dispatched,
       <div className="mt-5 space-y-5">
         <section>
           <h3 className="text-xs font-medium text-neutral-500">위임 범위</h3>
-          <ul className="mt-2 space-y-2">{Object.entries(issued?.grants ?? grants).map(([agentId, actions]) => actions.map((action) => <li key={`${agentId}:${action}`} className="text-sm text-neutral-300">{agentName(agentId)}에게 {ACTION_LABELS[action] ?? action} 수행을 허용</li>))}</ul>
+          <ul className="mt-2 space-y-2">{(issued === null ? steps.map((step) => [step.step_id, step.capability] as const) : Object.entries(issued.grants)).map(([stepId, capability]) => <li key={stepId} className="text-sm text-neutral-300">{grantSentence(stepId, capability, steps)}</li>)}</ul>
         </section>
         {activeExpiresAt && <p className="text-sm text-neutral-400">만료 <time className="text-neutral-200">{activeExpiresAt}</time> · <span className="tabular-nums">{remaining(activeExpiresAt, now)}</span></p>}
         {!activeMandate && <p className="text-sm text-neutral-500">승인 시 서버가 만료 시각을 발급합니다.</p>}
