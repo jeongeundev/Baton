@@ -1,6 +1,7 @@
 """PRD 심사자 여정 1~7을 배포 앱의 HTTP 인터페이스로 검증한다."""
 
 import asyncio
+import json
 from types import SimpleNamespace
 
 import httpx
@@ -8,7 +9,8 @@ import pytest
 
 from server import run
 from server.agents.common import llm
-from server.orchestrator import brain, session
+from server.orchestrator import audit, brain, consent, registry, session
+from server.orchestrator.db import connect
 
 BASE_URL = "http://baton.test"
 FRAUD_TYPE = "prosecutor_impersonation"
@@ -124,6 +126,28 @@ async def _approve_and_dispatch(client, session_id, *, expected_delegations):
 async def test_judge_journey_closes_the_loop_and_registration_changes_routing(client):
     session_id = await _start_and_diagnose(client)
 
+    diagnosis = (await client.get(f"/sessions/{session_id}/diagnosis")).json()
+    assert diagnosis["card"]["workflow_id"] == "fraud_emergency"
+    assert diagnosis["work"]["status"] == "diagnosed"
+    assert audit.list_events_of_type(
+        session_id=session_id, type=audit.DIAGNOSED
+    )[0].detail["workflow_id"] == "fraud_emergency"
+
+    before_registration = (
+        await client.get(f"/sessions/{session_id}/consent-card")
+    ).json()
+    before_steps = {item["step_id"]: item for item in before_registration["steps"]}
+    assert {"relief_claim", "relief_draft"} <= before_steps.keys()
+    assert before_steps["suspend"]["binding"] == "pending"
+    assert before_steps["suspend"]["role"]
+    assert {item["step_id"]: item["code"] for item in before_registration["skipped"]}[
+        "identity_block"
+    ] == "not_found"
+    assert audit.list_events_of_type(session_id=session_id, type=audit.ROUTED)
+    assert audit.list_events_of_type(
+        session_id=session_id, type=audit.DISCOVERY_PENDING
+    )
+
     registered = await client.post(
         f"/sessions/{session_id}/registry",
         json={"card_url": f"{BASE_URL}/agents/credit-guard"},
@@ -139,8 +163,36 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
 
     consent_card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
     assert "credit-guard" in {item["agent_id"] for item in consent_card["steps"]}
+    for item in consent_card["steps"]:
+        if item["binding"] != "resolved":
+            continue
+        agent = registry.get_agent(item["agent_id"], session_id=session_id)
+        assert set(item["fields"]) == set(agent.policy.requires(item["capability"]))
 
-    works = await _approve_and_dispatch(client, session_id, expected_delegations=4)
+    approved = await client.post(
+        f"/sessions/{session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+    )
+    assert approved.status_code == 201
+    scope = approved.json()["scope"]
+    assert scope["steps"] == consent_card["scope"]["steps"]
+    assert audit.list_events_of_type(session_id=session_id, type=audit.CONSENT_GRANTED)
+    issued = await client.post(f"/sessions/{session_id}/mandate")
+    assert issued.status_code == 201
+    assert issued.json()["grants"] == {
+        item["step_id"]: item["capability"] for item in scope["steps"]
+    }
+    dispatched = await client.post(f"/sessions/{session_id}/dispatch")
+    assert dispatched.status_code == 202
+    for _ in range(200):
+        works = (await client.get(f"/sessions/{session_id}/works")).json()["items"]
+        delegations = [item for item in works if item["kind"] == "delegation"]
+        if len(delegations) == 4 and all(
+            item["status"] != "in_progress" for item in delegations
+        ):
+            break
+        await asyncio.sleep(0.01)
+    else:
+        pytest.fail("위임 실행이 끝나지 않았다")
     waves = {
         item["agent_id"]: item["detail"]["wave"]
         for item in works
@@ -150,11 +202,33 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     assert client.wave_one_calls == {"bank-a", "fss-relief"}
     assert client.bank_b_followed_wave_one() is True
 
+    discovered = audit.list_events_of_type(
+        session_id=session_id, type=audit.AGENT_DISCOVERED
+    )[-1].detail
+    assert discovered == {
+        **discovered,
+        "step_id": "suspend",
+        "agent_id": "bank-b",
+        "bound_by": "from_reply:relief_claim.fraud_account.bank",
+    }
+    relay = audit.list_events_of_type(
+        session_id=session_id, type=audit.RELAY_STARTED
+    )[-1].detail
+    assert set(relay["carried"]) == {
+        "requester_institution",
+        "requester_receipt_number",
+        "target_account.bank",
+        "target_account.account_number",
+    }
+    assert relay["requester_institution"] == "은행A"
+
     waiting = next(item for item in works if item["status"] == "awaiting_input")
     inbox = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
     request = next(item for item in inbox if item["type"] == "input_required")
     assert request["work_id"] == waiting["id"]
     assert request["needs"]["fields"] == ["address"]
+    assert session.require_session(session_id).execution_state == "waiting_input"
+    assert audit.list_events_of_type(session_id=session_id, type=audit.INPUT_REQUESTED)
     resumed = await client.post(
         f"/sessions/{session_id}/works/{waiting['id']}/resume", json={"approve": True}
     )
@@ -178,6 +252,43 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     assert deadline["detail"]["spec_id"] == "T1"
     assert deadline["detail"]["days"] == 3
     assert deadline["detail"]["unit"] == "business_days"
+    assert session.require_session(session_id).execution_state == "completed"
+    assert audit.list_events_of_type(session_id=session_id, type=audit.CONSENT_EXTENDED)
+    assert audit.list_events_of_type(session_id=session_id, type=audit.TASK_RESUMED)
+
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM delegations WHERE session_id=? ORDER BY created_at", (session_id,)
+        ).fetchall()
+    assert len(rows) == 4
+    assert all(row["state"] == "completed" and row["a2a_task_id"] for row in rows)
+    scope_fields = {
+        item["step_id"]: set(item["fields"])
+        for item in consent.get_active_consent(session_id).scope["steps"]
+    }
+    for row in rows:
+        sent = set(json.loads(row["sent_fields"]))
+        assert sent <= scope_fields[row["step_id"]]
+        agent = registry.get_agent(row["agent_id"], session_id=session_id)
+        allowed = agent.policy.requires(row["capability_id"]) | agent.policy.optional(
+            row["capability_id"]
+        )
+        assert sent <= allowed
+        if row["agent_id"] != "credit-guard":
+            assert "resident_registration_number" not in sent
+
+    events = audit.list_events(session_id=session_id, limit=1000)
+    forbidden_state = "AUTH" + "_REQUIRED"
+    assert forbidden_state not in json.dumps(
+        [event.detail for event in events], ensure_ascii=False
+    )
+    assert "110-999-000001" not in json.dumps(
+        {
+            "works": (await client.get(f"/sessions/{session_id}/works")).json(),
+            "inbox": (await client.get(f"/sessions/{session_id}/inbox")).json(),
+        },
+        ensure_ascii=False,
+    )
 
     planned = (await client.get(f"/sessions/{session_id}/brain/response-plan")).json()
     assert "완료 항목" in planned["plan"]

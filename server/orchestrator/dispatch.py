@@ -151,7 +151,17 @@ def _relay(session_id, workflow, step, payload, replies):
             raise RelaySourceError(f"relay source 값이 없다: {source_path}")
         minimize._put(payload, target_path, flattened[source_path])
         carried.append(target_path)
-    audit.record(session_id=session_id, actor="hub", type=audit.RELAY_STARTED, detail={"from_step": relay.from_step, "to_step": step.id, "carried": carried})
+    audit.record(
+        session_id=session_id,
+        actor="hub",
+        type=audit.RELAY_STARTED,
+        detail={
+            "from_step": relay.from_step,
+            "to_step": step.id,
+            "carried": carried,
+            "requester_institution": source.agent.institution,
+        },
+    )
     return payload
 
 

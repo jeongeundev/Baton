@@ -69,7 +69,10 @@
     {
       "step": 8,
       "name": "journey-e2e",
-      "status": "pending"
+      "status": "completed",
+      "summary": "실제 HTTP 여정과 정책·동의·위임장·중계·재개 공격 반증으로 capability 기반 A2A 네트워크의 end-to-end 안전성을 검증했다.",
+      "started_at": "2026-09-02T03:54:46+0900",
+      "completed_at": "2026-09-02T04:00:56+0900"
     }
   ],
   "created_at": "2026-09-02T03:01:34+0900"
