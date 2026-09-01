@@ -138,7 +138,7 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     assert rejected.json()["reason"]
 
     consent_card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
-    assert "credit-guard" in {item["agent_id"] for item in consent_card["selected"]}
+    assert "credit-guard" in {item["agent_id"] for item in consent_card["steps"]}
 
     works = await _approve_and_dispatch(client, session_id, expected_delegations=4)
     waves = {
@@ -195,10 +195,10 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
 
     without_guard = await _start_and_diagnose(client)
     card = (await client.get(f"/sessions/{without_guard}/consent-card")).json()
-    assert "credit-guard" not in {item["agent_id"] for item in card["selected"]}
-    assert {item["agent_id"]: item["code"] for item in card["skipped"]}[
-        "credit-guard"
-    ] == "not_registered"
+    assert "credit-guard" not in {item["agent_id"] for item in card["steps"]}
+    assert {item["step_id"]: item["code"] for item in card["skipped"]}[
+        "identity_block"
+    ] == "not_found"
     works_without_guard = await _approve_and_dispatch(
         client, without_guard, expected_delegations=3
     )

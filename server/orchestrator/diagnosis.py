@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from server.orchestrator import audit, profile, work
+from server.orchestrator import audit, profile, work, workflows
 from server.orchestrator.work import Work, WorkKind, WorkStatus
 from server.orchestrator.workflows.fraud_emergency import (
     WITHDRAWAL,
@@ -34,7 +34,15 @@ def diagnose(session_id: str) -> DiagnosisResult:
     if existing is not None:
         return DiagnosisResult(card=existing.detail, work=existing)
 
-    card = detect_fraud_transfer(stored)
+    matched = next(
+        ((workflow, card) for workflow in workflows.all_workflows()
+         if (card := workflow.trigger(stored)) is not None),
+        None,
+    )
+    workflow_id = matched[0].id if matched else None
+    card = matched[1] if matched else None
+    if card is not None:
+        card = {**card, "workflow_id": workflow_id}
     if card is None:
         withdrawals = [
             item for item in stored["transactions"] if item["trans_type"] == WITHDRAWAL
@@ -54,6 +62,7 @@ def diagnose(session_id: str) -> DiagnosisResult:
             title=card["summary"],
             status=WorkStatus.DIAGNOSED,
             detail=card,
+            workflow_id=workflow_id,
         )
         if card["suspicious"]
         else None
@@ -67,6 +76,7 @@ def diagnose(session_id: str) -> DiagnosisResult:
             "confidence": card["confidence"],
             "signals": [signal["id"] for signal in card["signals"]],
             "reviewed_count": card["baseline"]["reviewed_count"],
+            "workflow_id": workflow_id,
         },
         work_id=created.id if created else None,
     )

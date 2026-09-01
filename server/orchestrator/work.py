@@ -84,6 +84,7 @@ class Work:
     detail: dict
     created_at: str
     updated_at: str
+    workflow_id: str | None = None
 
 
 def create_work(
@@ -95,6 +96,7 @@ def create_work(
     detail: dict,
     agent_id: str | None = None,
     due_at: str | None = None,
+    workflow_id: str | None = None,
 ) -> Work:
     if status is not INITIAL_STATUS[kind]:
         raise ValueError(f"{kind} 의 시작 상태는 {INITIAL_STATUS[kind]} 다 (요청: {status})")
@@ -111,12 +113,13 @@ def create_work(
         detail=detail,
         created_at=created_at,
         updated_at=created_at,
+        workflow_id=workflow_id,
     )
 
     with connect() as conn:
         conn.execute(
             "INSERT INTO works (id, session_id, kind, title, status, agent_id, due_at, detail,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " created_at, updated_at, workflow_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 work.id,
                 work.session_id,
@@ -128,6 +131,7 @@ def create_work(
                 json.dumps(work.detail, ensure_ascii=False),
                 work.created_at,
                 work.updated_at,
+                work.workflow_id,
             ),
         )
 
@@ -178,6 +182,7 @@ def transition(work_id: str, to_status: WorkStatus, *, detail_patch: dict | None
         detail=detail,
         created_at=current.created_at,
         updated_at=updated_at,
+        workflow_id=current.workflow_id,
     )
 
 
@@ -208,6 +213,7 @@ def _to_work(row) -> Work:
         detail=json.loads(row["detail"]),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        workflow_id=row["workflow_id"],
     )
 
 

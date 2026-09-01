@@ -77,6 +77,16 @@ CREATE TABLE IF NOT EXISTS works (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS delegations (
+    id TEXT PRIMARY KEY, session_id TEXT NOT NULL, work_id TEXT NOT NULL,
+    workflow_id TEXT NOT NULL, step_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+    capability_id TEXT NOT NULL, a2a_task_id TEXT, a2a_context_id TEXT,
+    state TEXT NOT NULL, sent_fields TEXT NOT NULL, blocked_fields TEXT NOT NULL,
+    needs TEXT, reply TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_delegations_step
+    ON delegations (session_id, workflow_id, step_id);
+
 CREATE TABLE IF NOT EXISTS profiles (
     session_id TEXT PRIMARY KEY,
     nonce      BLOB NOT NULL,
@@ -126,6 +136,9 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE sessions ADD COLUMN execution_state TEXT NOT NULL DEFAULT 'idle'"
             )
+        work_columns = {row["name"] for row in conn.execute("PRAGMA table_info(works)")}
+        if "workflow_id" not in work_columns:
+            conn.execute("ALTER TABLE works ADD COLUMN workflow_id TEXT")
         agent_columns = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
         if "owner_session_id" not in agent_columns:
             # 기존 전역 레지스트리는 seed 로 간주한다. SQLite 는 기본 키 제거를 지원하지

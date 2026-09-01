@@ -1,70 +1,27 @@
 import pytest
+from server.orchestrator import capabilities
 
-from server.orchestrator import capabilities, dispatch, minimize
+EXPECTED = {
+ "file_relief_claim": ({"victim_name","victim_birth_date","victim_contact","victim_address","damage_detail","claim_reason","damage_transfer.occurred_at","damage_transfer.amount_krw"}, "receipt_number", "filing"),
+ "suspend_fraud_account": ({"requester_institution","requester_receipt_number","target_account.bank","target_account.account_number","request_reason","victim.name","victim.birth_date","victim.contact","officer.name","officer.position","officer.contact","deposit.occurred_at","deposit.amount_krw"}, "receipt_number", "filing"),
+ "draft_relief_application": ({"victim.name","victim.birth_date","victim.address","victim.phone","victim.mobile","victim.email","transfer.bank","transfer.branch","transfer.product","transfer.account_number","transfer.holder","transfer.occurred_at","transfer.amount_krw","fraud_account.bank","fraud_account.account_number","fraud_account.holder","fraud_account.deposited_at","fraud_account.amount_krw","refund_account.bank","refund_account.account_number","refund_account.holder","claim_reason"}, None, "draft_received"),
+ "register_identity_theft_block": ({"name","resident_registration_number","mobile_phone","phone","address"}, "registration_number", "registration"),
+}
 
-
-def test_capability_ids_match_their_registry_keys():
-    assert all(key == value.id for key, value in capabilities.CAPABILITIES.items())
-
-
-def test_fields_vocab_matches_existing_agent_scopes():
-    assert capabilities.get("file_relief_claim").fields_vocab == minimize.AGENT_FIELD_SCOPES[
-        "bank-a"
-    ]
-    assert capabilities.get(
-        "suspend_fraud_account"
-    ).fields_vocab == minimize.AGENT_FIELD_SCOPES["bank-b"]
-    assert capabilities.get(
-        "draft_relief_application"
-    ).fields_vocab == minimize.AGENT_FIELD_SCOPES["fss-relief"]
-    assert capabilities.get(
-        "register_identity_theft_block"
-    ).fields_vocab == minimize.AGENT_FIELD_SCOPES["credit-guard"] | {"address"}
-
-
-def test_receipt_keys_match_existing_dispatch_configuration():
-    assert capabilities.get("file_relief_claim").receipt_key == dispatch.RECEIPT_KEYS["bank-a"]
-    assert capabilities.get("suspend_fraud_account").receipt_key == dispatch.RECEIPT_KEYS["bank-b"]
-    assert (
-        capabilities.get("register_identity_theft_block").receipt_key
-        == dispatch.RECEIPT_KEYS["credit-guard"]
-    )
-    assert capabilities.get("draft_relief_application").receipt_key is None
-    assert "fss-relief" not in dispatch.RECEIPT_KEYS
-
-
-def test_result_types_match_existing_dispatch_configuration():
-    assert capabilities.get("file_relief_claim").result_type == dispatch.RESULT_TYPES["bank-a"]
-    assert capabilities.get("suspend_fraud_account").result_type == dispatch.RESULT_TYPES["bank-b"]
-    assert (
-        capabilities.get("draft_relief_application").result_type
-        == dispatch.RESULT_TYPES["fss-relief"]
-    )
-    assert (
-        capabilities.get("register_identity_theft_block").result_type
-        == dispatch.RESULT_TYPES["credit-guard"]
-    )
-
+def test_capability_contract_is_fixed_explicitly():
+    assert set(capabilities.CAPABILITIES) == set(EXPECTED)
+    for capability_id, (fields, receipt, result_type) in EXPECTED.items():
+        item = capabilities.get(capability_id)
+        assert item.fields_vocab == frozenset(fields)
+        assert item.receipt_key == receipt
+        assert item.result_type == result_type
 
 def test_get_rejects_unknown_capability():
-    with pytest.raises(capabilities.UnknownCapability):
-        capabilities.get("없는-id")
+    with pytest.raises(capabilities.UnknownCapability): capabilities.get("unknown")
 
+def test_is_known_and_vocab_checks():
+    assert capabilities.is_known("file_relief_claim") and not capabilities.is_known("unknown")
+    assert capabilities.in_vocab("file_relief_claim", ["victim_name", "secret"]) == {"secret"}
 
-def test_is_known_reports_registry_membership():
-    assert capabilities.is_known("file_relief_claim") is True
-    assert capabilities.is_known("없는-id") is False
-
-
-def test_in_vocab_returns_only_unknown_fields():
-    assert capabilities.in_vocab("file_relief_claim", ["victim_name", "secret"]) == {
-        "secret"
-    }
-
-
-def test_fields_vocab_contains_only_nonempty_paths_without_whitespace():
-    for capability in capabilities.CAPABILITIES.values():
-        assert all(
-            isinstance(field, str) and field and not any(character.isspace() for character in field)
-            for field in capability.fields_vocab
-        )
+def test_fields_are_nonempty_paths_without_whitespace():
+    assert all(path and not any(c.isspace() for c in path) for item in capabilities.CAPABILITIES.values() for path in item.fields_vocab)

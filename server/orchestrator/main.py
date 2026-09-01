@@ -16,16 +16,16 @@ from pydantic import BaseModel
 from server.orchestrator import (
     audit,
     brain,
-    claim,
     consent,
     diagnosis,
     dispatch,
     mandate,
     profile,
     registry,
-    routing,
     session,
     work,
+    workflows,
+    discovery,
 )
 from server.orchestrator.db import init_db
 
@@ -89,6 +89,23 @@ def _delegation_fields(session_id: str) -> dict[str, list[str]]:
         )
         if event.work_id is not None
     }
+
+
+def _fraud_types() -> dict:
+    from server.orchestrator.workflows.fraud_emergency import FRAUD_TYPES
+    return FRAUD_TYPES
+
+
+def _payload_paths(session_id: str, workflow: workflows.WorkflowDef, fraud_type: str):
+    stored = profile.load_profile(session_id)
+    diagnosed = next(
+        item for item in work.list_works(session_id) if item.kind is work.WorkKind.DIAGNOSIS
+    )
+    context = workflows.PayloadContext(
+        session_id=session_id, profile=stored, transaction=diagnosed.detail["transaction"],
+        fraud_type=_fraud_types()[fraud_type],
+    )
+    return workflows.payload_paths(workflow, context)
 
 
 def _require_session(session_id: str) -> session.Session:
@@ -155,9 +172,9 @@ def create_orchestrator_app() -> FastAPI:
     async def mandate_error(_request: Request, error: mandate.MandateError):
         return _error(404 if error.code == "not_found" else 409, error.code, str(error))
 
-    @app.exception_handler(routing.RoutingError)
-    async def routing_error(_request: Request, error: routing.RoutingError):
-        return _error(400, error.code, str(error))
+    @app.exception_handler(workflows.UnknownWorkflow)
+    async def workflow_error(_request: Request, error: workflows.UnknownWorkflow):
+        return _error(400, "unknown_workflow", str(error))
 
     @app.exception_handler(work.InvalidTransition)
     async def transition_error(_request: Request, error: work.InvalidTransition):
@@ -211,41 +228,32 @@ def create_orchestrator_app() -> FastAPI:
         return {"card": diagnosed.detail, "work": _work(diagnosed)}
 
     @app.get("/sessions/{session_id}/consent-card")
-    async def get_consent_card(session_id: str, situation: str = Query("fraud_emergency")):
+    async def get_consent_card(session_id: str, workflow_id: str = Query("fraud_emergency")):
         _require_session(session_id)
-        result = routing.select_agents(session_id=session_id, situation=situation)
+        workflow = workflows.get(workflow_id)
+        result = discovery.resolve(workflow, session_id=session_id)
+        scope = consent.build_consent_scope(result, payload_paths=_payload_paths(session_id, workflow, "prosecutor_impersonation"))
         return {
-            "situation": result.situation,
-            "selected": [
-                {
-                    "agent_id": item.agent_id,
-                    "name": item.agent.name,
-                    "skill_id": item.skill_id,
-                    "reason": item.reason,
-                    "depends_on": item.depends_on,
-                }
-                for item in result.selected
-            ],
-            "skipped": result.skipped,
-            "scope": consent.build_consent_scope(result.selected),
-            "fraud_types": claim.FRAUD_TYPES,
+            "workflow_id": workflow.id, "title": workflow.title,
+            "steps": scope["steps"],
+            "skipped": [asdict(item) for item in result.skipped],
+            "scope": scope, "fraud_types": _fraud_types(),
         }
 
     @app.post("/sessions/{session_id}/consent", status_code=201)
     async def grant_user_consent(
         session_id: str,
         body: ConsentRequest,
-        situation: str = Query("fraud_emergency"),
+        workflow_id: str = Query("fraud_emergency"),
     ):
         _require_session(session_id)
-        if body.fraud_type not in claim.FRAUD_TYPES:
+        if body.fraud_type not in _fraud_types():
             return _error(400, "unknown_fraud_type", "알 수 없는 사기 유형이다")
         # 동의 카드와 같은 situation 으로 다시 선별한다 — 화면에 보인 것과 나갈 것이 같아야 한다
-        selected = routing.select_agents(
-            session_id=session_id, situation=situation
-        ).selected
+        workflow = workflows.get(workflow_id)
+        resolution = discovery.resolve(workflow, session_id=session_id)
         scope = {
-            **consent.build_consent_scope(selected),
+            **consent.build_consent_scope(resolution, payload_paths=_payload_paths(session_id, workflow, body.fraud_type)),
             "fraud_type": body.fraud_type,
         }
         granted = consent.grant_consent(
@@ -263,9 +271,8 @@ def create_orchestrator_app() -> FastAPI:
     async def issue_user_mandate(session_id: str):
         _require_session(session_id)
         active = _active_consent(session_id)
-        issued = mandate.issue_mandate(
-            session_id=session_id, grants=active.scope.get("grants", {})
-        )
+        grants = {step["step_id"]: step["capability"] for step in active.scope["steps"]}
+        issued = mandate.issue_mandate(session_id=session_id, grants=grants)
         return {
             "mandate_id": issued.id,
             "issued_at": issued.issued_at,
@@ -282,18 +289,9 @@ def create_orchestrator_app() -> FastAPI:
             raise mandate.MandateError("not_found", "활성 위임장이 없다")
         return asdict(mandate.revoke_mandate(active.id))
 
-    async def run_dispatch(*, session_id: str, selections, fraud_type: str, mandate_id: str):
+    async def run_dispatch(*, session_id: str, workflow, mandate_id: str):
         try:
-            payloads = claim.build_payloads(
-                session_id=session_id, selections=selections, fraud_type=fraud_type
-            )
-            await dispatch.dispatch_all(
-                session_id=session_id,
-                selections=selections,
-                payloads=payloads,
-                mandate_id=mandate_id,
-                http_client=app.state.http_client,
-            )
+            await dispatch.advance(session_id=session_id, workflow=workflow, mandate_id=mandate_id, http_client=app.state.http_client)
         except Exception as error:
             audit.record(
                 session_id=session_id,
@@ -312,13 +310,13 @@ def create_orchestrator_app() -> FastAPI:
         active_mandate = mandate.get_active_mandate(session_id)
         if active_mandate is None:
             raise mandate.MandateError("not_found", "활성 위임장이 없다")
-        selections = routing.select_agents(session_id=session_id).selected
-        for selection in selections:
+        workflow = workflows.get(active_consent.scope["workflow_id"])
+        for step in active_consent.scope["steps"]:
             mandate.verify_mandate(
                 active_mandate.id,
                 session_id=session_id,
-                agent_id=selection.agent_id,
-                action=selection.skill_id,
+                step_id=step["step_id"],
+                capability=step["capability"],
             )
         if not session.acquire_execution(session_id):
             return _error(409, "execution_already_started", "이미 실행 중이거나 끝난 세션이다")
@@ -326,8 +324,7 @@ def create_orchestrator_app() -> FastAPI:
         task = asyncio.create_task(
             run_dispatch(
                 session_id=session_id,
-                selections=selections,
-                fraud_type=active_consent.scope["fraud_type"],
+                workflow=workflow,
                 mandate_id=active_mandate.id,
             )
         )
@@ -336,7 +333,7 @@ def create_orchestrator_app() -> FastAPI:
             tasks = app.state.dispatch_tasks = set()
         tasks.add(task)
         task.add_done_callback(tasks.discard)
-        return {"started": True, "agents": [item.agent_id for item in selections]}
+        return {"started": True, "steps": [item["step_id"] for item in active_consent.scope["steps"]]}
 
     @app.get("/sessions/{session_id}/works")
     async def list_user_works(session_id: str):
@@ -524,6 +521,6 @@ def create_orchestrator_app() -> FastAPI:
 
     @app.get("/meta")
     async def meta():
-        return {"demo_notice": DEMO_NOTICE, "fraud_types": claim.FRAUD_TYPES}
+        return {"demo_notice": DEMO_NOTICE, "fraud_types": _fraud_types()}
 
     return app
