@@ -37,7 +37,8 @@
     },
     {
       "dir": "6-agent-network",
-      "status": "pending"
+      "status": "completed",
+      "completed_at": "2026-09-02T04:01:38+0900"
     }
   ]
 }
