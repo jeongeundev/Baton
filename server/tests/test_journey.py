@@ -150,6 +150,21 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     assert client.wave_one_calls == {"bank-a", "fss-relief"}
     assert client.bank_b_followed_wave_one() is True
 
+    waiting = next(item for item in works if item["status"] == "awaiting_input")
+    inbox = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
+    request = next(item for item in inbox if item["type"] == "input_required")
+    assert request["work_id"] == waiting["id"]
+    assert request["needs"]["fields"] == ["address"]
+    resumed = await client.post(
+        f"/sessions/{session_id}/works/{waiting['id']}/resume", json={"approve": True}
+    )
+    assert resumed.status_code == 202
+    for _ in range(200):
+        works = (await client.get(f"/sessions/{session_id}/works")).json()["items"]
+        if all(item["status"] != "awaiting_input" for item in works):
+            break
+        await asyncio.sleep(0.01)
+
     filed = [item for item in works if item["kind"] == "delegation"]
     assert all(item["status"] == "filed" for item in filed), [
         (item["agent_id"], item["status"], item["detail"]) for item in filed

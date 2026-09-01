@@ -144,6 +144,36 @@ def get_active_consent(session_id: str) -> Consent | None:
     return active[-1] if active else None
 
 
+def extend_consent(*, session_id: str, step_id: str, fields: list[str]) -> Consent:
+    active = get_active_consent(session_id)
+    if active is None:
+        raise ConsentError("no_consent", "착수 동의가 없다")
+    steps = active.scope.get("steps", [])
+    scoped = next((item for item in steps if item.get("step_id") == step_id), None)
+    if scoped is None:
+        raise ConsentError("step_out_of_scope", f"동의 범위에 없는 step이다: {step_id}")
+    added = sorted(set(fields) - set(scoped.get("fields", [])))
+    scoped["fields"] = sorted(set(scoped.get("fields", [])) | set(fields))
+    with connect() as conn:
+        conn.execute(
+            "UPDATE consents SET scope = ? WHERE id = ?",
+            (json.dumps(active.scope, ensure_ascii=False), active.id),
+        )
+    audit.record(
+        session_id=session_id,
+        actor="user",
+        type=audit.CONSENT_EXTENDED,
+        detail={
+            "consent_id": active.id,
+            "step_id": step_id,
+            "agent_id": scoped.get("agent_id"),
+            "added_fields": added,
+            "purpose": scoped.get("reason", ""),
+        },
+    )
+    return Consent(active.id, active.session_id, active.scope, active.granted_at, None)
+
+
 def require_consent(*, session_id: str, step_id: str, agent_id: str) -> Consent:
     """이 step을 확정 기관에 위임해도 되는지 확인한다."""
 

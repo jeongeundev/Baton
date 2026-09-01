@@ -55,6 +55,10 @@ class BrainQuestionRequest(BaseModel):
     question: str
 
 
+class ResumeRequest(BaseModel):
+    approve: bool
+
+
 def _error(status: int, code: str, reason: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"code": code, "reason": reason})
 
@@ -291,7 +295,7 @@ def create_orchestrator_app() -> FastAPI:
 
     async def run_dispatch(*, session_id: str, workflow, mandate_id: str):
         try:
-            await dispatch.advance(session_id=session_id, workflow=workflow, mandate_id=mandate_id, http_client=app.state.http_client)
+            outcome = await dispatch.advance(session_id=session_id, workflow=workflow, mandate_id=mandate_id, http_client=app.state.http_client)
         except Exception as error:
             audit.record(
                 session_id=session_id,
@@ -301,7 +305,19 @@ def create_orchestrator_app() -> FastAPI:
             )
             session.finish_execution(session_id, "failed")
         else:
-            session.finish_execution(session_id, "completed")
+            if outcome.finished:
+                session.finish_execution(session_id, "completed")
+            else:
+                session.pause_execution(session_id)
+
+    async def run_resume(*, session_id: str, work_id: str, workflow, mandate_id: str):
+        try:
+            outcome = await dispatch.resume(session_id=session_id, work_id=work_id, workflow=workflow, mandate_id=mandate_id, http_client=app.state.http_client)
+        except Exception as error:
+            audit.record(session_id=session_id, actor="hub", type=audit.FLOW_FAILED, detail={"reason": str(error), "error_type": type(error).__name__}, work_id=work_id)
+            session.finish_execution(session_id, "failed")
+        else:
+            session.finish_execution(session_id, "completed") if outcome.finished else session.pause_execution(session_id)
 
     @app.post("/sessions/{session_id}/dispatch", status_code=202)
     async def start_dispatch(session_id: str):
@@ -340,6 +356,25 @@ def create_orchestrator_app() -> FastAPI:
         _require_session(session_id)
         return {"items": [_work(item) for item in work.list_works(session_id)]}
 
+    @app.post("/sessions/{session_id}/works/{work_id}/resume")
+    async def resume_work(session_id: str, work_id: str, body: ResumeRequest):
+        _require_session(session_id)
+        target = work.get_work(work_id)
+        if target is None or target.session_id != session_id or target.status is not work.WorkStatus.AWAITING_INPUT:
+            return _error(409, "invalid_work_state", "추가 확인 대기 중인 Work가 아니다")
+        active = mandate.get_active_mandate(session_id)
+        if active is None:
+            raise mandate.MandateError("not_found", "활성 위임장이 없다")
+        workflow = workflows.get(target.workflow_id)
+        if not body.approve:
+            return _work(dispatch.decline_input(session_id=session_id, work_id=work_id))
+        if not session.acquire_execution(session_id):
+            return _error(409, "execution_already_started", "이미 실행 중이거나 끝난 세션이다")
+        task = asyncio.create_task(run_resume(session_id=session_id, work_id=work_id, workflow=workflow, mandate_id=active.id))
+        app.state.dispatch_tasks.add(task)
+        task.add_done_callback(app.state.dispatch_tasks.discard)
+        return JSONResponse(status_code=202, content={"started": True, "work_id": work_id})
+
     @app.get("/sessions/{session_id}/inbox")
     async def get_inbox(session_id: str):
         _require_session(session_id)
@@ -351,7 +386,11 @@ def create_orchestrator_app() -> FastAPI:
         if active_consent is not None and mandate.get_active_mandate(session_id) is None:
             items.append({"type": "mandate", "title": "기관 신청 제출 위임장 승인"})
         for item in works:
-            if item.kind is work.WorkKind.POLICE_REPORT and item.status is work.WorkStatus.IN_PROGRESS:
+            if item.kind is work.WorkKind.DELEGATION and item.status is work.WorkStatus.AWAITING_INPUT:
+                needs = item.detail.get("needs", {})
+                agent = registry.get_agent(item.agent_id, session_id=session_id) if item.agent_id else None
+                items.append({"type": "input_required", "work_id": item.id, "title": item.title, "agent_id": item.agent_id, "agent_name": agent.name if agent else item.agent_id, "step_id": item.detail.get("step_id"), "needs": needs})
+            elif item.kind is work.WorkKind.POLICE_REPORT and item.status is work.WorkStatus.IN_PROGRESS:
                 items.append({"type": "police_report", "work_id": item.id, "title": item.title})
             elif item.kind is work.WorkKind.DEADLINE and item.status in {
                 work.WorkStatus.IN_PROGRESS,

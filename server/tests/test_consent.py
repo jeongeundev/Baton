@@ -42,3 +42,16 @@ def test_new_grant_revokes_old_and_revoke_is_idempotent():
     revoked = consent.revoke_consent(second.id)
     assert consent.revoke_consent(second.id).revoked_at == revoked.revoked_at
     assert audit.list_events_of_type(session_id=SESSION, type=audit.CONSENT_REVOKED)[0].detail["consent_id"] == first.id
+
+def test_extend_updates_the_active_row_without_creating_another():
+    granted = consent.grant_consent(session_id=SESSION, scope=_scope())
+    extended = consent.extend_consent(session_id=SESSION, step_id="relief_claim", fields=["address"])
+    assert extended.id == granted.id
+    assert consent.granted_fields(extended, "relief_claim") == frozenset({"victim_name", "address"})
+    assert len(consent._list(SESSION)) == 1
+
+def test_extend_rejects_step_outside_scope():
+    consent.grant_consent(session_id=SESSION, scope=_scope())
+    with pytest.raises(consent.ConsentError) as error:
+        consent.extend_consent(session_id=SESSION, step_id="other", fields=["address"])
+    assert error.value.code == "step_out_of_scope"

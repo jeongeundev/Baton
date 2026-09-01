@@ -53,14 +53,21 @@ async def advance(*, session_id: str, workflow: WorkflowDef, mandate_id: str, ht
             if isinstance(result, BaseException):
                 result = _crashed(session_id, workflow.id, item, wave, result)
             produced.append(result.work)
-            existing[result.step.id] = "completed" if result.work.status is WorkStatus.FILED else "failed"
+            existing[result.step.id] = (
+                "completed" if result.work.status is WorkStatus.FILED
+                else "awaiting_input" if result.work.status is WorkStatus.AWAITING_INPUT
+                else "failed"
+            )
             if result.reply is not None:
                 replies[result.step.id] = result.reply
             if result.receipt is not None:
                 receipts[result.step.id] = result.receipt
         wave += 1
     public = {step_id: _public_reply(reply) for step_id, reply in replies.items()}
-    return AdvanceOutcome(resolution, public, produced, receipts, not any(item.step.id not in existing for item in resolution.resolved))
+    finished = not any(state == "awaiting_input" for state in existing.values()) and not any(
+        item.step.id not in existing for item in resolution.resolved
+    )
+    return AdvanceOutcome(resolution, public, produced, receipts, finished)
 
 
 async def _delegate(session_id, workflow, resolved, mandate_id, http_client, wave, replies):
@@ -89,6 +96,20 @@ async def _delegate(session_id, workflow, resolved, mandate_id, http_client, wav
     audit.record(session_id=session_id, actor="hub", type=audit.DELEGATION_STARTED, work_id=opened.id, detail={"step_id": step.id, "agent_id": agent.id, "capability": step.capability, "reason": step.reason, "wave": wave, "fields": sent})
     reply = await a2a_client.open_task(agent=agent, skill_id=step.capability, payload=filtered, http_client=http_client)
     audit.record(session_id=session_id, actor="hub", type=audit.TASK_STATE_CHANGED, work_id=opened.id, detail={"step_id": step.id, "agent_id": agent.id, "a2a_task_id": reply.task_id, "state": reply.task_state})
+    if reply.status == a2a_client.INPUT_REQUIRED:
+        needs = reply.needs or {"fields": [], "purpose": ""}
+        requested = frozenset(needs["fields"])
+        allowed = current.policy.optional(step.capability)
+        if not requested <= allowed:
+            closed = work.transition(opened.id, WorkStatus.FAILED, detail_patch={"code": "input_rejected", "message": "정책의 optional 에 없는 필드를 요구했다"})
+            audit.record(session_id=session_id, actor="hub", type=audit.INPUT_REJECTED, work_id=closed.id, detail={"step_id": step.id, "agent_id": agent.id, "requested": sorted(requested), "allowed": sorted(allowed), "reason": "정책의 optional 에 없는 필드를 요구했다"})
+            _update_delegation(session_id, workflow.id, step.id, "failed", reply)
+            return _Result(step, closed, reply, None)
+        closed = work.transition(opened.id, WorkStatus.AWAITING_INPUT, detail_patch={"needs": needs})
+        _update_delegation(session_id, workflow.id, step.id, "awaiting_input", reply, needs=needs)
+        audit.record(session_id=session_id, actor="hub", type=audit.INPUT_REQUESTED, work_id=closed.id, detail={"step_id": step.id, "agent_id": agent.id, "a2a_task_id": reply.task_id, "fields": sorted(requested), "purpose": needs["purpose"]})
+        return _Result(step, closed, reply, None)
+
     capability = capabilities.get(step.capability)
     receipt = _receipt(reply, capability.receipt_key)
     success = reply.status == a2a_client.OK and reply.data.get("accepted") is not False and (capability.receipt_key is None or receipt is not None)
@@ -176,9 +197,68 @@ def _insert_delegation(session_id, workflow_id, step, agent_id, work_id, sent, b
         conn.execute("INSERT INTO delegations VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'open', ?, ?, NULL, NULL, ?, ?)", (uuid4().hex, session_id, work_id, workflow_id, step.id, agent_id, step.capability, json.dumps(sent), json.dumps(blocked), timestamp, timestamp))
 
 
-def _update_delegation(session_id, workflow_id, step_id, state, reply):
+def _update_delegation(session_id, workflow_id, step_id, state, reply, *, needs=None):
     with connect() as conn:
-        conn.execute("UPDATE delegations SET state=?, a2a_task_id=?, a2a_context_id=?, reply=?, updated_at=? WHERE session_id=? AND workflow_id=? AND step_id=?", (state, reply.task_id if reply else None, reply.context_id if reply else None, json.dumps(_without_fraud_account_number(reply.data), ensure_ascii=False) if reply else None, now(), session_id, workflow_id, step_id))
+        conn.execute("UPDATE delegations SET state=?, a2a_task_id=COALESCE(?, a2a_task_id), a2a_context_id=COALESCE(?, a2a_context_id), needs=?, reply=?, updated_at=? WHERE session_id=? AND workflow_id=? AND step_id=?", (state, reply.task_id if reply else None, reply.context_id if reply else None, json.dumps(needs, ensure_ascii=False) if needs else None, json.dumps(_without_fraud_account_number(reply.data), ensure_ascii=False) if reply and reply.data else None, now(), session_id, workflow_id, step_id))
+
+
+async def resume(*, session_id: str, work_id: str, workflow: WorkflowDef, mandate_id: str, http_client: httpx.AsyncClient) -> AdvanceOutcome:
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM delegations WHERE session_id=? AND work_id=?", (session_id, work_id)
+        ).fetchone()
+    if row is None or row["state"] != "awaiting_input":
+        raise ValueError("입력 대기 중인 위임이 아니다")
+    step = workflow.step(row["step_id"])
+    agent = registry.get_agent(row["agent_id"], session_id=session_id)
+    if agent is None:
+        raise ValueError("등록된 위임 기관을 찾을 수 없다")
+    needs = json.loads(row["needs"])
+    requested = frozenset(needs["fields"]) & agent.policy.optional(step.capability)
+    extended = consent.extend_consent(
+        session_id=session_id, step_id=step.id, fields=needs["fields"]
+    )
+    try:
+        mandate.verify_mandate(
+            mandate_id, session_id=session_id, step_id=step.id, capability=step.capability
+        )
+        payload = step.payload(_payload_context(session_id, extended.scope))
+        filtered = minimize.filter_payload(
+            payload, requires=requested, consent_fields=consent.granted_fields(extended, step.id),
+            session_id=session_id, agent_id=agent.id, step_id=step.id,
+        )
+    except mandate.MandateError as error:
+        closed = work.transition(work_id, WorkStatus.FAILED, detail_patch={"code": error.code, "message": str(error)})
+        _update_delegation(session_id, workflow.id, step.id, "failed", None)
+        audit.record(session_id=session_id, actor="hub", type=audit.DELEGATION_FAILED, work_id=work_id, detail={"step_id": step.id, "agent_id": agent.id, "capability": step.capability, "code": error.code, "message": str(error)})
+        restored, _ = _restore(session_id, workflow.id)
+        resolution = discovery.resolve(workflow, session_id=session_id, replies=restored)
+        return AdvanceOutcome(resolution, {}, [closed], {}, True)
+    reply = await a2a_client.resume_task(
+        agent=agent, task_id=row["a2a_task_id"], context_id=row["a2a_context_id"],
+        skill_id=step.capability, payload=filtered, http_client=http_client,
+    )
+    audit.record(session_id=session_id, actor="hub", type=audit.TASK_RESUMED, work_id=work_id, detail={"step_id": step.id, "agent_id": agent.id, "a2a_task_id": row["a2a_task_id"], "fields": sorted(path for path, _ in minimize.leaves(filtered))})
+    capability = capabilities.get(step.capability)
+    receipt = _receipt(reply, capability.receipt_key)
+    success = reply.status == a2a_client.OK and (
+        capability.receipt_key is None or receipt is not None
+    )
+    closed = work.transition(work_id, WorkStatus.FILED if success else WorkStatus.FAILED, detail_patch={"result_type": capability.result_type, "receipt_number": receipt, "elapsed_ms": reply.elapsed_ms} if success else _failure(reply))
+    _update_delegation(session_id, workflow.id, step.id, "completed" if success else "failed", reply)
+    audit.record(session_id=session_id, actor="hub", type=audit.DELEGATION_SUCCEEDED if success else audit.DELEGATION_FAILED, work_id=work_id, detail={"step_id": step.id, "agent_id": agent.id, "capability": step.capability})
+    return await advance(session_id=session_id, workflow=workflow, mandate_id=mandate_id, http_client=http_client)
+
+
+def decline_input(*, session_id: str, work_id: str) -> Work:
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM delegations WHERE session_id=? AND work_id=?", (session_id, work_id)).fetchone()
+    if row is None or row["state"] != "awaiting_input":
+        raise ValueError("입력 대기 중인 위임이 아니다")
+    closed = work.transition(work_id, WorkStatus.FAILED, detail_patch={"code": "input_declined", "message": "사용자가 추가 제공을 거부했다"})
+    _update_delegation(session_id, row["workflow_id"], row["step_id"], "failed", None)
+    audit.record(session_id=session_id, actor="hub", type=audit.DELEGATION_FAILED, work_id=work_id, detail={"step_id": row["step_id"], "agent_id": row["agent_id"], "capability": row["capability_id"], "code": "input_declined", "message": "사용자가 추가 제공을 거부했다"})
+    return closed
 
 
 def _restore(session_id, workflow_id):

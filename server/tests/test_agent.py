@@ -66,6 +66,7 @@ AGENTS = [
                 "resident_registration_number": "910417-1234567",
                 "mobile_phone": "010-2345-6789",
                 "phone": "02-3456-7890",
+                "address": "서울특별시 중구 세종대로 110",
             },
         ),
         id="credit_guard",

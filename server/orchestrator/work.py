@@ -20,6 +20,7 @@ class WorkStatus(StrEnum):
     DIAGNOSED = "diagnosed"
     IN_PROGRESS = "in_progress"
     AWAITING_APPROVAL = "awaiting_approval"
+    AWAITING_INPUT = "awaiting_input"
     FILED = "filed"
     CONFIRMED = "confirmed"
     FAILED = "failed"
@@ -30,6 +31,7 @@ STATUS_LABELS: dict[WorkStatus, str] = {
     WorkStatus.DIAGNOSED: "진단됨",
     WorkStatus.IN_PROGRESS: "대응중",
     WorkStatus.AWAITING_APPROVAL: "승인대기",
+    WorkStatus.AWAITING_INPUT: "추가 확인 대기",
     WorkStatus.FILED: "접수됨",
     WorkStatus.CONFIRMED: "확인됨",
     WorkStatus.FAILED: "실패",
@@ -49,9 +51,12 @@ class WorkKind(StrEnum):
 ALLOWED_TRANSITIONS: dict[WorkStatus, frozenset[WorkStatus]] = {
     WorkStatus.DIAGNOSED: frozenset({WorkStatus.IN_PROGRESS, WorkStatus.FAILED}),
     WorkStatus.IN_PROGRESS: frozenset(
-        {WorkStatus.AWAITING_APPROVAL, WorkStatus.FILED, WorkStatus.FAILED}
+        {WorkStatus.AWAITING_APPROVAL, WorkStatus.AWAITING_INPUT, WorkStatus.FILED, WorkStatus.FAILED}
     ),
     WorkStatus.AWAITING_APPROVAL: frozenset(
+        {WorkStatus.IN_PROGRESS, WorkStatus.FILED, WorkStatus.FAILED}
+    ),
+    WorkStatus.AWAITING_INPUT: frozenset(
         {WorkStatus.IN_PROGRESS, WorkStatus.FILED, WorkStatus.FAILED}
     ),
     WorkStatus.FILED: frozenset({WorkStatus.CONFIRMED, WorkStatus.FAILED}),

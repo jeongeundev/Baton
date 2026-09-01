@@ -40,6 +40,15 @@ def test_allowed_transition_moves_status():
     assert work.get_work(created.id).status is WorkStatus.FILED
 
 
+def test_input_required_lifecycle_is_allowed_but_not_confirmed_directly():
+    created = _delegation()
+    waiting = work.transition(created.id, WorkStatus.AWAITING_INPUT)
+    assert waiting.status is WorkStatus.AWAITING_INPUT
+    with pytest.raises(InvalidTransition):
+        work.transition(created.id, WorkStatus.CONFIRMED)
+    assert work.transition(created.id, WorkStatus.FILED).status is WorkStatus.FILED
+
+
 def test_full_happy_path_is_allowed():
     diagnosis = work.create_work(
         session_id="s-1",

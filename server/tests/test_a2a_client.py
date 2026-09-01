@@ -36,6 +36,7 @@ CREDIT_GUARD_PAYLOAD = {
     "resident_registration_number": "910417-1234567",
     "mobile_phone": "010-2345-6789",
     "phone": "02-3456-7890",
+    "address": "서울특별시 중구 세종대로 110",
 }
 
 MALFORMED_PATH = "/agents/malformed"
@@ -168,7 +169,8 @@ async def test_talks_only_to_the_url_the_card_advertised(client, requested_paths
 async def test_agent_rejection_is_data_not_an_exception(client):
     """정형을 벗어난 요청을 규칙 기반 에이전트가 거절한다 (ADR-008) — 사유가 그대로 온다."""
     reply = await _send(
-        client, _agent("credit-guard", CREDIT_GUARD_PATH), CREDIT_GUARD_SKILL, {"name": "김도현"}
+        client, _agent("credit-guard", CREDIT_GUARD_PATH), CREDIT_GUARD_SKILL,
+        {"name": "김도현", "address": "서울특별시 중구 세종대로 110"}
     )
 
     assert reply.status == "failed"
