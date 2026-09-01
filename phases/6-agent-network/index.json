@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "agent-policy",
-      "status": "pending"
+      "status": "completed",
+      "summary": "4개 기관 Agent Card가 capability별 필수·선택 필드와 재공유 범위를 protobuf 정책 확장으로 선언한다.",
+      "started_at": "2026-09-02T03:04:30+0900",
+      "completed_at": "2026-09-02T03:08:52+0900"
     },
     {
       "step": 2,

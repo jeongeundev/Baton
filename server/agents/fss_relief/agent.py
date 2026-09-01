@@ -16,6 +16,7 @@ from server.agents.common import llm
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
 from server.agents.common.executor import BatonAgentExecutor
+from server.agents.common.policy import policy_extension
 
 MOUNT_PATH = "/agents/fss-relief"
 NAME = "금융감독원 피해구제"
@@ -42,6 +43,40 @@ SKILLS = [
         tags=["relief", "deadline"],
     ),
 ]
+
+POLICY = policy_extension(
+    skills={
+        "draft_relief_application": {
+            "requires": [
+                "victim.name",
+                "victim.birth_date",
+                "victim.address",
+                "victim.phone",
+                "victim.mobile",
+                "victim.email",
+                "transfer.bank",
+                "transfer.branch",
+                "transfer.product",
+                "transfer.account_number",
+                "transfer.holder",
+                "transfer.occurred_at",
+                "transfer.amount_krw",
+                "fraud_account.bank",
+                "fraud_account.account_number",
+                "fraud_account.holder",
+                "fraud_account.deposited_at",
+                "fraud_account.amount_krw",
+                "refund_account.bank",
+                "refund_account.account_number",
+                "refund_account.holder",
+                "claim_reason",
+            ],
+            "optional": [],
+            "purpose": "피해구제 신청서(별지 제1호서식) 초안 작성 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+        }
+    },
+    shares={},
+)
 
 DRAFT_SCHEMA = {
     "type": "object",
@@ -132,5 +167,6 @@ def create_app(*, base_url: str) -> FastAPI:
         base_url=base_url,
         mount_path=MOUNT_PATH,
         skills=SKILLS,
+        extensions=[POLICY],
     )
     return create_agent_app(card=card, executor=FssReliefExecutor())

@@ -20,6 +20,7 @@ from fastapi import FastAPI
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
 from server.agents.common.executor import BatonAgentExecutor, SkillPayloadError
+from server.agents.common.policy import policy_extension
 
 MOUNT_PATH = "/agents/credit-guard"
 NAME = "명의보호 통합 창구 (데모용 가상 기관)"
@@ -50,6 +51,22 @@ SKILLS = [
         tags=["identity", "block"],
     )
 ]
+
+POLICY = policy_extension(
+    skills={
+        "register_identity_theft_block": {
+            "requires": ["name", "resident_registration_number", "mobile_phone", "phone"],
+            "optional": ["address"],
+            "purpose": "명의도용 차단 등록 (금감원 개인정보 노출자 사고예방시스템 + KAIT M-Safer)",
+        }
+    },
+    shares={
+        "registration_number": {
+            "to": ["*"],
+            "reason": "차단 등록 사실은 본인과 관계 기관에 제시할 수 있다",
+        }
+    },
+)
 
 
 def _parse_hhmm(value: str) -> time:
@@ -169,5 +186,6 @@ def create_app(*, base_url: str) -> FastAPI:
         base_url=base_url,
         mount_path=MOUNT_PATH,
         skills=SKILLS,
+        extensions=[POLICY],
     )
     return create_agent_app(card=card, executor=CreditGuardExecutor())

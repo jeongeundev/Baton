@@ -15,6 +15,7 @@ from server.agents.common import llm
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
 from server.agents.common.executor import BatonAgentExecutor
+from server.agents.common.policy import policy_extension
 
 MOUNT_PATH = "/agents/bank-a"
 NAME = "은행A (주거래·송금 은행)"
@@ -47,6 +48,39 @@ SKILLS = [
         tags=["relief", "suspension"],
     ),
 ]
+
+POLICY = policy_extension(
+    skills={
+        "file_relief_claim": {
+            "requires": [
+                "victim_name",
+                "victim_birth_date",
+                "victim_contact",
+                "victim_address",
+                "damage_detail",
+                "claim_reason",
+                "damage_transfer.occurred_at",
+                "damage_transfer.amount_krw",
+            ],
+            "optional": [],
+            "purpose": "전화·구술 피해구제 신청 접수 (법 제3조제1항, 시행령 제3조제2항 전단)",
+        }
+    },
+    shares={
+        "receipt_number": {
+            "to": ["*"],
+            "reason": "접수 사실은 피해자와 관계 기관 어디에나 제시할 수 있다",
+        },
+        "fraud_account.bank": {
+            "to": ["suspend_fraud_account"],
+            "reason": "지급정지를 요청할 입금은행을 특정하기 위해서만 넘긴다 (법 제3조제4항)",
+        },
+        "fraud_account.account_number": {
+            "to": ["suspend_fraud_account"],
+            "reason": "지급정지 대상 계좌를 특정하기 위해서만 넘긴다 — 그 밖의 목적으로는 제공하지 않는다",
+        },
+    },
+)
 
 CHECK_SCHEMA = {
     "type": "object",
@@ -286,5 +320,6 @@ def create_app(*, base_url: str) -> FastAPI:
         base_url=base_url,
         mount_path=MOUNT_PATH,
         skills=SKILLS,
+        extensions=[POLICY],
     )
     return create_agent_app(card=card, executor=BankAExecutor())

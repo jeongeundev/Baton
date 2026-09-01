@@ -1,6 +1,6 @@
 """Agent Card 빌더 — 모든 Baton 에이전트의 카드는 이 함수에서 만들어진다."""
 
-from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
+from a2a.types import AgentCapabilities, AgentCard, AgentExtension, AgentInterface, AgentSkill
 from a2a.utils.constants import PROTOCOL_VERSION_1_0, TransportProtocol
 
 JSON_MODE = "application/json"
@@ -13,6 +13,7 @@ def build_agent_card(
     base_url: str,
     mount_path: str,
     skills: list[AgentSkill],
+    extensions: list[AgentExtension] | None = None,
     version: str = "1.0.0",
 ) -> AgentCard:
     """에이전트 1개의 Agent Card 를 만든다.
@@ -39,7 +40,11 @@ def build_agent_card(
             )
         ],
         # 데모에 불필요한 프로토콜 기능은 광고하지도, 열지도 않는다 (ADR-001)
-        capabilities=AgentCapabilities(streaming=False, push_notifications=False),
+        capabilities=AgentCapabilities(
+            streaming=False,
+            push_notifications=False,
+            extensions=extensions or [],
+        ),
         default_input_modes=[JSON_MODE],
         default_output_modes=[JSON_MODE],
         skills=skills,
