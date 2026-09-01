@@ -11,7 +11,7 @@ const base: Work = {
   id: "work-1", session_id: "session-1", kind: "delegation", title: "피해구제 신청 접수",
   status: "filed", agent_id: "bank-a", due_at: null, detail: {},
   created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:01:00",
-  result_type: null, status_label: "접수됨",
+  workflow_id: "fraud_emergency", result_type: null, status_label: "접수됨",
 };
 
 describe("완료 요약", () => {

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import awaitingInputFixture from "@/fixtures/works-awaiting-input.json";
 import type { Work } from "@/types/api";
 
 import WorkBoard from "./WorkBoard";
@@ -19,6 +20,7 @@ function work(overrides: Partial<Work>): Work {
     detail: { wave: 1, receipt_number: "FSS-DRAFT-1" },
     created_at: "2026-08-25T14:00:00",
     updated_at: "2026-08-25T14:01:00",
+    workflow_id: "fraud_emergency",
     result_type: "draft_received",
     status_label: "초안 수령",
     ...overrides,
@@ -70,5 +72,16 @@ describe("WorkBoard", () => {
 
     expect(screen.getByText("relay_source_failed")).toBeVisible();
     expect(screen.getByText("은행A 접수번호가 없습니다")).toBeVisible();
+  });
+
+  it("추가 확인 대기 Work를 서버 status_label 그대로 구분해 보여준다", () => {
+    render(<WorkBoard works={awaitingInputFixture.items as unknown as Work[]} />);
+
+    const label = screen.getByText("추가 확인 대기");
+    expect(label).toBeVisible();
+    expect(label.closest("article")).toHaveAttribute(
+      "id",
+      "work-7eb4d7bb52344af1931c8c782d6d13e5",
+    );
   });
 });

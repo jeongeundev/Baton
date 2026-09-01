@@ -42,6 +42,7 @@ const suspiciousDiagnosis: DiagnosisResponse = {
     detail: {},
     created_at: "2026-08-25T14:03:00",
     updated_at: "2026-08-25T14:03:00",
+    workflow_id: "fraud_emergency",
     result_type: null,
     status_label: "진단됨",
   },

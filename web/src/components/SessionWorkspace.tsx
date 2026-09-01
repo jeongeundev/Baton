@@ -9,7 +9,7 @@ import { ApiError, getConsentCard, getDiagnosis, getInbox, getSession, listWorks
 import { readString } from "@/lib/detail";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
-import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, SessionInfo, Work } from "@/types/api";
+import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, InboxItem, InputRequiredInboxItem, SessionInfo, Work } from "@/types/api";
 
 import DiagnosisCard from "./DiagnosisCard";
 import { ActivityPanel } from "./ActivityPanel";
@@ -18,6 +18,7 @@ import CompletionSummary from "./CompletionSummary";
 import ConsentCard from "./ConsentCard";
 import MandateCard from "./MandateCard";
 import Inbox from "./Inbox";
+import InputRequestCard from "./InputRequestCard";
 import PoliceReportForm from "./PoliceReportForm";
 import ProfileSummary from "./ProfileSummary";
 import ResponsePlan from "./ResponsePlan";
@@ -84,6 +85,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
   const [loaded, setLoaded] = useState<WorkspaceState | null>(null);
   const [error, setError] = useState<{ sessionId: string; message: string } | null>(null);
   const [openPoliceWorkId, setOpenPoliceWorkId] = useState<string | null>(null);
+  const [openInputWorkId, setOpenInputWorkId] = useState<string | null>(null);
   const eventFeed = useEvents(sessionId);
   const latestWorkEventId = eventFeed.events.reduce(
     (latest, event) => event.type === "work_created" || event.type === "work_updated" ? Math.max(latest, event.id) : latest,
@@ -139,6 +141,10 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
   const consentApproved = !loaded.inbox.some((item) => item.type === "consent");
   const hasMandate = consentApproved && !loaded.inbox.some((item) => item.type === "mandate");
   const refresh = () => { void refreshWorkspace(sessionId, setLoaded); };
+  // 재개가 끝나면 서버 인박스에서 항목이 사라진다 — 카드는 그 사실을 따라 닫힌다
+  const openInputRequest = loaded.inbox.find(
+    (item): item is InputRequiredInboxItem => item.type === "input_required" && item.work_id === openInputWorkId,
+  );
   const updateRemaining = (llmCallsRemaining: number) => setLoaded((current) => (
     current?.sessionId === sessionId
       ? { ...current, session: { ...current.session, llm_calls_remaining: llmCallsRemaining } }
@@ -156,11 +162,16 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
           <Link href="/corp" className="text-blue-400 hover:text-blue-300">기업 콘솔 →</Link>
         </div>
       </header>
-      <Inbox items={loaded.inbox} onOpenPoliceReport={setOpenPoliceWorkId} />
+      <Inbox items={loaded.inbox} onOpenPoliceReport={setOpenPoliceWorkId} onOpenInputRequest={setOpenInputWorkId} />
       {openPoliceWorkId && <PoliceReportForm
         sessionId={sessionId}
         workId={openPoliceWorkId}
         onSubmitted={refresh}
+      />}
+      {openInputRequest && <InputRequestCard
+        sessionId={sessionId}
+        item={openInputRequest}
+        onResolved={refresh}
       />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <section aria-label="대응 스트림" className="space-y-4">

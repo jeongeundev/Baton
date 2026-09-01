@@ -12,6 +12,7 @@ import type {
   Meta,
   RegisteredAgent,
   RegistrationResult,
+  ResumeResult,
   SessionInfo,
   StartedSession,
   Work,
@@ -118,6 +119,20 @@ export async function listWorks(sessionId: string): Promise<Work[]> {
 export async function getInbox(sessionId: string): Promise<InboxItem[]> {
   const response = await request<{ items: InboxItem[] }>(sessionPath(sessionId, "/inbox"));
   return response.items;
+}
+
+// 승인은 202 {started, work_id}, 거부는 200 Work 로 응답이 갈린다 — 보낸 쪽이 아는 사실이므로 여기서 판별한다
+export async function resumeWork(
+  sessionId: string,
+  workId: string,
+  approve: boolean,
+): Promise<ResumeResult> {
+  const path = sessionPath(sessionId, `/works/${encodeURIComponent(workId)}/resume`);
+  if (approve) {
+    const started = await post<{ started: boolean; work_id: string }>(path, { approve: true });
+    return { started: true, work_id: started.work_id };
+  }
+  return { started: false, work: await post<Work>(path, { approve: false }) };
 }
 
 export function submitReportNumber(

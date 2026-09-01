@@ -62,6 +62,7 @@ export type WorkStatus =
   | "diagnosed"
   | "in_progress"
   | "awaiting_approval"
+  | "awaiting_input"
   | "filed"
   | "confirmed"
   | "failed";
@@ -81,6 +82,7 @@ export interface Work {
   detail: Record<string, unknown>;
   created_at: string;
   updated_at: string;
+  workflow_id: string | null;
   result_type: string | null;
   status_label: string;
 }
@@ -162,12 +164,53 @@ export interface DispatchStarted {
 }
 
 // server/orchestrator/main.py get_inbox
-export interface InboxItem {
-  type: "consent" | "mandate" | "police_report" | "deadline";
+// 항목마다 키가 다르다 — 판별 union 으로 두어야 어떤 항목에 무엇이 있는지 타입이 말해준다
+export interface ConsentInboxItem {
+  type: "consent";
   title: string;
-  work_id?: string;
-  due_at?: string | null;
 }
+
+export interface MandateInboxItem {
+  type: "mandate";
+  title: string;
+}
+
+// A2A Task 가 INPUT_REQUIRED 로 멈춘 위임 — needs 는 기관이 선언한 정책의 optional 안에서만 온다
+export interface InputRequiredInboxItem {
+  type: "input_required";
+  work_id: string;
+  title: string;
+  agent_id: string;
+  agent_name: string;
+  step_id: string;
+  needs: { fields: string[]; purpose: string };
+}
+
+export interface PoliceReportInboxItem {
+  type: "police_report";
+  work_id: string;
+  title: string;
+}
+
+export interface DeadlineInboxItem {
+  type: "deadline";
+  work_id: string;
+  title: string;
+  due_at: string | null;
+}
+
+export type InboxItem =
+  | ConsentInboxItem
+  | MandateInboxItem
+  | InputRequiredInboxItem
+  | PoliceReportInboxItem
+  | DeadlineInboxItem;
+
+// server/orchestrator/main.py resume_work
+// 승인은 202 로 재개만 시작하고 결과는 SSE 가 알린다, 거부는 200 으로 닫힌 Work 를 돌려준다
+export type ResumeResult =
+  | { started: true; work_id: string }
+  | { started: false; work: Work };
 
 // server/orchestrator/audit.py AuditEvent
 export interface AuditEvent {

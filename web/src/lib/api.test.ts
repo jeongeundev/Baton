@@ -8,6 +8,7 @@ import {
   listAgents,
   listWorks,
   registerAgent,
+  resumeWork,
   startDispatch,
   startSession,
 } from "./api";
@@ -152,5 +153,26 @@ describe("API client", () => {
     expect(eventsUrl("session-1")).toBe(
       "http://localhost:8000/sessions/session-1/events",
     );
+  });
+
+  it("승인 재개는 202 응답을, 거부는 갱신된 Work를 구분해 돌려준다", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ started: true, work_id: "work-1" }, { status: 202 }))
+      .mockResolvedValueOnce(Response.json({ id: "work-1", status: "failed" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(resumeWork("session-1", "work-1", true))
+      .resolves.toEqual({ started: true, work_id: "work-1" });
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "http://localhost:8000/sessions/session-1/works/work-1/resume",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approve: true }),
+      },
+    );
+
+    await expect(resumeWork("session-1", "work-1", false))
+      .resolves.toEqual({ started: false, work: { id: "work-1", status: "failed" } });
   });
 });

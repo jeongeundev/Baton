@@ -18,7 +18,7 @@ describe("PoliceReportForm", () => {
       id: "police-1", session_id: "session-1", kind: "police_report", title: "경찰 신고",
       status: "filed", agent_id: null, due_at: null, detail: { report_number: "2026-001" },
       created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:01:00",
-      result_type: null, status_label: "접수됨",
+      workflow_id: null, result_type: null, status_label: "접수됨",
     });
     const onSubmitted = vi.fn();
     render(<PoliceReportForm sessionId="session-1" workId="police-1" onSubmitted={onSubmitted} />);
