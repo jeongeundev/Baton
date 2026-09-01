@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from server.agents import bank_a
 from server.agents.common import llm
 from server.mydata import create_mydata_app
-from server.orchestrator import audit, claim, registry, session, work
+from server.orchestrator import audit, dispatch, registry, session, work
 from server.orchestrator.main import create_orchestrator_app
 from server.run import AGENT_MODULES
 
@@ -84,10 +84,10 @@ async def test_dispatch_returns_202_before_real_agent_finishes_and_collects_rece
     release = asyncio.Event()
     original = bank_a.EXECUTOR_CLASS.handle
 
-    async def delayed(self, skill_id, payload):
+    async def delayed(self, skill_id, payload, prior=None):
         entered.set()
         await release.wait()
-        return await original(self, skill_id, payload)
+        return await original(self, skill_id, payload, prior)
 
     monkeypatch.setattr(bank_a.EXECUTOR_CLASS, "handle", delayed)
     session_id = await _ready(client)
@@ -116,10 +116,10 @@ async def test_second_dispatch_is_409_and_does_not_call_agents_again(client, mon
     calls = 0
     original = bank_a.EXECUTOR_CLASS.handle
 
-    async def counted(self, skill_id, payload):
+    async def counted(self, skill_id, payload, prior=None):
         nonlocal calls
         calls += 1
-        return await original(self, skill_id, payload)
+        return await original(self, skill_id, payload, prior)
 
     monkeypatch.setattr(bank_a.EXECUTOR_CLASS, "handle", counted)
     session_id = await _ready(client)
@@ -156,10 +156,10 @@ async def test_dispatch_without_mandate_calls_no_agent(client, monkeypatch):
 async def test_background_failure_closes_state_and_records_reason(client, monkeypatch):
     session_id = await _ready(client)
 
-    def broken_build_payloads(**_kwargs):
+    async def broken_advance(**_kwargs):
         raise ValueError("profile exploded")
 
-    monkeypatch.setattr(claim, "build_payloads", broken_build_payloads)
+    monkeypatch.setattr(dispatch, "advance", broken_advance)
     assert (await client.post(f"/sessions/{session_id}/dispatch")).status_code == 202
     await _wait_finished(session_id)
 
@@ -174,10 +174,10 @@ async def test_background_failure_closes_state_and_records_reason(client, monkey
 async def test_a_cancelled_dispatch_is_not_recorded_as_a_flow_failure(client, monkeypatch):
     session_id = await _ready(client)
 
-    def cancelled_build_payloads(**_kwargs):
+    async def cancelled_advance(**_kwargs):
         raise asyncio.CancelledError
 
-    monkeypatch.setattr(claim, "build_payloads", cancelled_build_payloads)
+    monkeypatch.setattr(dispatch, "advance", cancelled_advance)
     assert (await client.post(f"/sessions/{session_id}/dispatch")).status_code == 202
     # 백그라운드 태스크가 취소로 끝날 때까지 이벤트 루프를 넘긴다
     await asyncio.sleep(0.05)

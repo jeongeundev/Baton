@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — CRITICAL 규칙
-- `/docs/ADR.md` — **ADR-013(등록은 화이트리스트 + Agent Card 검증)**, ADR-008(이기종 에이전트), ADR-001(A2A)
+- `/docs/adr/README.md` — **ADR-013(등록은 화이트리스트 + Agent Card 검증)**, ADR-008(이기종 에이전트), ADR-001(A2A)
 - `/docs/PRD.md` — 심사자 여정 1번, 보안 4계층 중 "등록"
 - `/docs/UI_GUIDE.md` — 색상·입력 필드·버튼 규칙
 - `/server/orchestrator/registry.py` — 검증 순서와 거부 사유 코드. `ALLOWED_AGENT_PATHS`, `allowed_hosts`, `register_agent` 의 `reject(...)` 호출들을 전부 읽어라

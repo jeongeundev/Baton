@@ -9,7 +9,7 @@
 
 - `docs/PRD.md` — 특히 "심사자 여정" 1~2 와 핵심기능 8번(셀프 데모 온보딩), MVP 제외 사항의 고지 문구
 - `docs/UI_GUIDE.md` — **AI 슬롭 안티패턴 표를 반드시 지켜라**
-- `docs/ARCHITECTURE.md`, `docs/ADR.md` (ADR-004·ADR-010·ADR-012)
+- `docs/ARCHITECTURE.md`, `docs/adr/README.md` (ADR-004·ADR-010·ADR-012)
 - `web/src/types/api.ts`, `web/src/lib/api.ts` — step 0 이 만든 API 클라이언트
 - `web/src/app/layout.tsx`, `web/src/app/page.tsx`, `web/src/app/globals.css` — 현재 스캐폴딩
 - `server/orchestrator/main.py` 의 `start_user_session` 과 `server/orchestrator/session.py` —

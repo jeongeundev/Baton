@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — **CRITICAL 4개 전부**(브로드캐스트 금지 / 응답은 데이터로만 / 병렬 디스패치 / 안전장치는 코드 강제)
-- `/docs/ADR.md` — **ADR-014(의존이 있는 위임은 웨이브 병렬 + 허브 중계)**, ADR-009, ADR-001, ADR-008
+- `/docs/adr/README.md` — **ADR-014(의존이 있는 위임은 웨이브 병렬 + 허브 중계)**, ADR-009, ADR-001, ADR-008
 - `/docs/ARCHITECTURE.md` — orchestrator 트리의 `dispatch.py`·`a2a_client.py` 줄, 「데이터 흐름」 [병렬 위임]·[실행]
 - `/docs/PROCESS.md` — B 영역(입금은행 지급정지 요청 경로)과 시한 통합표 T1
 - `/docs/PRD.md` — 「심사자 여정」 4~6번(활동 패널·경과 타이머·접수번호 회수·대응 플랜)

@@ -8,7 +8,7 @@ PRD 여정 4번(병렬 위임이 눈에 보이는 장면)의 주 무대다.
 
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
-- `docs/ARCHITECTURE.md`(데이터 흐름·단일 이벤트 스트림), `docs/ADR.md`(ADR-005·ADR-009·ADR-014)
+- `docs/ARCHITECTURE.md`(데이터 흐름·단일 이벤트 스트림), `docs/adr/README.md`(ADR-005·ADR-009·ADR-014)
 - `docs/PRD.md` 심사자 여정 4번, `docs/UI_GUIDE.md`(애니메이션 규칙: 스피너 1종, 점멸 금지)
 - `web/src/lib/api.ts` 의 `eventsUrl()`, `web/src/types/api.ts` 의 `AuditEvent` — step 0 산출물
 - `web/src/components/SessionWorkspace.tsx` — step 2 가 만든 2단 골격. 우측 빈 박스를 여기서 교체한다

@@ -16,13 +16,13 @@ import json
 from dataclasses import dataclass
 from uuid import uuid4
 
-from server.orchestrator import audit, minimize
+from server.orchestrator import audit, capabilities
 from server.orchestrator.db import connect, now
-from server.orchestrator.routing import Selection
+from server.orchestrator.discovery import Resolution
 
 
 class ConsentError(Exception):
-    """동의 게이트가 막았다. code: no_consent | revoked | agent_out_of_scope"""
+    """code: no_consent | revoked | step_out_of_scope | agent_mismatch"""
 
     def __init__(self, code: str, message: str = "") -> None:
         super().__init__(message or code)
@@ -38,24 +38,38 @@ class Consent:
     revoked_at: str | None
 
 
-def build_consent_scope(selections: list[Selection]) -> dict:
-    """라우팅이 고른 에이전트와 각각이 받게 될 필드를 동의 카드용으로 정리한다.
-
-    필드 목록은 minimize 의 범위에서 온다 — 카드에 적힌 것과 실제로 나가는 것이 어긋나면
-    동의는 형식만 남는다. 순서는 선별 순서 그대로 둔다(카드의 표시 순서).
-    """
-    return {
-        "agents": [selection.agent_id for selection in selections],
-        "grants": {
-            selection.agent_id: [selection.skill_id] for selection in selections
-        },
-        "fields": {
-            selection.agent_id: sorted(
-                minimize.AGENT_FIELD_SCOPES.get(selection.agent_id, frozenset())
-            )
-            for selection in selections
-        },
-    }
+def build_consent_scope(
+    resolution: Resolution, *, payload_paths: dict[str, frozenset[str]]
+) -> dict:
+    """발견된 기관과 실행 중 확정될 역할을 step 단위 동의 범위로 만든다."""
+    resolved = {item.step.id: item for item in resolution.resolved}
+    pending = {item.step.id: item for item in resolution.pending}
+    steps = []
+    for step_id in [*resolved, *pending]:
+        if step_id in resolved:
+            item = resolved[step_id]
+            step, agent = item.step, item.agent
+            fields = agent.policy.requires(step.capability)
+            binding, role = "resolved", None
+            agent_id, agent_name = agent.id, agent.name
+        else:
+            item = pending[step_id]
+            step = item.step
+            fields = payload_paths[step.id]
+            binding, role = "pending", item.role
+            agent_id = agent_name = None
+        steps.append({
+            "step_id": step.id,
+            "capability": step.capability,
+            "capability_name": capabilities.get(step.capability).name,
+            "binding": binding,
+            "agent_id": agent_id,
+            "agent_name": agent_name,
+            "role": role,
+            "reason": step.reason,
+            "fields": sorted(fields),
+        })
+    return {"workflow_id": resolution.workflow_id, "steps": steps}
 
 
 def grant_consent(*, session_id: str, scope: dict) -> Consent:
@@ -89,8 +103,8 @@ def grant_consent(*, session_id: str, scope: dict) -> Consent:
         type=audit.CONSENT_GRANTED,
         detail={
             "consent_id": consent.id,
-            "agents": scope.get("agents", []),
-            "fields": scope.get("fields", {}),
+            "steps": [item.get("step_id") for item in scope.get("steps", [])],
+            "fields": {item.get("step_id"): item.get("fields", []) for item in scope.get("steps", [])},
         },
     )
     return consent
@@ -113,7 +127,7 @@ def revoke_consent(consent_id: str) -> Consent:
         session_id=consent.session_id,
         actor="user",
         type=audit.CONSENT_REVOKED,
-        detail={"consent_id": consent_id, "agents": consent.scope.get("agents", [])},
+        detail={"consent_id": consent_id, "steps": [item.get("step_id") for item in consent.scope.get("steps", [])]},
     )
     return Consent(
         id=consent.id,
@@ -130,15 +144,45 @@ def get_active_consent(session_id: str) -> Consent | None:
     return active[-1] if active else None
 
 
-def require_consent(*, session_id: str, agent_id: str) -> Consent:
-    """이 에이전트에게 위임해도 되는지 확인한다. 통과하지 못하면 ConsentError 다."""
+def extend_consent(*, session_id: str, step_id: str, fields: list[str]) -> Consent:
+    active = get_active_consent(session_id)
+    if active is None:
+        raise ConsentError("no_consent", "착수 동의가 없다")
+    steps = active.scope.get("steps", [])
+    scoped = next((item for item in steps if item.get("step_id") == step_id), None)
+    if scoped is None:
+        raise ConsentError("step_out_of_scope", f"동의 범위에 없는 step이다: {step_id}")
+    added = sorted(set(fields) - set(scoped.get("fields", [])))
+    scoped["fields"] = sorted(set(scoped.get("fields", [])) | set(fields))
+    with connect() as conn:
+        conn.execute(
+            "UPDATE consents SET scope = ? WHERE id = ?",
+            (json.dumps(active.scope, ensure_ascii=False), active.id),
+        )
+    audit.record(
+        session_id=session_id,
+        actor="user",
+        type=audit.CONSENT_EXTENDED,
+        detail={
+            "consent_id": active.id,
+            "step_id": step_id,
+            "agent_id": scoped.get("agent_id"),
+            "added_fields": added,
+            "purpose": scoped.get("reason", ""),
+        },
+    )
+    return Consent(active.id, active.session_id, active.scope, active.granted_at, None)
+
+
+def require_consent(*, session_id: str, step_id: str, agent_id: str) -> Consent:
+    """이 step을 확정 기관에 위임해도 되는지 확인한다."""
 
     def deny(code: str, message: str) -> ConsentError:
         audit.record(
             session_id=session_id,
             actor="hub",  # 막은 주체는 허브다
             type=audit.CONSENT_DENIED,
-            detail={"code": code, "agent_id": agent_id},
+            detail={"code": code, "step_id": step_id, "agent_id": agent_id},
         )
         return ConsentError(code, message)
 
@@ -151,9 +195,21 @@ def require_consent(*, session_id: str, agent_id: str) -> Consent:
         # 승인한 적은 있으나 철회됐다 — "없음"과 구분해야 화면이 사실을 말할 수 있다
         raise deny("revoked", "착수 동의가 철회됐다")
 
-    if agent_id not in consent.scope.get("agents", []):
-        raise deny("agent_out_of_scope", f"동의 범위에 없는 에이전트다: {agent_id}")
+    scoped = next(
+        (item for item in consent.scope.get("steps", []) if item.get("step_id") == step_id), None
+    )
+    if scoped is None:
+        raise deny("step_out_of_scope", f"동의 범위에 없는 step이다: {step_id}")
+    if scoped.get("binding") == "resolved" and scoped.get("agent_id") != agent_id:
+        raise deny("agent_mismatch", f"동의한 기관과 실제 기관이 다르다: {agent_id}")
     return consent
+
+
+def granted_fields(consent: Consent, step_id: str) -> frozenset[str]:
+    item = next(
+        (item for item in consent.scope.get("steps", []) if item.get("step_id") == step_id), None
+    )
+    return frozenset(item.get("fields", ())) if item else frozenset()
 
 
 def _list(session_id: str) -> list[Consent]:

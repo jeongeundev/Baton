@@ -74,6 +74,17 @@ def test_consume_llm_call_refuses_calls_beyond_the_limit():
         session.consume_llm_call("s-limit")
 
 
+def test_execution_can_pause_and_resume_from_waiting_input():
+    with connect() as conn:
+        conn.execute("INSERT INTO sessions (id, created_at) VALUES (?, ?)", ("s-resume", "2026-09-02T00:00:00+09:00"))
+    assert session.acquire_execution("s-resume") is True
+    session.pause_execution("s-resume")
+    assert session.get_execution_state("s-resume") == "waiting_input"
+    assert session.acquire_execution("s-resume") is True
+    with pytest.raises(ValueError):
+        session.pause_execution("missing")
+
+
 async def test_wrong_authorization_code_cannot_start_a_session(client):
     with pytest.raises(MydataError):
         await session.start_session(

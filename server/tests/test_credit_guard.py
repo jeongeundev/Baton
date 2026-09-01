@@ -14,17 +14,19 @@ from pathlib import Path
 import pytest
 
 from server.agents import credit_guard
-from server.agents.common.executor import SkillPayloadError
+from server.agents.common.executor import NeedsInput, SkillPayloadError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 SKILL = "register_identity_theft_block"
 
+ADDRESS = "서울특별시 중구 세종대로 110"
 FULL_REQUEST = {
     "name": "김도현",
     "resident_registration_number": "910417-1234567",
     "mobile_phone": "010-2345-6789",
     "phone": "02-3456-7890",
+    "address": ADDRESS,
 }
 
 
@@ -34,11 +36,30 @@ def executor():
 
 
 async def test_structured_request_is_registered(executor):
-    data = await executor.handle(SKILL, FULL_REQUEST)
+    data = await executor.handle(SKILL, {**FULL_REQUEST, "address": ADDRESS})
 
     assert data["registered"] is True
     assert data["exposure_registration"]["operator"] == "금융감독원"
     assert data["msafer"]["operator"] == "한국정보통신진흥협회(KAIT)"
+
+
+async def test_address_is_requested_for_registered_mail(executor):
+    result = await executor.handle(
+        SKILL, {key: value for key, value in FULL_REQUEST.items() if key != "address"}
+    )
+
+    assert isinstance(result, NeedsInput)
+    assert result.fields == ("address",)
+    assert "등기" in result.purpose
+
+
+async def test_resume_merges_prior_and_masks_notification_address(executor):
+    prior = {key: value for key, value in FULL_REQUEST.items() if key != "address"}
+    data = await executor.handle(SKILL, {"address": ADDRESS}, prior=prior)
+
+    assert data["notification"]["method"] == "등기우편"
+    assert data["notification"]["address_masked"] != ADDRESS
+    assert ADDRESS not in str(data)
 
 
 async def test_missing_field_is_refused_with_the_field_and_the_reason(executor):

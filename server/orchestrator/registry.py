@@ -30,6 +30,13 @@ from a2a.utils.constants import (
 
 from server.orchestrator import audit
 from server.orchestrator.db import connect, now
+from server.orchestrator.policy import (
+    AgentPolicy,
+    PolicyError,
+    from_json as policy_from_json,
+    parse_card_policy,
+    to_json as policy_to_json,
+)
 
 # 인증 기관 화이트리스트 — 데모에서 인증된 기관은 이 4곳뿐이다.
 # 실서비스라면 주최(금융보안원)의 심사·인증 목록이 들어갈 자리다.
@@ -57,7 +64,7 @@ def allowed_hosts() -> frozenset[str]:
     return frozenset({urlsplit(os.environ.get(BASE_URL_ENV, DEFAULT_BASE_URL)).netloc})
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class RegisteredAgent:
     id: str
     name: str
@@ -68,6 +75,38 @@ class RegisteredAgent:
     registered_at: str
     registered_by: str
     owner_session_id: str | None = None
+
+    def __init__(
+        self,
+        *,
+        id: str,
+        name: str,
+        card_url: str,
+        rpc_url: str,
+        skills: list[dict],
+        institution: str | None,
+        registered_at: str,
+        registered_by: str,
+        policy: AgentPolicy,
+        owner_session_id: str | None = None,
+    ) -> None:
+        for key, value in {
+            "id": id,
+            "name": name,
+            "card_url": card_url,
+            "rpc_url": rpc_url,
+            "skills": skills,
+            "institution": institution,
+            "registered_at": registered_at,
+            "registered_by": registered_by,
+            "owner_session_id": owner_session_id,
+        }.items():
+            object.__setattr__(self, key, value)
+        object.__setattr__(self, "_policy", policy)
+
+    @property
+    def policy(self) -> AgentPolicy:
+        return self._policy
 
 
 @dataclass(frozen=True)
@@ -142,6 +181,11 @@ async def register_agent(
             f"카드가 광고한 URL 이 등록 URL 과 다르다: {interface.url or '(없음)'}",
         )
 
+    try:
+        policy = parse_card_policy(card)
+    except PolicyError as error:
+        return reject(error.code, str(error))
+
     agent_id = path.rsplit("/", 1)[-1]
     owner_session_id = None if registered_by == SEED_REGISTERED_BY else session_id
     if get_agent(agent_id, session_id=owner_session_id) is not None:
@@ -154,6 +198,7 @@ async def register_agent(
         # 레지스트리가 아는 통신 주소는 이 URL 하나다 — 실서비스 전환은 이 값의 교체다 (ADR-007)
         rpc_url=interface.url,
         skills=_skills(card),
+        policy=policy,
         institution=ALLOWED_AGENT_PATHS[path],
         registered_at=now(),
         registered_by=registered_by,
@@ -231,6 +276,42 @@ def get_agent(agent_id: str, *, session_id: str | None = None) -> RegisteredAgen
     return _to_agent(row) if row is not None else None
 
 
+def find_by_capability(
+    capability_id: str,
+    *,
+    session_id: str | None = None,
+    institution: str | None = None,
+) -> list[RegisteredAgent]:
+    """광고와 정책 선언이 일치하는 등록 기관만 capability 후보로 돌려준다."""
+    from server.orchestrator import capabilities
+
+    if not capabilities.is_known(capability_id):
+        return []
+
+    clauses = [
+        "owner_session_id IS NULL"
+        if session_id is None
+        else "(owner_session_id IS NULL OR owner_session_id = ?)"
+    ]
+    params: list[str] = [] if session_id is None else [session_id]
+    if institution is not None:
+        clauses.append("institution = ?")
+        params.append(institution)
+    with connect() as conn:
+        rows = conn.execute(
+            f"SELECT * FROM agents WHERE {' AND '.join(clauses)} ORDER BY registered_at, id",
+            params,
+        ).fetchall()
+
+    agents = [_to_agent(row) for row in rows]
+    return [
+        agent
+        for agent in agents
+        if capability_id in {skill["id"] for skill in agent.skills}
+        and agent.policy.declares(capability_id)
+    ]
+
+
 def _normalize(card_url: str) -> tuple[str, str, str]:
     """입력을 (베이스 URL, host, 경로)로 정규화한다.
 
@@ -261,15 +342,16 @@ def _skills(card: AgentCard) -> list[dict]:
 def _insert(agent: RegisteredAgent) -> None:
     with connect() as conn:
         conn.execute(
-            "INSERT INTO agents (id, name, card_url, rpc_url, skills, institution,"
+            "INSERT INTO agents (id, name, card_url, rpc_url, skills, policy, institution,"
             " registered_at, registered_by, owner_session_id)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 agent.id,
                 agent.name,
                 agent.card_url,
                 agent.rpc_url,
                 json.dumps(agent.skills, ensure_ascii=False),
+                json.dumps(policy_to_json(agent.policy), ensure_ascii=False),
                 agent.institution,
                 agent.registered_at,
                 agent.registered_by,
@@ -285,6 +367,7 @@ def _to_agent(row) -> RegisteredAgent:
         card_url=row["card_url"],
         rpc_url=row["rpc_url"],
         skills=json.loads(row["skills"]),
+        policy=policy_from_json(json.loads(row["policy"])),
         institution=row["institution"],
         registered_at=row["registered_at"],
         registered_by=row["registered_by"],

@@ -68,6 +68,30 @@ async def empty_client():
         yield http_client
 
 
+@pytest.fixture
+async def no_policy_client():
+    """기존 등록 검증은 통과하지만 Baton 정책 확장이 없는 카드."""
+    card = build_agent_card(
+        name="명의보호 무정책 기관",
+        description="정책 확장 없음",
+        base_url=BASE_URL,
+        mount_path=CREDIT_GUARD_PATH,
+        skills=[
+            AgentSkill(
+                id="register_identity_theft_block",
+                name="명의도용 차단 등록",
+                description="d",
+                tags=["identity"],
+            )
+        ],
+    )
+    parent = FastAPI()
+    parent.mount(CREDIT_GUARD_PATH, create_agent_app(card=card, executor=DummyExecutor()))
+    transport = httpx.ASGITransport(app=parent)
+    async with httpx.AsyncClient(transport=transport, base_url=BASE_URL, timeout=10) as http_client:
+        yield http_client
+
+
 async def _register(client, card_url: str, registered_by: str = "corp"):
     return await registry.register_agent(
         card_url=card_url,
@@ -106,6 +130,7 @@ async def test_registration_is_persisted_and_audited(client):
     assert row["rpc_url"] == f"{CREDIT_GUARD_URL}/"
     assert row["registered_by"] == "corp"
     assert row["owner_session_id"] == SESSION_ID
+    assert row["policy"] != "{}"
 
     details = _events(audit.AGENT_REGISTERED)
     assert len(details) == 1
@@ -172,6 +197,15 @@ async def test_rejects_a_card_advertising_another_url(swapped_card_client):
     assert registry.get_agent("bank-a") is None
 
 
+async def test_rejects_and_audits_a_card_without_policy(no_policy_client):
+    result = await _register(no_policy_client, CREDIT_GUARD_URL)
+
+    assert not result.accepted
+    assert result.reason_code == "policy_missing"
+    assert registry.get_agent("credit-guard", session_id=SESSION_ID) is None
+    assert _events(audit.AGENT_REGISTRATION_REJECTED)[0]["reason_code"] == "policy_missing"
+
+
 async def test_rejects_a_duplicate_registration(client):
     assert (await _register(client, CREDIT_GUARD_URL)).accepted
 
@@ -216,6 +250,36 @@ async def test_seed_registers_three_agents_without_credit_guard(client):
     assert agent_ids == {"bank-a", "bank-b", "fss-relief"}
     assert registry.get_agent("credit-guard") is None
     assert all(agent.owner_session_id is None for agent in registry.list_agents(session_id=SESSION_ID))
+    assert all(agent.policy.skills for agent in registry.list_agents(session_id=SESSION_ID))
+
+
+async def test_finds_registered_agents_by_capability_and_institution(client):
+    await registry.seed_registry(base_url=BASE_URL, http_client=client)
+
+    assert [agent.id for agent in registry.find_by_capability("file_relief_claim")] == [
+        "bank-a"
+    ]
+    assert [
+        agent.id
+        for agent in registry.find_by_capability(
+            "suspend_fraud_account", institution="은행B"
+        )
+    ] == ["bank-b"]
+    assert registry.find_by_capability("suspend_fraud_account", institution="은행A") == []
+    assert registry.find_by_capability("register_identity_theft_block") == []
+    assert registry.find_by_capability("explain_deadlines") == []
+
+
+async def test_session_agent_becomes_discoverable_after_registration(client):
+    await registry.seed_registry(base_url=BASE_URL, http_client=client)
+    assert (await _register(client, CREDIT_GUARD_URL)).accepted
+
+    assert [
+        agent.id
+        for agent in registry.find_by_capability(
+            "register_identity_theft_block", session_id=SESSION_ID
+        )
+    ] == ["credit-guard"]
 
 
 async def test_seed_goes_through_the_same_validation(client, monkeypatch):

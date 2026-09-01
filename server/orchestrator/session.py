@@ -120,10 +120,21 @@ def acquire_execution(session_id: str) -> bool:
     with connect() as conn:
         cursor = conn.execute(
             "UPDATE sessions SET execution_state = 'running'"
-            " WHERE id = ? AND execution_state = 'idle'",
+            " WHERE id = ? AND execution_state IN ('idle', 'waiting_input')",
             (session_id,),
         )
     return cursor.rowcount == 1
+
+
+def pause_execution(session_id: str) -> None:
+    with connect() as conn:
+        cursor = conn.execute(
+            "UPDATE sessions SET execution_state = 'waiting_input'"
+            " WHERE id = ? AND execution_state = 'running'",
+            (session_id,),
+        )
+    if cursor.rowcount != 1:
+        raise ValueError("running 상태의 세션만 입력 대기로 전환할 수 있다")
 
 
 def finish_execution(session_id: str, state: str) -> None:

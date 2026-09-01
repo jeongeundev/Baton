@@ -77,6 +77,16 @@ CREATE TABLE IF NOT EXISTS works (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS delegations (
+    id TEXT PRIMARY KEY, session_id TEXT NOT NULL, work_id TEXT NOT NULL,
+    workflow_id TEXT NOT NULL, step_id TEXT NOT NULL, agent_id TEXT NOT NULL,
+    capability_id TEXT NOT NULL, a2a_task_id TEXT, a2a_context_id TEXT,
+    state TEXT NOT NULL, sent_fields TEXT NOT NULL, blocked_fields TEXT NOT NULL,
+    needs TEXT, reply TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_delegations_step
+    ON delegations (session_id, workflow_id, step_id);
+
 CREATE TABLE IF NOT EXISTS profiles (
     session_id TEXT PRIMARY KEY,
     nonce      BLOB NOT NULL,
@@ -90,6 +100,7 @@ CREATE TABLE IF NOT EXISTS agents (
     card_url      TEXT NOT NULL,
     rpc_url       TEXT NOT NULL,
     skills        TEXT NOT NULL,
+    policy        TEXT NOT NULL DEFAULT '{}',
     institution   TEXT,
     registered_at TEXT NOT NULL,
     registered_by TEXT NOT NULL,
@@ -125,6 +136,9 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE sessions ADD COLUMN execution_state TEXT NOT NULL DEFAULT 'idle'"
             )
+        work_columns = {row["name"] for row in conn.execute("PRAGMA table_info(works)")}
+        if "workflow_id" not in work_columns:
+            conn.execute("ALTER TABLE works ADD COLUMN workflow_id TEXT")
         agent_columns = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
         if "owner_session_id" not in agent_columns:
             # 기존 전역 레지스트리는 seed 로 간주한다. SQLite 는 기본 키 제거를 지원하지
@@ -147,6 +161,10 @@ def init_db() -> None:
                 WHERE registered_by = 'seed';
                 """
             )
+        if "policy" not in agent_columns:
+            conn.execute("ALTER TABLE agents ADD COLUMN policy TEXT NOT NULL DEFAULT '{}'")
+            # 정책 도입 전 등록된 행은 새 등록 심사를 통과한 적이 없으므로 보존하지 않는다.
+            conn.execute("DELETE FROM agents")
         conn.executescript(
             """
             CREATE UNIQUE INDEX IF NOT EXISTS idx_agents_global_id

@@ -6,7 +6,7 @@
 
 - `/CLAUDE.md`
 - `/docs/ARCHITECTURE.md` — orchestrator 트리의 `work.py` 줄, 「데이터 흐름」의 [실행] 단계
-- `/docs/ADR.md` — ADR-009(긴급 위임은 병렬 디스패치 + 시한 Work), ADR-005
+- `/docs/adr/README.md` — ADR-009(긴급 위임은 병렬 디스패치 + 시한 Work), ADR-005
 - `/docs/PROCESS.md` — **「시한 통합표」 절 전체**(T1~T14)와 그 아래 "'즉시'·'지체 없이'로만 규정된 것" 문단. 이 step 의 사실 근거는 전부 여기 있다.
 - `/docs/PRD.md` — 「심사자 여정」 6번(대응 플랜: 완료 항목 / 남은 항목)
 - **이전 step 산출물**: `/server/orchestrator/db.py`, `/server/orchestrator/audit.py`, `/server/tests/conftest.py`

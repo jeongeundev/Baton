@@ -8,7 +8,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `docs/UI_GUIDE.md` — 색상·컴포넌트·레이아웃 규칙과 안티패턴
-- `docs/PRD.md` — 심사자 여정 2번(진단 카드 문구), `docs/ARCHITECTURE.md`, `docs/ADR.md`
+- `docs/PRD.md` — 심사자 여정 2번(진단 카드 문구), `docs/ARCHITECTURE.md`, `docs/adr/README.md`
 - `web/src/types/api.ts`, `web/src/lib/api.ts` — step 0 의 API 클라이언트
 - `web/src/lib/session-storage.ts`, `web/src/components/DemoNoticeBanner.tsx`,
   `web/src/app/page.tsx` — step 1 산출물

@@ -8,7 +8,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `docs/PRD.md` — **심사자 여정 6번의 대비 문구**와 핵심기능 5·7
-- `docs/ADR.md` — ADR-003(brain 은 읽기·종합 전용 tool runner), ADR-004
+- `docs/adr/README.md` — ADR-003(brain 은 읽기·종합 전용 tool runner), ADR-004
 - `docs/PROCESS.md` — 「시한 통합표」와 467행 부근의 **대응 플랜 문구 교정 항목**
   ("신청서류(신분증 사본 포함) 제출 — 은행이 요청하면 사건사고사실확인원 추가")
 - `docs/ARCHITECTURE.md`, `docs/UI_GUIDE.md`

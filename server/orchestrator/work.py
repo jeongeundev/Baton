@@ -20,6 +20,7 @@ class WorkStatus(StrEnum):
     DIAGNOSED = "diagnosed"
     IN_PROGRESS = "in_progress"
     AWAITING_APPROVAL = "awaiting_approval"
+    AWAITING_INPUT = "awaiting_input"
     FILED = "filed"
     CONFIRMED = "confirmed"
     FAILED = "failed"
@@ -30,6 +31,7 @@ STATUS_LABELS: dict[WorkStatus, str] = {
     WorkStatus.DIAGNOSED: "진단됨",
     WorkStatus.IN_PROGRESS: "대응중",
     WorkStatus.AWAITING_APPROVAL: "승인대기",
+    WorkStatus.AWAITING_INPUT: "추가 확인 대기",
     WorkStatus.FILED: "접수됨",
     WorkStatus.CONFIRMED: "확인됨",
     WorkStatus.FAILED: "실패",
@@ -49,9 +51,12 @@ class WorkKind(StrEnum):
 ALLOWED_TRANSITIONS: dict[WorkStatus, frozenset[WorkStatus]] = {
     WorkStatus.DIAGNOSED: frozenset({WorkStatus.IN_PROGRESS, WorkStatus.FAILED}),
     WorkStatus.IN_PROGRESS: frozenset(
-        {WorkStatus.AWAITING_APPROVAL, WorkStatus.FILED, WorkStatus.FAILED}
+        {WorkStatus.AWAITING_APPROVAL, WorkStatus.AWAITING_INPUT, WorkStatus.FILED, WorkStatus.FAILED}
     ),
     WorkStatus.AWAITING_APPROVAL: frozenset(
+        {WorkStatus.IN_PROGRESS, WorkStatus.FILED, WorkStatus.FAILED}
+    ),
+    WorkStatus.AWAITING_INPUT: frozenset(
         {WorkStatus.IN_PROGRESS, WorkStatus.FILED, WorkStatus.FAILED}
     ),
     WorkStatus.FILED: frozenset({WorkStatus.CONFIRMED, WorkStatus.FAILED}),
@@ -84,6 +89,7 @@ class Work:
     detail: dict
     created_at: str
     updated_at: str
+    workflow_id: str | None = None
 
 
 def create_work(
@@ -95,6 +101,7 @@ def create_work(
     detail: dict,
     agent_id: str | None = None,
     due_at: str | None = None,
+    workflow_id: str | None = None,
 ) -> Work:
     if status is not INITIAL_STATUS[kind]:
         raise ValueError(f"{kind} 의 시작 상태는 {INITIAL_STATUS[kind]} 다 (요청: {status})")
@@ -111,12 +118,13 @@ def create_work(
         detail=detail,
         created_at=created_at,
         updated_at=created_at,
+        workflow_id=workflow_id,
     )
 
     with connect() as conn:
         conn.execute(
             "INSERT INTO works (id, session_id, kind, title, status, agent_id, due_at, detail,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " created_at, updated_at, workflow_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 work.id,
                 work.session_id,
@@ -128,6 +136,7 @@ def create_work(
                 json.dumps(work.detail, ensure_ascii=False),
                 work.created_at,
                 work.updated_at,
+                work.workflow_id,
             ),
         )
 
@@ -178,6 +187,7 @@ def transition(work_id: str, to_status: WorkStatus, *, detail_patch: dict | None
         detail=detail,
         created_at=current.created_at,
         updated_at=updated_at,
+        workflow_id=current.workflow_id,
     )
 
 
@@ -208,6 +218,7 @@ def _to_work(row) -> Work:
         detail=json.loads(row["detail"]),
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        workflow_id=row["workflow_id"],
     )
 
 

@@ -41,6 +41,7 @@ CREDIT_GUARD_REQUEST = {
         "resident_registration_number": "910417-1234567",
         "mobile_phone": "010-2345-6789",
         "phone": "02-3456-7890",
+        "address": "서울특별시 중구 세종대로 110",
     },
 }
 
@@ -175,8 +176,9 @@ async def test_a2a_client_talks_to_a_mounted_agent_over_real_http(live_base_url)
         )
         envelope = None
         async for event in client.send_message(SendMessageRequest(message=message)):
-            envelope = get_data_parts(event.message.parts)[0]
-            break
+            if event.WhichOneof("payload") == "task":
+                envelope = get_data_parts(event.task.artifacts[0].parts)[0]
+                break
 
     assert envelope is not None, "응답이 없다"
     assert envelope["status"] == "ok"

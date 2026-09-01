@@ -15,6 +15,7 @@ from server.agents.common import llm
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
 from server.agents.common.executor import BatonAgentExecutor
+from server.agents.common.policy import policy_extension
 
 MOUNT_PATH = "/agents/bank-b"
 NAME = "은행B (입금·사기이용계좌 은행)"
@@ -38,6 +39,36 @@ SKILLS = [
         tags=["fraud", "suspension"],
     )
 ]
+
+POLICY = policy_extension(
+    skills={
+        "suspend_fraud_account": {
+            "requires": [
+                "requester_institution",
+                "requester_receipt_number",
+                "target_account.bank",
+                "target_account.account_number",
+                "request_reason",
+                "victim.name",
+                "victim.birth_date",
+                "victim.contact",
+                "officer.name",
+                "officer.position",
+                "officer.contact",
+                "deposit.occurred_at",
+                "deposit.amount_krw",
+            ],
+            "optional": [],
+            "purpose": "송금은행의 지급정지 요청 접수 (법 제3조제4항·제4조제1항, 별지 제2호서식)",
+        }
+    },
+    shares={
+        "receipt_number": {
+            "to": ["*"],
+            "reason": "지급정지 접수 사실은 요청 주체와 피해자에게 제시할 수 있다",
+        }
+    },
+)
 
 GROUNDS_SCHEMA = {
     "type": "object",
@@ -75,7 +106,7 @@ class BankBExecutor(BatonAgentExecutor):
         self._seq += 1
         return f"{RECEIPT_PREFIX}-{today:%Y%m%d}-{self._seq:04d}"
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
+    async def handle(self, skill_id: str, payload: dict, prior: dict | None = None) -> dict:
         return await self._suspend_fraud_account(payload)
 
     async def _suspend_fraud_account(self, payload: dict) -> dict:
@@ -193,5 +224,6 @@ def create_app(*, base_url: str) -> FastAPI:
         base_url=base_url,
         mount_path=MOUNT_PATH,
         skills=SKILLS,
+        extensions=[POLICY],
     )
     return create_agent_app(card=card, executor=BankBExecutor())

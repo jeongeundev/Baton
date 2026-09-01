@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — `server/agents/common/`의 역할("A2A 서버 래퍼 + 에이전트 템플릿 골격 — 모든 에이전트가 이 골격에서 생성됨을 구조로 증명")
-- `/docs/ADR.md` — ADR-001(A2A 프로토콜 채택), ADR-004(데이터 이원화), ADR-008(이기종 에이전트 혼합)
+- `/docs/adr/README.md` — ADR-001(A2A 프로토콜 채택), ADR-004(데이터 이원화), ADR-008(이기종 에이전트 혼합)
 - `/docs/PRD.md` — 에이전트 구성 표(에이전트 4종과 각자의 스킬)
 - `/CLAUDE.md` — CRITICAL 규칙
 - `/server/pyproject.toml`, `/server/tests/test_smoke.py` — step 0에서 만든 패키지 골격과 테스트 관례

@@ -8,7 +8,7 @@
 
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
-- `docs/ADR.md` — **ADR-006(동의·위임장은 결정론적 코드로 강제)**, ADR-009, ADR-013, ADR-014
+- `docs/adr/README.md` — **ADR-006(동의·위임장은 결정론적 코드로 강제)**, ADR-009, ADR-013, ADR-014
 - `docs/PRD.md` — 심사자 여정 3·4·5, 핵심기능 3(승인 2회 원칙), 보안 4계층
 - `docs/ARCHITECTURE.md`, `docs/UI_GUIDE.md`
 - `web/src/lib/api.ts`, `web/src/types/api.ts` — step 0

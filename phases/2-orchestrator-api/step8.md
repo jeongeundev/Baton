@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — `orchestrator/brain.py` 의 역할, 「호출 보호」
-- `/docs/ADR.md` — **ADR-003**(Claude API + SDK Tool Runner), ADR-006, ADR-012
+- `/docs/adr/README.md` — **ADR-003**(Claude API + SDK Tool Runner), ADR-006, ADR-012
 - `/docs/PRD.md` — 심사자 여정 6번(완료 화면과 대응 플랜), 「핵심 기능」 4·5
 - `server/agents/common/llm.py` — 이 저장소가 Anthropic SDK 를 쓰는 방식(lazy 클라이언트, 키 부재 시
   호출 시점 예외). **참고만 하고 import 하지 마라** — 그것은 에이전트 골격이다
@@ -55,7 +55,7 @@ SDK 의 현재 tool runner API 를 **문서로 확인한 뒤** 사용하라 — 
 - 무엇보다 **구조로 막아라** — 도구가 읽기 전용이면 최악의 경우에도 답변 문구가 틀릴 뿐, 위임이
   일어나지 않는다 (CLAUDE.md CRITICAL)
 
-### `docs/ADR.md` — ADR-003 갱신
+### `docs/adr/README.md` — ADR-003 갱신
 
 ADR-003 은 "오케스트레이터의 루프(라우팅→위임→협상→종합)를 tool runner 로 구현한다"고 적혀 있다.
 실제로는 라우팅·위임이 결정론적 코드로 들어갔고 brain 은 읽기·종합만 한다. **결정(Claude API +

@@ -6,7 +6,7 @@
 
 - `/CLAUDE.md` — CRITICAL 규칙, 특히 「범위 밖 필드 차단(minimize)은 결정론적 코드로 강제하고 테스트로 증명하라」
 - `/docs/ARCHITECTURE.md` — 「핵심 원칙」의 결정론적 안전장치
-- `/docs/ADR.md` — ADR-004(데이터 이원화), ADR-005(감사 로그의 증거력), ADR-006(Scope·Audit·Reversal)
+- `/docs/adr/README.md` — ADR-004(데이터 이원화), ADR-005(감사 로그의 증거력), ADR-006(Scope·Audit·Reversal)
 - `/docs/PROCESS.md` — 각 기관 서식의 항목 구성 (범위표의 근거)
 - `/server/orchestrator/minimize.py` — 이 step 의 유일한 수정 대상
 - `/server/tests/test_minimize.py` — 기존 테스트 스타일

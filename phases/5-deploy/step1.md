@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — "시스템 구성 (배포 형태 그대로)" 절
-- `/docs/ADR.md` — ADR-007(배포는 단일 서버 컨테이너 + Vercel), ADR-001(A2A 는 실제 HTTP)
+- `/docs/adr/README.md` — ADR-007(배포는 단일 서버 컨테이너 + Vercel), ADR-001(A2A 는 실제 HTTP)
 - `server/run.py` — 에이전트 4종과 모의 마이데이터 서버를 한 프로세스에 마운트하는 일괄 기동 진입점
 - `server/tests/test_run.py` — 마운트 경로·카드 URL·`/health` 를 검증하는 기존 테스트
 - `server/pyproject.toml` — 서버 의존성 정의 (`[tool.setuptools] packages = []` 인 이유를 주석에서 확인하라)

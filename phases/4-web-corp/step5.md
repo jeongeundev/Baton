@@ -6,7 +6,7 @@
 
 - `/CLAUDE.md` — CRITICAL 규칙
 - `/docs/PRD.md` — "심사자 여정" 1·7번, "셀프 데모 온보딩: 심사자 30초 내 착수"
-- `/docs/ADR.md` — **ADR-011(사용자 보드와 기업 요청함은 같은 스트림의 두 관점)**, ADR-008
+- `/docs/adr/README.md` — **ADR-011(사용자 보드와 기업 요청함은 같은 스트림의 두 관점)**, ADR-008
 - `/docs/UI_GUIDE.md`
 - `/web/src/components/CorpConsole.tsx` — step 1 의 셸. 탭 전환 함수와 공통 상태가 여기 있다
 - `/web/src/components/AgentRegistry.tsx` — step 2

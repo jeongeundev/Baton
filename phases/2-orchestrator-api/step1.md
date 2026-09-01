@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — 「상태 관리」절
-- `/docs/ADR.md` — ADR-005(SQLite + SSE), ADR-004
+- `/docs/adr/README.md` — ADR-005(SQLite + SSE), ADR-004
 - `/docs/PRD.md` — 「심사 제약」의 "세션당 LLM 호출 제한", 「MVP 제외 사항」의 고정 테스트 계정
 - `server/orchestrator/db.py` — 단일 스키마. 테이블은 여기서만 정의된다
 - `server/orchestrator/audit.py` — 이벤트 type 상수와 `record()`

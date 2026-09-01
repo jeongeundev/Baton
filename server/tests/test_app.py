@@ -23,7 +23,8 @@ async def _call(app: FastAPI, parts: list) -> dict:
         client = await factory.create_from_url(AGENT_URL)
         message = Message(role=Role.ROLE_USER, message_id="m-1", parts=parts)
         async for event in client.send_message(SendMessageRequest(message=message)):
-            return get_data_parts(event.message.parts)[0]
+            if event.WhichOneof("payload") == "task":
+                return get_data_parts(event.task.artifacts[0].parts)[0]
     raise AssertionError("응답이 없다")
 
 

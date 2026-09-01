@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — **CRITICAL: mock 데이터는 소유 디렉토리 내부에만**
-- `/docs/ADR.md` — ADR-004(데이터 이원화), ADR-010(모의 마이데이터 서버는 표준 API 규격 호환)
+- `/docs/adr/README.md` — ADR-004(데이터 이원화), ADR-010(모의 마이데이터 서버는 표준 API 규격 호환)
 - `/docs/ARCHITECTURE.md` — 「데이터 흐름」의 [검진] 단계, 「핵심 원칙」의 데이터 이원화
 - `/server/mydata/server.py` — 라우트 3개의 요청/응답 **규격**(경로·필드명·인증 헤더·페이징)
 - `/server/mydata/README.md` — 규격 출처와 데모 임의값 표

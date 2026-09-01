@@ -19,7 +19,8 @@ from fastapi import FastAPI
 
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
-from server.agents.common.executor import BatonAgentExecutor, SkillPayloadError
+from server.agents.common.executor import BatonAgentExecutor, NeedsInput, SkillPayloadError
+from server.agents.common.policy import policy_extension
 
 MOUNT_PATH = "/agents/credit-guard"
 NAME = "명의보호 통합 창구 (데모용 가상 기관)"
@@ -29,6 +30,10 @@ DESCRIPTION = (
     "두 창구를 묶은 데모용 가상 기관이며, 규칙 기반으로 정형 질의만 처리한다"
 )
 REGISTRATION_PREFIX = "CGUARD"
+NOTIFICATION_PURPOSE = (
+    "차단 등록 결과와 해제 절차를 등기로 통지한다 — 이동전화 회선이 이미 도용됐을 수 있어 "
+    "문자로만 통지할 수 없다"
+)
 
 _RULES = json.loads(
     (Path(__file__).parent / "data" / "identity_block_rules.json").read_text(encoding="utf-8")
@@ -50,6 +55,22 @@ SKILLS = [
         tags=["identity", "block"],
     )
 ]
+
+POLICY = policy_extension(
+    skills={
+        "register_identity_theft_block": {
+            "requires": ["name", "resident_registration_number", "mobile_phone", "phone"],
+            "optional": ["address"],
+            "purpose": "명의도용 차단 등록 (금감원 개인정보 노출자 사고예방시스템 + KAIT M-Safer)",
+        }
+    },
+    shares={
+        "registration_number": {
+            "to": ["*"],
+            "reason": "차단 등록 사실은 본인과 관계 기관에 제시할 수 있다",
+        }
+    },
+)
 
 
 def _parse_hhmm(value: str) -> time:
@@ -99,6 +120,11 @@ def _mask_phone(number: str) -> str:
     return f"{prefix}-****-{tail}"
 
 
+def _mask_address(address: str) -> str:
+    parts = address.split()
+    return " ".join([*parts[:2], "***"]) if parts else "***"
+
+
 class CreditGuardExecutor(BatonAgentExecutor):
     skill_ids = frozenset({skill.id for skill in SKILLS})
 
@@ -114,8 +140,13 @@ class CreditGuardExecutor(BatonAgentExecutor):
         self._seq += 1
         return f"{REGISTRATION_PREFIX}-{today:%Y%m%d}-{self._seq:04d}"
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
-        return self._register_identity_theft_block(payload)
+    async def handle(
+        self, skill_id: str, payload: dict, prior: dict | None = None
+    ) -> dict | NeedsInput:
+        merged = {**(prior or {}), **payload}
+        if not merged.get("address"):
+            return NeedsInput(fields=("address",), purpose=NOTIFICATION_PURPOSE)
+        return self._register_identity_theft_block(merged)
 
     def _register_identity_theft_block(self, payload: dict) -> dict:
         _validate(payload)
@@ -136,6 +167,11 @@ class CreditGuardExecutor(BatonAgentExecutor):
                 ),
                 "mobile_phone_masked": _mask_phone(payload["mobile_phone"]),
                 "phone_masked": _mask_phone(payload["phone"]),
+            },
+            "notification": {
+                "method": "등기우편",
+                "address_masked": _mask_address(payload["address"]),
+                "reason": NOTIFICATION_PURPOSE,
             },
             "exposure_registration": _RULES["exposure_registration"],
             "msafer": {
@@ -169,5 +205,6 @@ def create_app(*, base_url: str) -> FastAPI:
         base_url=base_url,
         mount_path=MOUNT_PATH,
         skills=SKILLS,
+        extensions=[POLICY],
     )
     return create_agent_app(card=card, executor=CreditGuardExecutor())

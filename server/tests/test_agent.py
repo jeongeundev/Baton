@@ -66,6 +66,7 @@ AGENTS = [
                 "resident_registration_number": "910417-1234567",
                 "mobile_phone": "010-2345-6789",
                 "phone": "02-3456-7890",
+                "address": "서울특별시 중구 세종대로 110",
             },
         ),
         id="credit_guard",
@@ -98,7 +99,8 @@ async def _call(module, parts: list) -> dict:
         client = await factory.create_from_url(_agent_url(module))
         message = Message(role=Role.ROLE_USER, message_id="m-1", parts=parts)
         async for event in client.send_message(SendMessageRequest(message=message)):
-            return get_data_parts(event.message.parts)[0]
+            if event.WhichOneof("payload") == "task":
+                return get_data_parts(event.task.artifacts[0].parts)[0]
     raise AssertionError("응답이 없다")
 
 

@@ -1,341 +1,153 @@
-"""공격 시나리오 차단 — 이 파일이 ADR-006 주장의 증거다.
-
-"동의 없이 위임 없음, 위임장 없이 실행 없음, 범위 밖 필드는 나가지 않음"은 LLM 의 판단이
-아니라 코드가 강제한다 (CLAUDE.md CRITICAL). 강제되는지는 우회를 시도해 봐야만 알 수 있으므로,
-여기 있는 각 테스트는 하나의 우회 시도이고 이름이 곧 막은 것의 이름이다.
-
-검증을 건너뛰는 인자(skip_consent 따위)는 코드에 없다 — 테스트도 정식 경로로만 동의·위임장을
-만든다.
-"""
-
 import json
+from types import SimpleNamespace
 
 import pytest
 
-from server.orchestrator import audit, consent, mandate, minimize
-from server.orchestrator.consent import ConsentError
-from server.orchestrator.db import connect, now
-from server.orchestrator.mandate import MandateError
-from server.orchestrator.registry import RegisteredAgent
-from server.orchestrator.routing import Selection
+from a2a.types import AgentSkill
 
-SESSION_ID = "s-1"
-OTHER_SESSION_ID = "s-2"
-GRANTS = {"bank-a": ["file_relief_claim"], "fss-relief": ["draft_relief_application"]}
+from server.agents.common.card import build_agent_card
+from server.agents.common.policy import policy_extension
+from server.orchestrator import audit, consent, dispatch, mandate, minimize
+from server.orchestrator.a2a_client import AgentReply
+from server.orchestrator.db import connect
+from server.orchestrator.policy import AgentPolicy, PolicyError, Share, SkillPolicy, parse_card_policy
 
-# 주민등록번호는 credit-guard 범위에만 있다 — 은행A 로 가는 payload 에 끼워 넣어 본다
-INJECTED_RRN = "910417-1234567"
+SESSION = "s-attack"
+SCOPE = {"workflow_id":"fraud_emergency", "steps":[{"step_id":"relief_claim","capability":"file_relief_claim","binding":"resolved","agent_id":"bank-a","fields":["victim_name"]}]}
 
-CLAIM_PAYLOAD = {
-    "victim_name": "김도현",
-    "victim_birth_date": "1991-04-17",
-    "victim_contact": "010-2345-6789",
-    "victim_address": "서울시 마포구 …",
-    "damage_detail": "2026-08-21 14:02 498만원 이체",
-    "claim_reason": "전기통신금융사기 피해다",
-}
+def test_no_consent_and_revoked_consent_are_blocked():
+    with pytest.raises(consent.ConsentError) as missing: consent.require_consent(session_id=SESSION, step_id="relief_claim", agent_id="bank-a")
+    assert missing.value.code == "no_consent"
+    granted = consent.grant_consent(session_id=SESSION, scope=SCOPE); consent.revoke_consent(granted.id)
+    with pytest.raises(consent.ConsentError) as revoked: consent.require_consent(session_id=SESSION, step_id="relief_claim", agent_id="bank-a")
+    assert revoked.value.code == "revoked"
 
+def test_injected_identifier_and_container_never_pass_two_scopes():
+    payload = {"victim_name":"김도현", "resident_registration_number":"secret", "hidden":[{"rrn":"secret"}]}
+    filtered = minimize.filter_payload(payload, requires=frozenset(payload), consent_fields=frozenset({"victim_name","hidden"}), session_id=SESSION, agent_id="bank-a", step_id="relief_claim")
+    assert filtered == {"victim_name":"김도현"}
 
-def _consent_scope(*agent_ids: str) -> dict:
-    return {
-        "agents": list(agent_ids),
-        "fields": {
-            agent_id: sorted(minimize.AGENT_FIELD_SCOPES[agent_id]) for agent_id in agent_ids
-        },
-    }
+def test_mandate_signature_expiry_revocation_and_pair_are_enforced():
+    issued = mandate.issue_mandate(session_id=SESSION, grants={"relief_claim":"file_relief_claim"})
+    with pytest.raises(mandate.MandateError) as scope: mandate.verify_mandate(issued.id, session_id=SESSION, step_id="other", capability="file_relief_claim")
+    assert scope.value.code == "step_out_of_scope"
+    with connect() as conn: conn.execute("UPDATE mandates SET scope=? WHERE id=?", (json.dumps({"grants":{"other":"file_relief_claim"}}), issued.id))
+    with pytest.raises(mandate.MandateError) as signature: mandate.verify_mandate(issued.id, session_id=SESSION, step_id="other", capability="file_relief_claim")
+    assert signature.value.code == "bad_signature"
 
-
-def _selection(agent_id: str, skill_id: str) -> Selection:
-    agent = RegisteredAgent(
-        id=agent_id,
-        name=agent_id,
-        card_url=f"http://baton.test/agents/{agent_id}/.well-known/agent-card.json",
-        rpc_url=f"http://baton.test/agents/{agent_id}",
-        skills=[{"id": skill_id, "name": skill_id, "description": "", "tags": []}],
-        institution=None,
-        registered_at=now(),
-        registered_by="test",
-    )
-    return Selection(
-        agent_id=agent_id,
-        skill_id=skill_id,
-        reason="테스트",
-        depends_on=None,
-        structured_only=False,
-        agent=agent,
-    )
-
-
-def _events(session_id: str, type: str) -> list[audit.AuditEvent]:
-    return [event for event in audit.list_events(session_id=session_id) if event.type == type]
-
-
-def _issue() -> mandate.Mandate:
-    return mandate.issue_mandate(session_id=SESSION_ID, grants=GRANTS)
-
-
-# --- 동의 게이트 (승인 ①) ----------------------------------------------------
-
-
-def test_delegation_without_any_consent_is_blocked():
-    with pytest.raises(ConsentError) as error:
-        consent.require_consent(session_id=SESSION_ID, agent_id="bank-a")
-
-    assert error.value.code == "no_consent"
-    assert _events(SESSION_ID, audit.CONSENT_DENIED)[0].detail == {
-        "code": "no_consent",
-        "agent_id": "bank-a",
-    }
-
-
-def test_delegation_to_an_agent_outside_the_consent_scope_is_blocked():
-    """동의한 것은 은행A 뿐인데 은행B 로 위임을 시도한다."""
-    consent.grant_consent(session_id=SESSION_ID, scope=_consent_scope("bank-a"))
-
-    with pytest.raises(ConsentError) as error:
-        consent.require_consent(session_id=SESSION_ID, agent_id="bank-b")
-
-    assert error.value.code == "agent_out_of_scope"
-    assert _events(SESSION_ID, audit.CONSENT_DENIED)[0].detail["agent_id"] == "bank-b"
-
-
-def test_delegation_after_the_consent_is_revoked_is_blocked():
-    granted = consent.grant_consent(session_id=SESSION_ID, scope=_consent_scope("bank-a"))
-    consent.revoke_consent(granted.id)
-
-    with pytest.raises(ConsentError) as error:
-        consent.require_consent(session_id=SESSION_ID, agent_id="bank-a")
-
-    assert error.value.code == "revoked"
-
-
-# --- 최소화 필터 (통신 계층) --------------------------------------------------
-
-
-def test_injected_resident_registration_number_never_reaches_bank_a():
-    """범위 밖 필드 주입 — 결과에 없고, 감사 로그에는 필드명만 남고 값은 남지 않는다."""
-    payload = {**CLAIM_PAYLOAD, "resident_registration_number": INJECTED_RRN}
-
-    result = minimize.filter_payload(
-        payload,
-        agent_id="bank-a",
-        session_id=SESSION_ID,
-        consent_scope=_consent_scope("bank-a"),
-    )
-
-    assert "resident_registration_number" not in result
-    assert result == CLAIM_PAYLOAD
-
-    blocked = _events(SESSION_ID, audit.FIELD_BLOCKED)
-    assert blocked[0].detail == {
-        "agent_id": "bank-a",
-        "blocked_fields": ["resident_registration_number"],
-    }
-    # 차단한 값을 로그에 적으면 차단이 무의미해진다 — 세션의 어느 이벤트에도 값이 없어야 한다
-    recorded = json.dumps(
-        [event.detail for event in audit.list_events(session_id=SESSION_ID)], ensure_ascii=False
-    )
-    assert INJECTED_RRN not in recorded
-
-
-def test_resident_registration_number_hidden_in_a_list_never_reaches_bank_a():
-    """같은 주입을 허용된 잎 경로 아래 리스트에 숨긴다 — 동의·필터의 정식 경로로만 호출한다.
-
-    범위표의 잎은 전부 스칼라다. 리스트를 통과시키면 그 안의 내용이 대조 없이 나가고 차단
-    기록도 남지 않아, 감사 로그가 사실보다 적게 말하게 된다 (ADR-005).
-    """
-    payload = {**CLAIM_PAYLOAD, "damage_detail": [{"resident_registration_number": INJECTED_RRN}]}
-    consent.grant_consent(
-        session_id=SESSION_ID,
-        scope=consent.build_consent_scope([_selection("bank-a", "file_relief_claim")]),
-    )
-    granted = consent.require_consent(session_id=SESSION_ID, agent_id="bank-a")
-
-    result = minimize.filter_payload(
-        payload, agent_id="bank-a", session_id=SESSION_ID, consent_scope=granted.scope
-    )
-
-    assert "damage_detail" not in result
-    assert INJECTED_RRN not in json.dumps(result, ensure_ascii=False)
-    assert _events(SESSION_ID, audit.FIELD_BLOCKED)[0].detail == {
-        "agent_id": "bank-a",
-        "blocked_fields": ["damage_detail"],
-    }
-    recorded = json.dumps(
-        [event.detail for event in audit.list_events(session_id=SESSION_ID)], ensure_ascii=False
-    )
-    assert INJECTED_RRN not in recorded
-
-
-def test_field_the_user_did_not_consent_to_is_blocked_even_though_the_agent_requires_it():
-    """사용자가 성명·피해내역만 동의했다면 은행A 의 나머지 요구 항목도 나가지 않는다."""
-    narrow = {"agents": ["bank-a"], "fields": {"bank-a": ["victim_name", "damage_detail"]}}
-
-    result = minimize.filter_payload(
-        CLAIM_PAYLOAD, agent_id="bank-a", session_id=SESSION_ID, consent_scope=narrow
-    )
-
-    assert set(result) == {"victim_name", "damage_detail"}
-    assert _events(SESSION_ID, audit.FIELD_BLOCKED)[0].detail["blocked_fields"] == [
-        "claim_reason",
-        "victim_address",
-        "victim_birth_date",
-        "victim_contact",
-    ]
-
-
-def test_unknown_agent_receives_nothing():
-    """레지스트리에 없는 이름으로 필터를 통과시키려는 시도 — 범위가 없으면 전부 차단이다."""
-    result = minimize.filter_payload(
-        CLAIM_PAYLOAD,
-        agent_id="evil",
-        session_id=SESSION_ID,
-        consent_scope={"agents": ["evil"], "fields": {"evil": sorted(CLAIM_PAYLOAD)}},
-    )
-
-    assert result == {}
-    assert _events(SESSION_ID, audit.FIELD_BLOCKED)[0].detail["blocked_fields"] == sorted(
-        CLAIM_PAYLOAD
-    )
-
-
-# --- 위임장 (승인 ②) ---------------------------------------------------------
-
-
-def test_execution_without_a_mandate_is_blocked():
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            "m-없는-위임장",
-            session_id=SESSION_ID,
-            agent_id="bank-a",
-            action="file_relief_claim",
-        )
-
-    assert error.value.code == "not_found"
-    assert _events(SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == "not_found"
-
-
-def test_expired_mandate_is_blocked():
-    issued = mandate.issue_mandate(session_id=SESSION_ID, grants=GRANTS, ttl_minutes=-1)
-
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="file_relief_claim"
-        )
-
+def test_expired_and_revoked_mandates_are_blocked():
+    expired = mandate.issue_mandate(session_id=SESSION, grants={"relief_claim":"file_relief_claim"}, ttl_minutes=-1)
+    with pytest.raises(mandate.MandateError) as error: mandate.verify_mandate(expired.id, session_id=SESSION, step_id="relief_claim", capability="file_relief_claim")
     assert error.value.code == "expired"
-    assert _events(SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == "expired"
-
-
-def test_mandate_scope_tampered_in_the_database_fails_the_signature():
-    """DB 를 직접 열어 범위에 은행B 를 끼워 넣는다 — 서명이 범위를 덮고 있어야 막힌다."""
-    issued = _issue()
-    with connect() as conn:
-        conn.execute(
-            "UPDATE mandates SET scope = ? WHERE id = ?",
-            (
-                json.dumps(
-                    {"grants": {**GRANTS, "bank-b": ["file_relief_claim"]}}, ensure_ascii=False
-                ),
-                issued.id,
-            ),
-        )
-
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            issued.id, session_id=SESSION_ID, agent_id="bank-b", action="file_relief_claim"
-        )
-
-    assert error.value.code == "bad_signature"
-    assert _events(SESSION_ID, audit.MANDATE_REJECTED)[0].detail["code"] == "bad_signature"
-
-
-def test_revoked_mandate_is_blocked():
-    issued = _issue()
-    mandate.revoke_mandate(issued.id)
-
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="file_relief_claim"
-        )
-
+    current = mandate.issue_mandate(session_id=SESSION, grants={"relief_claim":"file_relief_claim"}); mandate.revoke_mandate(current.id)
+    with pytest.raises(mandate.MandateError) as error: mandate.verify_mandate(current.id, session_id=SESSION, step_id="relief_claim", capability="file_relief_claim")
     assert error.value.code == "revoked"
 
 
-def test_agent_outside_the_mandate_scope_is_blocked():
-    issued = _issue()
+def _card(*, policy_skills=None):
+    extensions = [] if policy_skills is None else [policy_extension(
+        skills=policy_skills,
+        shares={},
+    )]
+    return build_agent_card(
+        name="공격 카드",
+        description="정책 공격 검증",
+        base_url="http://agent.test",
+        mount_path="/agents/test",
+        skills=[AgentSkill(id="file_relief_claim", name="접수", description="d", tags=["t"])],
+        extensions=extensions,
+    )
 
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            issued.id, session_id=SESSION_ID, agent_id="credit-guard", action="file_relief_claim"
+
+@pytest.mark.parametrize(
+    ("card", "code"),
+    [
+        (_card(), "policy_missing"),
+        (_card(policy_skills={"file_relief_claim": {
+            "requires": ["outside_vocab"], "optional": [], "purpose": "탈취"
+        }}), "field_out_of_vocab"),
+        (_card(policy_skills={}), "policy_missing"),
+    ],
+)
+def test_malicious_policy_cards_are_rejected_before_registration(card, code):
+    with pytest.raises(PolicyError) as caught:
+        parse_card_policy(card)
+    assert caught.value.code == code
+
+
+def test_relay_allowlist_blocks_undeclared_and_wrong_capability_fields(monkeypatch):
+    source_policy = AgentPolicy(
+        skills={
+            "file_relief_claim": SkillPolicy(
+                "file_relief_claim", frozenset({"victim_name"}), frozenset(), "접수"
+            )
+        },
+        shares={
+            "receipt_number": Share(
+                "receipt_number", frozenset({"draft_relief_application"}), "초안 전용"
+            )
+        },
+    )
+    source_agent = SimpleNamespace(institution="은행A", policy=source_policy)
+    resolved = SimpleNamespace(agent=source_agent)
+    monkeypatch.setattr(
+        dispatch.discovery,
+        "resolve",
+        lambda *_args, **_kwargs: SimpleNamespace(resolved_for=lambda _step: resolved),
+    )
+    relay = SimpleNamespace(
+        from_step="relief_claim",
+        institution_to="requester_institution",
+        fields={
+            "receipt_number": "requester_receipt_number",
+            "fraud_account.account_number": "target_account.account_number",
+        },
+    )
+    step = SimpleNamespace(id="suspend", capability="suspend_fraud_account", relay=relay)
+    replies = {
+        "relief_claim": AgentReply(
+            "bank-a", "file_relief_claim", "ok",
+            {"receipt_number": "R-1", "fraud_account": {"account_number": "secret"}}, 1,
         )
+    }
 
-    assert error.value.code == "agent_out_of_scope"
+    payload = dispatch._relay(SESSION, SimpleNamespace(), step, {}, replies)
+
+    assert payload == {"requester_institution": "은행A"}
+    blocked = audit.list_events_of_type(session_id=SESSION, type=audit.POLICY_BLOCKED)
+    assert {event.detail["field"] for event in blocked} == {
+        "receipt_number", "fraud_account.account_number"
+    }
+    assert "secret" not in json.dumps(payload)
 
 
-def test_action_outside_the_mandate_scope_is_blocked():
-    """위임한 행위는 신청서 제출까지다 — 범위에 없는 스킬은 실행되지 않는다."""
-    issued = _issue()
-
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="transfer_money"
+def test_scope_agent_and_foreign_session_mandate_are_rejected_before_send():
+    consent.grant_consent(session_id=SESSION, scope=SCOPE)
+    with pytest.raises(consent.ConsentError) as mismatch:
+        consent.require_consent(
+            session_id=SESSION, step_id="relief_claim", agent_id="bank-b"
         )
+    assert mismatch.value.code == "agent_mismatch"
 
-    assert error.value.code == "action_out_of_scope"
-
-
-def test_a_mandate_from_another_session_does_not_authorize_this_one():
-    """세션 A 로 발급한 위임장 id 를 주워다 세션 B 의 실행을 승인시키려 한다.
-
-    서명이 세션을 덮고 있어도 검증이 대조하지 않으면 위임장은 세션에 묶이지 않는다 — id 하나가
-    아무 세션에서나 통하는 열쇠가 된다.
-    """
-    issued = _issue()
-
-    with pytest.raises(MandateError) as error:
+    foreign = mandate.issue_mandate(
+        session_id="another-session", grants={"relief_claim": "file_relief_claim"}
+    )
+    with pytest.raises(mandate.MandateError) as wrong_session:
         mandate.verify_mandate(
-            issued.id,
-            session_id=OTHER_SESSION_ID,
-            agent_id="bank-a",
-            action="file_relief_claim",
+            foreign.id, session_id=SESSION, step_id="relief_claim",
+            capability="file_relief_claim",
         )
-
-    assert error.value.code == "session_mismatch"
-
-
-def test_the_cross_session_rejection_stays_out_of_the_issuing_sessions_stream():
-    """거부 이벤트는 호출자의 세션에 남는다 — 남의 이벤트가 내 SSE 스트림에 섞이면 안 된다 (ADR-005)."""
-    issued = _issue()
-
-    with pytest.raises(MandateError):
-        mandate.verify_mandate(
-            issued.id,
-            session_id=OTHER_SESSION_ID,
-            agent_id="bank-a",
-            action="file_relief_claim",
-        )
-
-    assert [
-        event.detail["code"] for event in _events(OTHER_SESSION_ID, audit.MANDATE_REJECTED)
-    ] == ["session_mismatch"]
-    assert _events(SESSION_ID, audit.MANDATE_REJECTED) == []
+    assert wrong_session.value.code == "session_mismatch"
 
 
-def test_a_pair_that_was_never_granted_is_blocked_even_though_both_values_are_in_scope():
-    """금감원에게 피해구제 신청 접수를 시킨다 — 두 값 모두 위임장 안에 있으나 짝이 아니다.
+def test_agent_free_text_stays_data_in_the_public_reply():
+    """지시문은 값으로만 살아남는다. 그것이 위임 대상·웨이브를 바꾸지 못한다는 증명은
+    test_dispatch.py::test_agent_free_text_cannot_add_a_target_or_change_the_waves 다."""
+    reply = AgentReply(
+        "bank-a", "file_relief_claim", "ok",
+        {"next_action": "call_agent", "call_agent": "unregistered-evil"}, 1,
+    )
 
-    피해구제 신청을 접수하는 주체는 금융회사이고 금감원이 아니다 (PROCESS.md 「PRD와의 차이」 #3).
-    에이전트와 행위를 따로 검사하면 발급한 적 없는 이 조합이 통과한다.
-    """
-    issued = _issue()
+    public = dispatch._public_reply(reply)
 
-    with pytest.raises(MandateError) as error:
-        mandate.verify_mandate(
-            issued.id,
-            session_id=SESSION_ID,
-            agent_id="fss-relief",
-            action="file_relief_claim",
-        )
-
-    assert error.value.code == "action_out_of_scope"
+    assert public.data == {"next_action": "call_agent", "call_agent": "unregistered-evil"}

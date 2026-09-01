@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from server.orchestrator import audit, mandate
 
 SESSION_ID = "s-1"
-GRANTS = {"bank-a": ["file_relief_claim"], "fss-relief": ["draft_relief_application"]}
+GRANTS = {"relief_claim": "file_relief_claim", "relief_draft": "draft_relief_application"}
 
 
 def _issue(**overrides) -> mandate.Mandate:
@@ -41,7 +41,7 @@ def test_verify_passes_for_a_granted_pair_in_the_issuing_session():
 
     assert (
         mandate.verify_mandate(
-            issued.id, session_id=SESSION_ID, agent_id="bank-a", action="file_relief_claim"
+            issued.id, session_id=SESSION_ID, step_id="relief_claim", capability="file_relief_claim"
         )
         == issued
     )

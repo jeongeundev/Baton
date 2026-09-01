@@ -57,9 +57,8 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     assert diagnosed["work"]["status_label"] == "진단됨"
 
     card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
-    assert card["scope"]["grants"] == {
-        item["agent_id"]: [item["skill_id"]] for item in card["selected"]
-    }
+    assert card["scope"]["steps"] == card["steps"]
+    assert {item["step_id"] for item in card["steps"]} >= {"relief_claim", "suspend"}
     approved = await client.post(
         f"/sessions/{session_id}/consent",
         json={"fraud_type": "prosecutor_impersonation"},
@@ -69,7 +68,9 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     issued = await client.post(f"/sessions/{session_id}/mandate")
     assert issued.status_code == 201
     mandate_card = issued.json()
-    assert mandate_card["grants"] == approved.json()["scope"]["grants"]
+    assert mandate_card["grants"] == {
+        item["step_id"]: item["capability"] for item in approved.json()["scope"]["steps"]
+    }
     assert mandate_card["expires_at"]
 
     session_view = (await client.get(f"/sessions/{session_id}")).json()
@@ -130,11 +131,11 @@ async def test_unknown_session_and_situation_are_client_errors(client):
     session_id = (await _start(client))["session_id"]
 
     response = await client.get(
-        f"/sessions/{session_id}/consent-card", params={"situation": "unknown"}
+        f"/sessions/{session_id}/consent-card", params={"workflow_id": "unknown"}
     )
 
     assert response.status_code == 400
-    assert response.json()["code"] == "unknown_situation"
+    assert response.json()["code"] == "unknown_workflow"
 
 
 async def test_inbox_contains_only_items_that_need_user_judgment(client):
@@ -213,14 +214,14 @@ async def test_consent_refuses_a_situation_the_card_refused(client):
     await client.post(f"/sessions/{session_id}/diagnosis")
 
     card = await client.get(
-        f"/sessions/{session_id}/consent-card", params={"situation": "unknown"}
+        f"/sessions/{session_id}/consent-card", params={"workflow_id": "unknown"}
     )
     granted = await client.post(
         f"/sessions/{session_id}/consent",
-        params={"situation": "unknown"},
+        params={"workflow_id": "unknown"},
         json={"fraud_type": "prosecutor_impersonation"},
     )
 
     assert card.status_code == 400
     assert granted.status_code == 400
-    assert granted.json()["code"] == "unknown_situation"
+    assert granted.json()["code"] == "unknown_workflow"

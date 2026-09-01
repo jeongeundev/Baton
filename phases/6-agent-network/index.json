@@ -1,0 +1,80 @@
+{
+  "project": "Baton",
+  "phase": "6-agent-network",
+  "steps": [
+    {
+      "step": 0,
+      "name": "capabilities",
+      "status": "completed",
+      "summary": "에이전트별 필드·접수 키·결과 유형을 capability 기준의 타입 안전한 공개 어휘와 대조 테스트로 이전했다.",
+      "started_at": "2026-09-02T03:01:34+0900",
+      "completed_at": "2026-09-02T03:04:30+0900"
+    },
+    {
+      "step": 1,
+      "name": "agent-policy",
+      "status": "completed",
+      "summary": "4개 기관 Agent Card가 capability별 필수·선택 필드와 재공유 범위를 protobuf 정책 확장으로 선언한다.",
+      "started_at": "2026-09-02T03:04:30+0900",
+      "completed_at": "2026-09-02T03:10:10+0900"
+    },
+    {
+      "step": 2,
+      "name": "policy-registry",
+      "status": "completed",
+      "summary": "Agent Card 정책 확장을 결정론적으로 검증·저장하고 capability 및 기관 기준으로 등록 에이전트를 탐색한다.",
+      "started_at": "2026-09-02T03:10:10+0900",
+      "completed_at": "2026-09-02T03:17:08+0900"
+    },
+    {
+      "step": 3,
+      "name": "task-lifecycle",
+      "status": "completed",
+      "summary": "A2A 위임을 Artifact 결과와 INPUT_REQUIRED 재개를 지원하는 Task lifecycle로 전환했다.",
+      "started_at": "2026-09-02T03:17:09+0900",
+      "completed_at": "2026-09-02T03:25:27+0900"
+    },
+    {
+      "step": 4,
+      "name": "workflow-def",
+      "status": "completed",
+      "summary": "Capability 기반 workflow 타입·무결성 검증과 금융사기 진단·payload·중계·시한 선언을 단일 workflow로 통합했다.",
+      "started_at": "2026-09-02T03:25:27+0900",
+      "completed_at": "2026-09-02T03:33:36+0900"
+    },
+    {
+      "step": 5,
+      "name": "discovery",
+      "status": "completed",
+      "summary": "Capability와 workflow bind를 기준으로 인증 기관을 발견하고 pending·제외·실행 중 바인딩을 감사하는 discovery 계층을 추가했다.",
+      "started_at": "2026-09-02T03:33:36+0900",
+      "completed_at": "2026-09-02T03:37:28+0900"
+    },
+    {
+      "step": 6,
+      "name": "hub-rewire",
+      "status": "completed",
+      "summary": "허브의 동의·위임장·최소화·발견·중계·병렬 실행을 workflow step 단위 advance 상태 기계와 영속 delegation으로 전환했다.",
+      "started_at": "2026-09-02T03:37:28+0900",
+      "completed_at": "2026-09-02T03:49:59+0900"
+    },
+    {
+      "step": 7,
+      "name": "input-required",
+      "status": "completed",
+      "summary": "명의보호의 주소 추가 동의를 정책 optional 범위에서 강제하고 동일 A2A task 재개·감사·인박스까지 연결했다.",
+      "started_at": "2026-09-02T03:49:59+0900",
+      "completed_at": "2026-09-02T03:54:46+0900"
+    },
+    {
+      "step": 8,
+      "name": "journey-e2e",
+      "status": "completed",
+      "summary": "실제 HTTP 여정과 정책·동의·위임장·중계·재개 공격 반증으로 capability 기반 A2A 네트워크의 end-to-end 안전성을 검증했다.",
+      "started_at": "2026-09-02T03:54:46+0900",
+      "completed_at": "2026-09-02T04:01:38+0900"
+    }
+  ],
+  "created_at": "2026-09-02T03:01:34+0900",
+  "completed_at": "2026-09-02T04:01:38+0900"
+}

@@ -7,7 +7,7 @@
 - `/CLAUDE.md`
 - `/docs/PRD.md` — 「심사자 여정」 2번의 진단 카드 문구: **"⚠ 이상거래 의심: 오늘 14:02 498만원 이체 — 평소 패턴과 다름"**(묻기 전에 발견)
 - `/docs/ARCHITECTURE.md` — orchestrator 트리의 `diagnosis.py` 줄, 「데이터 흐름」 [검진]
-- `/docs/ADR.md` — ADR-004, ADR-012
+- `/docs/adr/README.md` — ADR-004, ADR-012
 - **이전 step 산출물**: `/server/orchestrator/profile.py`(`load_profile` 이 주는 요약 프로필 구조), `/server/orchestrator/work.py`, `/server/orchestrator/audit.py`
 - `/server/mydata/server.py` — 거래 레코드의 규격 필드(`trans_dtime`·`trans_type`·`trans_class`·`trans_amt`·`balance_amt`·`trans_memo`)와 거래유형 코드표
 

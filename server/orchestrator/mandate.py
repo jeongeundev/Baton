@@ -4,11 +4,8 @@
 그 행위는 일어나지 않는다. 우회 인자는 없다.
 
 세 가지가 위임장을 위임장으로 만든다.
-  Scope    범위는 (에이전트, 행위) 쌍이다 — grants 는 에이전트마다 그 에이전트에게 허락한
-           skill_id 목록을 갖는다. 에이전트 목록과 행위 목록을 따로 두고 각각 검사하면 둘의
-           데카르트 곱이 허가되어, 발급한 적 없는 조합(예: 금감원에게 피해구제 신청 접수 —
-           접수는 금융회사 소관이다, PROCESS.md C 영역)이 통과한다. 행위는 skill_id 다 —
-           화면의 문구가 아니라 실제로 호출될 스킬을 적어야 범위가 실행과 같은 것을 가리킨다.
+  Scope    범위는 (workflow step, capability) 쌍이다. 실행 중 기관이 정해지는 step도 같은
+           키로 승인되며, 화면 문구가 아니라 실제 호출 capability를 적는다.
   Audit    발급·철회·거부가 전부 감사 로그에 남는다. 거부는 위임장의 세션이 아니라 검증을
            요청한 세션에 남는다 — 남의 세션 이벤트가 내 SSE 스트림에 섞이면 안 된다 (ADR-005).
   Reversal 만료가 있고, 그 전에도 언제든 철회할 수 있다.
@@ -47,7 +44,7 @@ class MandateError(Exception):
     """위임장 검증이 막았다.
 
     code: not_found | bad_signature | session_mismatch | expired | revoked
-          | agent_out_of_scope | action_out_of_scope
+          | step_out_of_scope | capability_out_of_scope
     """
 
     def __init__(self, code: str, message: str = "") -> None:
@@ -69,10 +66,10 @@ class Mandate:
 def issue_mandate(
     *,
     session_id: str,
-    grants: dict[str, list[str]],
+    grants: dict[str, str],
     ttl_minutes: int = DEFAULT_TTL_MINUTES,
 ) -> Mandate:
-    """위임장을 발급한다. grants 는 {에이전트 id: [허용 skill_id, ...]} 다.
+    """위임장을 발급한다. grants 는 {step_id: capability_id} 다.
 
     허가는 쌍으로만 존재한다 — 여기 적히지 않은 조합은 어느 것도 실행되지 않는다.
     """
@@ -82,7 +79,7 @@ def issue_mandate(
     ).isoformat(timespec="seconds")
 
     mandate_id = str(uuid4())
-    scope = {"grants": {agent_id: list(actions) for agent_id, actions in grants.items()}}
+    scope = {"grants": dict(grants)}
     signature = _sign(
         id=mandate_id,
         session_id=session_id,
@@ -127,7 +124,9 @@ def issue_mandate(
     )
 
 
-def verify_mandate(mandate_id: str, *, session_id: str, agent_id: str, action: str) -> Mandate:
+def verify_mandate(
+    mandate_id: str, *, session_id: str, step_id: str, capability: str
+) -> Mandate:
     """이 세션에서 이 에이전트에게 이 행위를 실행시켜도 되는지 확인한다.
 
     통과하지 못하면 MandateError 다. 검사 순서는 서명 → 세션 → 철회 → 만료 → 범위다 —
@@ -161,16 +160,16 @@ def verify_mandate(mandate_id: str, *, session_id: str, agent_id: str, action: s
 
     # 허가는 쌍이다 — 이 에이전트에게 허락한 행위 목록 안에 있어야 한다
     grants = mandate.scope.get("grants", {})
-    if agent_id not in grants:
+    if step_id not in grants:
         raise _deny(
-            session_id, mandate_id, "agent_out_of_scope", f"위임 범위에 없는 에이전트다: {agent_id}"
+            session_id, mandate_id, "step_out_of_scope", f"위임 범위에 없는 step이다: {step_id}"
         )
-    if action not in grants[agent_id]:
+    if capability != grants[step_id]:
         raise _deny(
             session_id,
             mandate_id,
-            "action_out_of_scope",
-            f"{agent_id} 에게 위임되지 않은 행위다: {action}",
+            "capability_out_of_scope",
+            f"{step_id} 에 위임되지 않은 capability다: {capability}",
         )
     return mandate
 
