@@ -1,0 +1,54 @@
+{
+  "project": "Baton",
+  "phase": "6-agent-network",
+  "steps": [
+    {
+      "step": 0,
+      "name": "capabilities",
+      "status": "completed",
+      "summary": "에이전트별 필드·접수 키·결과 유형을 capability 기준의 타입 안전한 공개 어휘와 대조 테스트로 이전했다.",
+      "started_at": "2026-09-02T03:01:34+0900"
+    },
+    {
+      "step": 1,
+      "name": "agent-policy",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "policy-registry",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "task-lifecycle",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "workflow-def",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "discovery",
+      "status": "pending"
+    },
+    {
+      "step": 6,
+      "name": "hub-rewire",
+      "status": "pending"
+    },
+    {
+      "step": 7,
+      "name": "input-required",
+      "status": "pending"
+    },
+    {
+      "step": 8,
+      "name": "journey-e2e",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-09-02T03:01:34+0900"
+}
