@@ -32,7 +32,7 @@
       "status": "completed",
       "started_at": "2026-09-02T05:49:35+0900",
       "summary": "감사 이벤트 8종(agent_discovered·discovery_pending·policy_blocked·task_state_changed·input_requested·input_rejected·consent_extended·task_resumed)을 EVENT_LABELS 에 넣어 EVENT_TYPES 구독 목록을 audit.py 상수 집합과 정확히 일치시켰다. detailSummary 는 events.json 이 실제로 싣는 키만 읽는 switch 가 되어 routed 를 resolved·pending·skipped 기준 '확정 N · 미결 N · 제외 N' 으로 고치고, agent_discovered 를 '은행B — relief_claim.fraud_account.bank 응답값으로 실행 중 확정' 으로 요약해 기관명이 코드가 아니라 앞 step 응답에서 나왔음을 보인다. progressRows 는 step_id 를 들고 input_requested 를 '추가 확인 대기' 로 세워 시계를 멈춘 뒤 재개 경로의 delegation_succeeded 로 복귀하며(그 경로엔 elapsed_ms 가 없으므로 그리지 않는다), 서버가 보내지 않는 detail.from/to 를 읽어 죽어 있던 바통 배너를 from_step·to_step → 위임 행 조회로 되살렸다. ActivityPanel.test.tsx 는 web/src/fixtures/events.json 여정 전량을 import 해 구독 누락·'상세 기록됨' 낙오·선별 0 을 검사하고, 여정에 없는 실패·미지 타입·출발지 없는 중계 세 분기만 손으로 만든다.",
-      "completed_at": "2026-09-02T05:57:19+0900"
+      "completed_at": "2026-09-02T05:58:08+0900"
     },
     {
       "step": 4,
