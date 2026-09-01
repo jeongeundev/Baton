@@ -1,0 +1,12 @@
+{
+  "mandate_id": "7757ef1f-e018-465a-8352-4a7c31e5795d",
+  "issued_at": "2026-09-02T05:30:34+09:00",
+  "expires_at": "2026-09-02T06:00:34+09:00",
+  "grants": {
+    "relief_claim": "file_relief_claim",
+    "relief_draft": "draft_relief_application",
+    "identity_block": "register_identity_theft_block",
+    "suspend": "suspend_fraud_account"
+  },
+  "revoked_at": null
+}

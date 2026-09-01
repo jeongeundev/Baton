@@ -1,0 +1,5 @@
+{
+  "accepted": false,
+  "reason_code": "unlisted_host",
+  "reason": "인증 기관 목록에 없는 host 다: untrusted.example"
+}

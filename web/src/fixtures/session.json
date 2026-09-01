@@ -1,0 +1,32 @@
+{
+  "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+  "created_at": "2026-09-02T05:30:34+09:00",
+  "profile": {
+    "institution_name": "은행A",
+    "holder": {
+      "name": "김*현",
+      "birth_date": "1991",
+      "address": "서울특별시 강남구",
+      "phone": "02-3456-****",
+      "mobile": "010-2345-****",
+      "email": "d*****@example.test"
+    },
+    "accounts": [
+      {
+        "account_num": "110******8901",
+        "prod_name": "생활비 입출금통장"
+      },
+      {
+        "account_num": "110******2345",
+        "prod_name": "12개월 정기적금"
+      }
+    ],
+    "transaction_count": 26,
+    "period": {
+      "from_date": "20260604",
+      "to_date": "20260902"
+    },
+    "fetched_at": "2026-09-02T05:30:34+09:00"
+  },
+  "llm_calls_remaining": 8
+}

@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "type": "police_report",
+      "work_id": "08643df1f8bd457b8dd9f5c1354043e2",
+      "title": "경찰 신고(112) — 접수번호 입력 필요"
+    },
+    {
+      "type": "deadline",
+      "work_id": "10883578dbfc4a2094a799f6177127a8",
+      "title": "피해구제 서면 서류 제출",
+      "due_at": "2026-09-07"
+    }
+  ]
+}

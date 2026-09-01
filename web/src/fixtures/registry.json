@@ -1,0 +1,110 @@
+{
+  "items": [
+    {
+      "id": "bank-a",
+      "name": "은행A (주거래·송금 은행)",
+      "card_url": "http://baton.test/agents/bank-a/.well-known/agent-card.json",
+      "rpc_url": "http://baton.test/agents/bank-a/",
+      "skills": [
+        {
+          "id": "check_suspicious_transfer",
+          "name": "이상거래 확인",
+          "description": "최근 이체 내역에서 피해의심거래를 확인하고 임시조치 여부를 알린다 (법 제2조의5)",
+          "tags": [
+            "fraud",
+            "detection"
+          ]
+        },
+        {
+          "id": "file_relief_claim",
+          "name": "피해구제 신청 접수",
+          "description": "전화·구술 피해구제 신청을 접수하고 지급정지를 조치한다 (법 제3조제1항·제4조제1항)",
+          "tags": [
+            "relief",
+            "suspension"
+          ]
+        }
+      ],
+      "institution": "은행A",
+      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_by": "seed",
+      "owner_session_id": null,
+      "scope": "global"
+    },
+    {
+      "id": "bank-b",
+      "name": "은행B (입금·사기이용계좌 은행)",
+      "card_url": "http://baton.test/agents/bank-b/.well-known/agent-card.json",
+      "rpc_url": "http://baton.test/agents/bank-b/",
+      "skills": [
+        {
+          "id": "suspend_fraud_account",
+          "name": "사기계좌 지급정지 접수",
+          "description": "송금은행의 지급정지 요청을 접수해 사기이용계좌 전부를 지급정지한다 (법 제4조제1항)",
+          "tags": [
+            "fraud",
+            "suspension"
+          ]
+        }
+      ],
+      "institution": "은행B",
+      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_by": "seed",
+      "owner_session_id": null,
+      "scope": "global"
+    },
+    {
+      "id": "credit-guard",
+      "name": "명의보호 통합 창구 (데모용 가상 기관)",
+      "card_url": "http://baton.test/agents/credit-guard/.well-known/agent-card.json",
+      "rpc_url": "http://baton.test/agents/credit-guard/",
+      "skills": [
+        {
+          "id": "register_identity_theft_block",
+          "name": "명의도용 차단 등록",
+          "description": "개인정보 노출사실을 등록해 금융거래를 제한하고(금융감독원), 이동전화 가입제한을 신청한다(KAIT)",
+          "tags": [
+            "identity",
+            "block"
+          ]
+        }
+      ],
+      "institution": "명의보호(금감원 개인정보 노출자 사고예방시스템 + KAIT 명의도용방지서비스)",
+      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_by": "corp",
+      "owner_session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+      "scope": "session"
+    },
+    {
+      "id": "fss-relief",
+      "name": "금융감독원 피해구제",
+      "card_url": "http://baton.test/agents/fss-relief/.well-known/agent-card.json",
+      "rpc_url": "http://baton.test/agents/fss-relief/",
+      "skills": [
+        {
+          "id": "draft_relief_application",
+          "name": "피해구제 신청 초안 작성",
+          "description": "별지 제1호서식 「피해구제신청서」 초안을 작성한다 — 접수는 금융회사가 한다",
+          "tags": [
+            "relief",
+            "draft"
+          ]
+        },
+        {
+          "id": "explain_deadlines",
+          "name": "시한 안내",
+          "description": "서면 제출·개시공고·채권소멸·환급금 결정의 법정 시한을 안내한다",
+          "tags": [
+            "relief",
+            "deadline"
+          ]
+        }
+      ],
+      "institution": "금융감독원",
+      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_by": "seed",
+      "owner_session_id": null,
+      "scope": "global"
+    }
+  ]
+}

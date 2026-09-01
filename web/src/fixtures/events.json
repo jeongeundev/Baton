@@ -1,0 +1,1140 @@
+[
+  {
+    "id": 4,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "mydata_received",
+    "work_id": null,
+    "detail": {
+      "institution_name": "은행A",
+      "org_code": "B010000001",
+      "account_count": 2,
+      "transaction_count": 26,
+      "period": {
+        "from_date": "20260604",
+        "to_date": "20260902"
+      },
+      "received_fields": {
+        "holder": [
+          "address",
+          "birth_date",
+          "email",
+          "mobile",
+          "name",
+          "phone",
+          "resident_registration_number"
+        ],
+        "accounts": [
+          "account_num",
+          "account_status",
+          "account_type",
+          "prod_name",
+          "seqno"
+        ],
+        "transactions": [
+          "balance_amt",
+          "currency_code",
+          "trans_amt",
+          "trans_class",
+          "trans_dtime",
+          "trans_memo",
+          "trans_no",
+          "trans_type"
+        ]
+      }
+    }
+  },
+  {
+    "id": 5,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "session_started",
+    "work_id": null,
+    "detail": {
+      "received_fields": {
+        "profile": [
+          "accounts",
+          "fetched_at",
+          "holder",
+          "institution_name",
+          "org_code",
+          "period",
+          "primary_account_num",
+          "transactions"
+        ],
+        "holder": [
+          "address",
+          "birth_date",
+          "email",
+          "mobile",
+          "name",
+          "phone",
+          "resident_registration_number"
+        ],
+        "accounts": [
+          "account_num",
+          "account_status",
+          "account_type",
+          "prod_name",
+          "seqno"
+        ],
+        "transactions": [
+          "balance_amt",
+          "currency_code",
+          "trans_amt",
+          "trans_class",
+          "trans_dtime",
+          "trans_memo",
+          "trans_no",
+          "trans_type"
+        ]
+      }
+    }
+  },
+  {
+    "id": 6,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "2a97ab1e4267457d9636f5c0241e4839",
+    "detail": {
+      "kind": "diagnosis",
+      "title": "⚠ 이상거래 의심: 오늘 14:02 498만원 이체 — 평소 패턴과 다름",
+      "status": "diagnosed"
+    }
+  },
+  {
+    "id": 7,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "diagnosed",
+    "work_id": "2a97ab1e4267457d9636f5c0241e4839",
+    "detail": {
+      "suspicious": true,
+      "confidence": "high",
+      "signals": [
+        "amount_outlier",
+        "first_time_counterparty",
+        "non_recurring_channel",
+        "same_day"
+      ],
+      "reviewed_count": 23,
+      "workflow_id": "fraud_emergency"
+    }
+  },
+  {
+    "id": 8,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "role": "은행A가 확인한 수취은행",
+          "depends_on": "relief_claim"
+        }
+      ],
+      "skipped": [
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "code": "not_found",
+          "reason": "등록·인증된 register_identity_theft_block 기관이 없다"
+        }
+      ]
+    }
+  },
+  {
+    "id": 9,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "discovery_pending",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "role": "은행A가 확인한 수취은행",
+      "depends_on": "relief_claim"
+    }
+  },
+  {
+    "id": 10,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "corp",
+    "type": "agent_registration_rejected",
+    "work_id": null,
+    "detail": {
+      "card_url": "https://untrusted.example/agent",
+      "normalized_url": "https://untrusted.example/agent",
+      "registered_by": "corp",
+      "reason_code": "unlisted_host",
+      "reason": "인증 기관 목록에 없는 host 다: untrusted.example"
+    }
+  },
+  {
+    "id": 11,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "corp",
+    "type": "agent_registered",
+    "work_id": null,
+    "detail": {
+      "agent_id": "credit-guard",
+      "name": "명의보호 통합 창구 (데모용 가상 기관)",
+      "institution": "명의보호(금감원 개인정보 노출자 사고예방시스템 + KAIT 명의도용방지서비스)",
+      "card_url": "http://baton.test/agents/credit-guard/.well-known/agent-card.json",
+      "rpc_url": "http://baton.test/agents/credit-guard/",
+      "skills": [
+        "register_identity_theft_block"
+      ],
+      "registered_by": "corp"
+    }
+  },
+  {
+    "id": 12,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "agent_id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "role": "은행A가 확인한 수취은행",
+          "depends_on": "relief_claim"
+        }
+      ],
+      "skipped": []
+    }
+  },
+  {
+    "id": 13,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "discovery_pending",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "role": "은행A가 확인한 수취은행",
+      "depends_on": "relief_claim"
+    }
+  },
+  {
+    "id": 14,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "agent_id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "role": "은행A가 확인한 수취은행",
+          "depends_on": "relief_claim"
+        }
+      ],
+      "skipped": []
+    }
+  },
+  {
+    "id": 15,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "discovery_pending",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "role": "은행A가 확인한 수취은행",
+      "depends_on": "relief_claim"
+    }
+  },
+  {
+    "id": 16,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "user",
+    "type": "consent_granted",
+    "work_id": null,
+    "detail": {
+      "consent_id": "93660554-95bb-4ce2-998a-60003d5fa49a",
+      "steps": [
+        "relief_claim",
+        "relief_draft",
+        "identity_block",
+        "suspend"
+      ],
+      "fields": {
+        "relief_claim": [
+          "claim_reason",
+          "damage_detail",
+          "damage_transfer.amount_krw",
+          "damage_transfer.occurred_at",
+          "victim_address",
+          "victim_birth_date",
+          "victim_contact",
+          "victim_name"
+        ],
+        "relief_draft": [
+          "claim_reason",
+          "fraud_account.account_number",
+          "fraud_account.amount_krw",
+          "fraud_account.bank",
+          "fraud_account.deposited_at",
+          "fraud_account.holder",
+          "refund_account.account_number",
+          "refund_account.bank",
+          "refund_account.holder",
+          "transfer.account_number",
+          "transfer.amount_krw",
+          "transfer.bank",
+          "transfer.branch",
+          "transfer.holder",
+          "transfer.occurred_at",
+          "transfer.product",
+          "victim.address",
+          "victim.birth_date",
+          "victim.email",
+          "victim.mobile",
+          "victim.name",
+          "victim.phone"
+        ],
+        "identity_block": [
+          "mobile_phone",
+          "name",
+          "phone",
+          "resident_registration_number"
+        ],
+        "suspend": [
+          "deposit.amount_krw",
+          "deposit.occurred_at",
+          "request_reason",
+          "requester_institution",
+          "requester_receipt_number",
+          "target_account.account_number",
+          "target_account.bank",
+          "victim.birth_date",
+          "victim.contact",
+          "victim.name"
+        ]
+      }
+    }
+  },
+  {
+    "id": 17,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "08643df1f8bd457b8dd9f5c1354043e2",
+    "detail": {
+      "kind": "police_report",
+      "title": "경찰 신고(112) — 접수번호 입력 필요",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 18,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "user",
+    "type": "mandate_issued",
+    "work_id": null,
+    "detail": {
+      "mandate_id": "7757ef1f-e018-465a-8352-4a7c31e5795d",
+      "grants": {
+        "relief_claim": "file_relief_claim",
+        "relief_draft": "draft_relief_application",
+        "identity_block": "register_identity_theft_block",
+        "suspend": "suspend_fraud_account"
+      },
+      "expires_at": "2026-09-02T06:00:34+09:00"
+    }
+  },
+  {
+    "id": 19,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "agent_id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "role": "은행A가 확인한 수취은행",
+          "depends_on": "relief_claim"
+        }
+      ],
+      "skipped": []
+    }
+  },
+  {
+    "id": 20,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "discovery_pending",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "role": "은행A가 확인한 수취은행",
+      "depends_on": "relief_claim"
+    }
+  },
+  {
+    "id": 21,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "19efec43c2f14757a449337b9c06ed2d",
+    "detail": {
+      "kind": "delegation",
+      "title": "은행A (주거래·송금 은행) — 피해구제 신청 접수",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 22,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_started",
+    "work_id": "19efec43c2f14757a449337b9c06ed2d",
+    "detail": {
+      "step_id": "relief_claim",
+      "agent_id": "bank-a",
+      "capability": "file_relief_claim",
+      "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+      "wave": 0,
+      "fields": [
+        "claim_reason",
+        "damage_detail",
+        "damage_transfer.amount_krw",
+        "damage_transfer.occurred_at",
+        "victim_address",
+        "victim_birth_date",
+        "victim_contact",
+        "victim_name"
+      ]
+    }
+  },
+  {
+    "id": 23,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "02186afc7b90412f9b40d880a9b5b2b3",
+    "detail": {
+      "kind": "delegation",
+      "title": "금융감독원 피해구제 — 피해구제 신청 초안 작성",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 24,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_started",
+    "work_id": "02186afc7b90412f9b40d880a9b5b2b3",
+    "detail": {
+      "step_id": "relief_draft",
+      "agent_id": "fss-relief",
+      "capability": "draft_relief_application",
+      "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+      "wave": 0,
+      "fields": [
+        "claim_reason",
+        "refund_account.account_number",
+        "refund_account.bank",
+        "refund_account.holder",
+        "transfer.account_number",
+        "transfer.amount_krw",
+        "transfer.bank",
+        "transfer.holder",
+        "transfer.occurred_at",
+        "transfer.product",
+        "victim.address",
+        "victim.birth_date",
+        "victim.email",
+        "victim.mobile",
+        "victim.name",
+        "victim.phone"
+      ]
+    }
+  },
+  {
+    "id": 25,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "field_blocked",
+    "work_id": null,
+    "detail": {
+      "agent_id": "credit-guard",
+      "step_id": "identity_block",
+      "blocked_fields": [
+        "address"
+      ]
+    }
+  },
+  {
+    "id": 26,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "kind": "delegation",
+      "title": "명의보호 통합 창구 (데모용 가상 기관) — 명의도용 차단 등록",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 27,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_started",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "step_id": "identity_block",
+      "agent_id": "credit-guard",
+      "capability": "register_identity_theft_block",
+      "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+      "wave": 0,
+      "fields": [
+        "mobile_phone",
+        "name",
+        "phone",
+        "resident_registration_number"
+      ]
+    }
+  },
+  {
+    "id": 28,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "task_state_changed",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "step_id": "identity_block",
+      "agent_id": "credit-guard",
+      "a2a_task_id": "e34c8613-bb77-4c7e-a18d-5552933b28db",
+      "state": "TASK_STATE_INPUT_REQUIRED"
+    }
+  },
+  {
+    "id": 29,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "from": "in_progress",
+      "to": "awaiting_input"
+    }
+  },
+  {
+    "id": 30,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "input_requested",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "step_id": "identity_block",
+      "agent_id": "credit-guard",
+      "a2a_task_id": "e34c8613-bb77-4c7e-a18d-5552933b28db",
+      "fields": [
+        "address"
+      ],
+      "purpose": "차단 등록 결과와 해제 절차를 등기로 통지한다 — 이동전화 회선이 이미 도용됐을 수 있어 문자로만 통지할 수 없다"
+    }
+  },
+  {
+    "id": 31,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "task_state_changed",
+    "work_id": "19efec43c2f14757a449337b9c06ed2d",
+    "detail": {
+      "step_id": "relief_claim",
+      "agent_id": "bank-a",
+      "a2a_task_id": "cdbcd80f-deae-49b6-b78e-cdcbf154ab78",
+      "state": "TASK_STATE_COMPLETED"
+    }
+  },
+  {
+    "id": 32,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "19efec43c2f14757a449337b9c06ed2d",
+    "detail": {
+      "from": "in_progress",
+      "to": "filed"
+    }
+  },
+  {
+    "id": 33,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_succeeded",
+    "work_id": "19efec43c2f14757a449337b9c06ed2d",
+    "detail": {
+      "step_id": "relief_claim",
+      "agent_id": "bank-a",
+      "capability": "file_relief_claim",
+      "receipt_number": "BANKA-20260902-0001",
+      "elapsed_ms": 14
+    }
+  },
+  {
+    "id": 34,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "10883578dbfc4a2094a799f6177127a8",
+    "detail": {
+      "kind": "deadline",
+      "title": "피해구제 서면 서류 제출",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 35,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "task_state_changed",
+    "work_id": "02186afc7b90412f9b40d880a9b5b2b3",
+    "detail": {
+      "step_id": "relief_draft",
+      "agent_id": "fss-relief",
+      "a2a_task_id": "804495cd-dce6-4dd8-9ed3-ed92777280e9",
+      "state": "TASK_STATE_COMPLETED"
+    }
+  },
+  {
+    "id": 36,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "02186afc7b90412f9b40d880a9b5b2b3",
+    "detail": {
+      "from": "in_progress",
+      "to": "filed"
+    }
+  },
+  {
+    "id": 37,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_succeeded",
+    "work_id": "02186afc7b90412f9b40d880a9b5b2b3",
+    "detail": {
+      "step_id": "relief_draft",
+      "agent_id": "fss-relief",
+      "capability": "draft_relief_application",
+      "receipt_number": null,
+      "elapsed_ms": 14
+    }
+  },
+  {
+    "id": 38,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "agent_discovered",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "agent_id": "bank-b",
+      "name": "은행B (입금·사기이용계좌 은행)",
+      "bound_by": "from_reply:relief_claim.fraud_account.bank",
+      "institution": "은행B"
+    }
+  },
+  {
+    "id": 39,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "agent_id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+          "bound_by": "from_reply:relief_claim.fraud_account.bank"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  },
+  {
+    "id": 40,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "relay_started",
+    "work_id": null,
+    "detail": {
+      "from_step": "relief_claim",
+      "to_step": "suspend",
+      "carried": [
+        "requester_institution",
+        "requester_receipt_number",
+        "target_account.bank",
+        "target_account.account_number"
+      ],
+      "requester_institution": "은행A"
+    }
+  },
+  {
+    "id": 41,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "90eeed3538a3496b9879ab9982189b2b",
+    "detail": {
+      "kind": "delegation",
+      "title": "은행B (입금·사기이용계좌 은행) — 사기계좌 지급정지 요청",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 42,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_started",
+    "work_id": "90eeed3538a3496b9879ab9982189b2b",
+    "detail": {
+      "step_id": "suspend",
+      "agent_id": "bank-b",
+      "capability": "suspend_fraud_account",
+      "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+      "wave": 1,
+      "fields": [
+        "deposit.amount_krw",
+        "deposit.occurred_at",
+        "request_reason",
+        "requester_institution",
+        "requester_receipt_number",
+        "target_account.account_number",
+        "target_account.bank",
+        "victim.birth_date",
+        "victim.contact",
+        "victim.name"
+      ]
+    }
+  },
+  {
+    "id": 43,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "task_state_changed",
+    "work_id": "90eeed3538a3496b9879ab9982189b2b",
+    "detail": {
+      "step_id": "suspend",
+      "agent_id": "bank-b",
+      "a2a_task_id": "3008f687-70ca-46e5-a77f-604d9c6a99db",
+      "state": "TASK_STATE_COMPLETED"
+    }
+  },
+  {
+    "id": 44,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "90eeed3538a3496b9879ab9982189b2b",
+    "detail": {
+      "from": "in_progress",
+      "to": "filed"
+    }
+  },
+  {
+    "id": 45,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_succeeded",
+    "work_id": "90eeed3538a3496b9879ab9982189b2b",
+    "detail": {
+      "step_id": "suspend",
+      "agent_id": "bank-b",
+      "capability": "suspend_fraud_account",
+      "receipt_number": "BANKB-20260902-0001",
+      "elapsed_ms": 2
+    }
+  },
+  {
+    "id": 46,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "agent_discovered",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "agent_id": "bank-b",
+      "name": "은행B (입금·사기이용계좌 은행)",
+      "bound_by": "from_reply:relief_claim.fraud_account.bank",
+      "institution": "은행B"
+    }
+  },
+  {
+    "id": 47,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "agent_id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+          "bound_by": "from_reply:relief_claim.fraud_account.bank"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  },
+  {
+    "id": 48,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "user",
+    "type": "consent_extended",
+    "work_id": null,
+    "detail": {
+      "consent_id": "93660554-95bb-4ce2-998a-60003d5fa49a",
+      "step_id": "identity_block",
+      "agent_id": "credit-guard",
+      "added_fields": [
+        "address"
+      ],
+      "purpose": "유출된 개인정보로 인한 추가 명의도용을 차단한다"
+    }
+  },
+  {
+    "id": 49,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "field_blocked",
+    "work_id": null,
+    "detail": {
+      "agent_id": "credit-guard",
+      "step_id": "identity_block",
+      "blocked_fields": [
+        "mobile_phone",
+        "name",
+        "phone",
+        "resident_registration_number"
+      ]
+    }
+  },
+  {
+    "id": 50,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "task_resumed",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "step_id": "identity_block",
+      "agent_id": "credit-guard",
+      "a2a_task_id": "e34c8613-bb77-4c7e-a18d-5552933b28db",
+      "fields": [
+        "address"
+      ]
+    }
+  },
+  {
+    "id": 51,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "from": "awaiting_input",
+      "to": "filed"
+    }
+  },
+  {
+    "id": 52,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "delegation_succeeded",
+    "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+    "detail": {
+      "step_id": "identity_block",
+      "agent_id": "credit-guard",
+      "capability": "register_identity_theft_block"
+    }
+  },
+  {
+    "id": 53,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "agent_discovered",
+    "work_id": null,
+    "detail": {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "agent_id": "bank-b",
+      "name": "은행B (입금·사기이용계좌 은행)",
+      "bound_by": "from_reply:relief_claim.fraud_account.bank",
+      "institution": "은행B"
+    }
+  },
+  {
+    "id": 54,
+    "session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+    "occurred_at": "2026-09-02T05:30:34+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "resolved": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "agent_id": "fss-relief",
+          "name": "금융감독원 피해구제",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "agent_id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bound_by": "any"
+        },
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+          "bound_by": "from_reply:relief_claim.fraud_account.bank"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  }
+]

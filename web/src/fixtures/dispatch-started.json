@@ -1,0 +1,9 @@
+{
+  "started": true,
+  "steps": [
+    "relief_claim",
+    "relief_draft",
+    "identity_block",
+    "suspend"
+  ]
+}
