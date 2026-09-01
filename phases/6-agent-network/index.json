@@ -39,7 +39,8 @@
       "name": "workflow-def",
       "status": "completed",
       "summary": "Capability 기반 workflow 타입·무결성 검증과 금융사기 진단·payload·중계·시한 선언을 단일 workflow로 통합했다.",
-      "started_at": "2026-09-02T03:25:27+0900"
+      "started_at": "2026-09-02T03:25:27+0900",
+      "completed_at": "2026-09-02T03:33:36+0900"
     },
     {
       "step": 5,
