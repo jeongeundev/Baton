@@ -16,7 +16,7 @@
       "status": "completed",
       "started_at": "2026-09-02T05:32:49+0900",
       "summary": "동의·위임 계약을 step 0 픽스처에 맞췄다. types/api.ts 에 ConsentStep·SkippedStep 을 두고 ConsentCard·ConsentScope 를 step 단위로, IssuedMandate/Mandate.grants 를 step_id→capability 문자열로, DispatchStarted 를 steps 로, DiagnosisCard 에 workflow_id 를 추가했다. ConsentCard 는 카드 골격을 유지한 채 '업무 → 수행자 → 전달 필드' 순서로 재정렬하고 reason·capability·step_id 는 <details> 로 내렸으며 pending step 은 role 과 '실행 중 인증 기관 자동 확정'을 이어 보여준다. MandateCard 는 ACTION_LABELS 를 버리고 동의 카드의 steps 로 위임 문장을 만든다. 두 렌더 테스트는 web/src/fixtures/*.json 을 직접 읽는다.",
-      "completed_at": "2026-09-02T05:38:32+09:00"
+      "completed_at": "2026-09-02T05:39:16+0900"
     },
     {
       "step": 2,
