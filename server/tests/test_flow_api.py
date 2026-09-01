@@ -84,10 +84,10 @@ async def test_dispatch_returns_202_before_real_agent_finishes_and_collects_rece
     release = asyncio.Event()
     original = bank_a.EXECUTOR_CLASS.handle
 
-    async def delayed(self, skill_id, payload):
+    async def delayed(self, skill_id, payload, prior=None):
         entered.set()
         await release.wait()
-        return await original(self, skill_id, payload)
+        return await original(self, skill_id, payload, prior)
 
     monkeypatch.setattr(bank_a.EXECUTOR_CLASS, "handle", delayed)
     session_id = await _ready(client)
@@ -116,10 +116,10 @@ async def test_second_dispatch_is_409_and_does_not_call_agents_again(client, mon
     calls = 0
     original = bank_a.EXECUTOR_CLASS.handle
 
-    async def counted(self, skill_id, payload):
+    async def counted(self, skill_id, payload, prior=None):
         nonlocal calls
         calls += 1
-        return await original(self, skill_id, payload)
+        return await original(self, skill_id, payload, prior)
 
     monkeypatch.setattr(bank_a.EXECUTOR_CLASS, "handle", counted)
     session_id = await _ready(client)

@@ -131,7 +131,7 @@ class CreditGuardExecutor(BatonAgentExecutor):
         self._seq += 1
         return f"{REGISTRATION_PREFIX}-{today:%Y%m%d}-{self._seq:04d}"
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
+    async def handle(self, skill_id: str, payload: dict, prior: dict | None = None) -> dict:
         return self._register_identity_theft_block(payload)
 
     def _register_identity_theft_block(self, payload: dict) -> dict:

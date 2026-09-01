@@ -5,11 +5,14 @@ A2A 메시지를 자유 텍스트가 아니라 고정된 구조의 데이터로�
 """
 
 import logging
+from dataclasses import dataclass
 from typing import TypedDict
 
-from a2a.helpers import get_data_parts, new_data_message
+from a2a.helpers import get_data_parts, new_data_message, new_data_part
 from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events import EventQueue
+from a2a.server.tasks import TaskUpdater
+from a2a.types import Task, TaskStatus
 from a2a.utils.errors import UnsupportedOperationError
 
 from server.agents.common.card import JSON_MODE
@@ -30,6 +33,14 @@ class SkillPayloadError(Exception):
     """
 
     code = "invalid_payload"
+
+
+@dataclass(frozen=True)
+class NeedsInput:
+    """이 요청을 끝내려면 추가 필드가 필요하다."""
+
+    fields: tuple[str, ...]
+    purpose: str
 
 
 def parse_skill_request(context: RequestContext) -> SkillRequest:
@@ -75,40 +86,88 @@ class BatonAgentExecutor(AgentExecutor):
 
     skill_ids: frozenset[str] = frozenset()
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
+    async def handle(
+        self, skill_id: str, payload: dict, prior: dict | None = None
+    ) -> dict | NeedsInput:
         raise NotImplementedError
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
-        envelope = await self._respond(context)
-        await event_queue.enqueue_event(
-            new_data_message(
-                envelope,
-                media_type=JSON_MODE,
-                context_id=context.context_id,
-                task_id=context.task_id,
+        updater = TaskUpdater(event_queue, context.task_id, context.context_id)
+        prior = None
+        if context.current_task is None:
+            await event_queue.enqueue_event(
+                Task(
+                    id=context.task_id,
+                    context_id=context.context_id,
+                    status=TaskStatus(),
+                    history=[context.message] if context.message else [],
+                )
             )
+            await updater.submit()
+        else:
+            prior = _prior_payload(context)
+        await updater.start_work()
+
+        try:
+            request = parse_skill_request(context)
+        except ValueError as exc:
+            await self._fail(updater, failed("", "invalid_request", str(exc)))
+            return
+
+        skill_id = request["skill_id"]
+        if skill_id not in self.skill_ids:
+            await self._fail(
+                updater,
+                failed(skill_id, "unknown_skill", "이 에이전트가 선언하지 않은 스킬이다"),
+            )
+            return
+
+        try:
+            result = await self.handle(skill_id, request["payload"], prior)
+        except SkillPayloadError as exc:
+            await self._fail(updater, failed(skill_id, SkillPayloadError.code, str(exc)))
+            return
+        except Exception:
+            logger.exception("스킬 처리 실패: %s", skill_id)
+            await self._fail(
+                updater,
+                failed(skill_id, "handler_error", "에이전트 처리 중 오류가 발생했다"),
+            )
+            return
+
+        if isinstance(result, NeedsInput):
+            await updater.requires_input(
+                new_data_message(
+                    {"needs": {"fields": list(result.fields), "purpose": result.purpose}},
+                    media_type=JSON_MODE,
+                    context_id=context.context_id,
+                    task_id=context.task_id,
+                )
+            )
+            return
+
+        await updater.add_artifact(
+            [new_data_part(ok(skill_id, result), media_type=JSON_MODE)], name=skill_id
         )
+        await updater.complete()
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         raise UnsupportedOperationError("Baton 에이전트는 취소를 지원하지 않는다")
 
-    async def _respond(self, context: RequestContext) -> dict:
-        try:
-            request = parse_skill_request(context)
-        except ValueError as exc:
-            return failed("", "invalid_request", str(exc))
+    @staticmethod
+    async def _fail(updater: TaskUpdater, envelope: dict) -> None:
+        await updater.add_artifact([new_data_part(envelope, media_type=JSON_MODE)])
+        await updater.failed()
 
-        skill_id = request["skill_id"]
-        if skill_id not in self.skill_ids:
-            return failed(skill_id, "unknown_skill", "이 에이전트가 선언하지 않은 스킬이다")
 
-        try:
-            data = await self.handle(skill_id, request["payload"])
-        except SkillPayloadError as exc:
-            return failed(skill_id, SkillPayloadError.code, str(exc))
-        except Exception:
-            # 내부 예외 내용은 응답에 싣지 않는다 — 로그에만 남긴다
-            logger.exception("스킬 처리 실패: %s", skill_id)
-            return failed(skill_id, "handler_error", "에이전트 처리 중 오류가 발생했다")
-
-        return ok(skill_id, data)
+def _prior_payload(context: RequestContext) -> dict | None:
+    history = context.current_task.history if context.current_task else []
+    for message in history:
+        for envelope in get_data_parts(list(message.parts)):
+            if not isinstance(envelope, dict):
+                continue
+            skill_id = envelope.get("skill_id")
+            payload = envelope.get("payload")
+            if isinstance(skill_id, str) and isinstance(payload, dict):
+                return payload
+    return None

@@ -200,7 +200,7 @@ class BankAExecutor(BatonAgentExecutor):
         self._seq += 1
         return f"{RECEIPT_PREFIX}-{today:%Y%m%d}-{self._seq:04d}"
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
+    async def handle(self, skill_id: str, payload: dict, prior: dict | None = None) -> dict:
         if skill_id == "check_suspicious_transfer":
             return await self._check_suspicious_transfer(payload)
         return await self._file_relief_claim(payload)

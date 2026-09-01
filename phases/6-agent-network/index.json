@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "task-lifecycle",
-      "status": "pending"
+      "status": "completed",
+      "summary": "A2A 위임을 Artifact 결과와 INPUT_REQUIRED 재개를 지원하는 Task lifecycle로 전환했다.",
+      "started_at": "2026-09-02T03:17:09+0900",
+      "completed_at": "2026-09-02T03:23:14+0900"
     },
     {
       "step": 4,

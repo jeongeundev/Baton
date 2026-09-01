@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 from server.agents.common.app import create_agent_app
 from server.agents.common.card import build_agent_card
-from server.agents.common.executor import BatonAgentExecutor, SkillPayloadError
+from server.agents.common.executor import BatonAgentExecutor, NeedsInput, SkillPayloadError
 
 DUMMY_BASE_URL = "http://agent.test"
 DUMMY_MOUNT_PATH = "/agents/dummy"
@@ -18,21 +18,28 @@ DUMMY_SKILLS = [
     AgentSkill(id="echo", name="에코", description="받은 payload 를 그대로 돌려준다", tags=["test"]),
     AgentSkill(id="boom", name="폭발", description="처리 중 예외를 던진다", tags=["test"]),
     AgentSkill(id="picky", name="까다로움", description="정형을 벗어난 payload 를 거절한다", tags=["test"]),
+    AgentSkill(id="needy", name="추가 확인", description="추가 입력을 요청한다", tags=["test"]),
 ]
 
 
 class DummyExecutor(BatonAgentExecutor):
-    skill_ids = frozenset({"echo", "boom", "picky"})
+    skill_ids = frozenset({"echo", "boom", "picky", "needy"})
 
     def __init__(self) -> None:
         self.handled: list[str] = []
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
+    async def handle(
+        self, skill_id: str, payload: dict, prior: dict | None = None
+    ) -> dict | NeedsInput:
         self.handled.append(skill_id)
         if skill_id == "boom":
             raise RuntimeError("의도된 실패")
         if skill_id == "picky":
             raise SkillPayloadError("amount: 필수 항목이 빠졌다")
+        if skill_id == "needy":
+            if prior is None:
+                return NeedsInput(fields=("extra",), purpose="추가 확인이 필요하다")
+            return {"echo": {**prior, **payload}}
         return {"echo": payload}
 
 

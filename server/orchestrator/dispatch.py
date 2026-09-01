@@ -358,7 +358,7 @@ async def _run_delegation(
             work_id=delegation.id,
         )
 
-    reply = await a2a_client.send_skill_request(
+    reply = await a2a_client.open_task(
         agent=selection.agent, skill_id=skill_id, payload=filtered, http_client=http_client
     )
 

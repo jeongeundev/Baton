@@ -106,7 +106,7 @@ SUMMARY_SYSTEM = (
 class FssReliefExecutor(BatonAgentExecutor):
     skill_ids = frozenset({skill.id for skill in SKILLS})
 
-    async def handle(self, skill_id: str, payload: dict) -> dict:
+    async def handle(self, skill_id: str, payload: dict, prior: dict | None = None) -> dict:
         if skill_id == "draft_relief_application":
             return await self._draft_relief_application(payload)
         return await self._explain_deadlines()

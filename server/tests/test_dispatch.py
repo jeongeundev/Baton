@@ -198,13 +198,13 @@ def probe(monkeypatch) -> Probe:
     for agent_id, executor_class in modules.items():
         original = executor_class.handle
 
-        def wrapped(self, skill_id, payload, *, _agent_id=agent_id, _original=original):
+        def wrapped(self, skill_id, payload, prior=None, *, _agent_id=agent_id, _original=original):
             async def run():
                 instrument.enter(_agent_id, skill_id, payload)
                 try:
                     # 순차 실행이면 이 대기 동안 다른 에이전트가 들어오지 못한다
                     await asyncio.sleep(0.05)
-                    return await _original(self, skill_id, payload)
+                    return await _original(self, skill_id, payload, prior)
                 finally:
                     instrument.exit()
 
@@ -277,7 +277,7 @@ def _without(field: str) -> dict:
 def _stub_bank_a(monkeypatch, data: dict) -> None:
     """은행A 의 응답만 이 테스트 동안 바꾼다 — mock 은 테스트 안에 두고 에이전트는 그대로 둔다."""
 
-    async def handle(self, skill_id, payload):
+    async def handle(self, skill_id, payload, prior=None):
         return data
 
     monkeypatch.setattr(bank_a.EXECUTOR_CLASS, "handle", handle)
@@ -758,7 +758,7 @@ async def test_one_crashing_delegation_does_not_take_the_wave_down(
     fully_registered, probe, monkeypatch
 ):
     """격리와 동시성은 양립한다 — 1건이 죽어도 나머지 웨이브는 그대로 간다 (ADR-009·014)."""
-    original = dispatch.a2a_client.send_skill_request
+    original = dispatch.a2a_client.open_task
 
     async def send(*, agent, skill_id, payload, http_client, **kwargs):
         if agent.id == "fss-relief":
@@ -768,7 +768,7 @@ async def test_one_crashing_delegation_does_not_take_the_wave_down(
             agent=agent, skill_id=skill_id, payload=payload, http_client=http_client, **kwargs
         )
 
-    monkeypatch.setattr(dispatch.a2a_client, "send_skill_request", send)
+    monkeypatch.setattr(dispatch.a2a_client, "open_task", send)
     selections = _selections()
 
     outcome = await _dispatch(fully_registered, selections, _approve(selections))
