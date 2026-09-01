@@ -45,7 +45,10 @@
     {
       "step": 5,
       "name": "discovery",
-      "status": "pending"
+      "status": "completed",
+      "summary": "Capability와 workflow bind를 기준으로 인증 기관을 발견하고 pending·제외·실행 중 바인딩을 감사하는 discovery 계층을 추가했다.",
+      "started_at": "2026-09-02T03:33:36+0900",
+      "completed_at": "2026-09-02T03:36:48+0900"
     },
     {
       "step": 6,
