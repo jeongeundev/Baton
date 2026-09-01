@@ -15,9 +15,15 @@ function upToFirst(type: string): AuditEvent[] {
   return journey.slice(0, index + 1);
 }
 
-// 여정에 없는 분기(실패·미지의 타입·출발지 없는 중계)만 손으로 만든다
+// 여정에 없는 분기(실패·미지의 타입·출발지 없는 중계)만 만든다 — 봉투는 실제 이벤트에서 파생시킨다
 function event(id: number, type: string, detail: Record<string, unknown>, workId = `work-${id}`): AuditEvent {
-  return { id, session_id: "session-1", occurred_at: `2026-09-02T14:02:0${id}`, actor: "hub", type, work_id: workId, detail };
+  return { ...journey[0], id, type, work_id: workId, detail };
+}
+
+function taskIdOf(type: string): string {
+  const found = journey.find((item) => item.type === type)?.detail.a2a_task_id;
+  if (typeof found !== "string") throw new Error(`a2a_task_id 가 없다: ${type}`);
+  return found;
 }
 
 function panel(events: AuditEvent[]) {
@@ -63,11 +69,15 @@ describe("ActivityPanel", () => {
   });
 
   it("추가 정보 요구와 추가 동의, 같은 task 재개를 타임라인에 그린다", () => {
+    // 재개가 새 요청이 아니라 같은 A2A Task 를 잇는다는 사실은 이 id 가 같은지로만 읽힌다
+    const taskId = taskIdOf("input_requested");
+    expect(taskIdOf("task_resumed")).toBe(taskId);
+
     panel(journey);
 
-    expect(screen.getByText("명의보호 — address 추가 요구")).toBeVisible();
+    expect(screen.getByText(`명의보호 — address 추가 요구 · A2A task ${taskId}`)).toBeVisible();
     expect(screen.getByText("명의보호 — address 추가 제공 승인")).toBeVisible();
-    expect(screen.getByText("명의보호 — address 전달, 같은 A2A task 재개")).toBeVisible();
+    expect(screen.getByText(`명의보호 — address 전달, 같은 A2A task ${taskId} 재개`)).toBeVisible();
     expect(screen.getByText("명의보호 · TASK_STATE_INPUT_REQUIRED")).toBeVisible();
   });
 

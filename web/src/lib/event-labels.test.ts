@@ -1,18 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import journeyFixture from "@/fixtures/events.json";
 import type { AuditEvent } from "@/types/api";
 
 import { actorLabel, agentName, EVENT_TYPES, eventLabel } from "./event-labels";
 
-const event = (type: string): AuditEvent => ({
-  id: 1,
-  session_id: "session-1",
-  occurred_at: "2026-08-25T14:02:03",
-  actor: "hub",
-  type,
-  work_id: null,
-  detail: {},
-});
+// 이벤트 봉투는 step 0 이 서버에서 캡처한 것을 쓰고 타입만 바꾼다
+const journey = journeyFixture as unknown as AuditEvent[];
+const event = (type: string): AuditEvent => ({ ...journey[0], type });
 
 describe("감사 이벤트 라벨", () => {
   it("알려진 값은 한국어로, 새 값은 원문 그대로 표시한다", () => {

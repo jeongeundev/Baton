@@ -93,14 +93,15 @@ function detailSummary(event: AuditEvent): string {
       return `${readString(detail, "field") ?? ""} 재공유 미선언 — ${readString(detail, "from_step") ?? ""} → ${readString(detail, "to_step") ?? ""}`;
     case "task_state_changed":
       return `${who} · ${readString(detail, "state") ?? ""}`;
+    // 요구와 재개가 같은 a2a_task_id 를 이고 있다는 것이 A2A 를 단발 RPC 로 쓰지 않았다는 화면상 증거다
     case "input_requested":
-      return `${who} — ${readStrings(detail, "fields").join(", ")} 추가 요구`;
+      return `${who} — ${readStrings(detail, "fields").join(", ")} 추가 요구 · A2A task ${readString(detail, "a2a_task_id") ?? ""}`;
     case "input_rejected":
       return `${who} — 요구 ${readStrings(detail, "requested").join(", ")} · 정책 허용 ${readStrings(detail, "allowed").join(", ")}`;
     case "consent_extended":
       return `${who} — ${readStrings(detail, "added_fields").join(", ")} 추가 제공 승인`;
     case "task_resumed":
-      return `${who} — ${readStrings(detail, "fields").join(", ")} 전달, 같은 A2A task 재개`;
+      return `${who} — ${readStrings(detail, "fields").join(", ")} 전달, 같은 A2A task ${readString(detail, "a2a_task_id") ?? ""} 재개`;
     case "consent_granted":
       return `step ${entryCount(detail.steps)}개 · 필드 ${leafCount(detail.fields)}개`;
     case "consent_revoked":

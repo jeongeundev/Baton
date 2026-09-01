@@ -1,12 +1,23 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import inboxFixture from "@/fixtures/inbox-input-required.json";
-import type { InboxItem } from "@/types/api";
+import inboxCompletedFixture from "@/fixtures/inbox-completed.json";
+import inboxInputRequiredFixture from "@/fixtures/inbox-input-required.json";
+import inboxMandateFixture from "@/fixtures/inbox-mandate.json";
+import type { DeadlineInboxItem, InboxItem, PoliceReportInboxItem } from "@/types/api";
 
 import Inbox from "./Inbox";
 
 vi.mock("@/lib/api");
+
+// step 0 이 서버에서 캡처한 실제 인박스 응답이다 — 항목 타입마다 키가 다르다
+const inputRequiredItems = inboxInputRequiredFixture.items as unknown as InboxItem[];
+const police = inboxMandateFixture.items.find(
+  (item): item is PoliceReportInboxItem => item.type === "police_report",
+)!;
+const deadline = inboxCompletedFixture.items.find(
+  (item): item is DeadlineInboxItem => item.type === "deadline",
+)!;
 
 describe("Inbox", () => {
   afterEach(() => vi.useRealTimers());
@@ -20,31 +31,28 @@ describe("Inbox", () => {
   it("경찰 신고 항목을 누르면 해당 Work의 입력 폼을 연다", () => {
     const onOpenPoliceReport = vi.fn();
     render(<Inbox
-      items={[{ type: "police_report", work_id: "police-1", title: "경찰 사건접수번호 입력" }]}
+      items={[police]}
       onOpenPoliceReport={onOpenPoliceReport}
       onOpenInputRequest={vi.fn()}
     />);
 
-    fireEvent.click(screen.getByRole("button", { name: "경찰 사건접수번호 입력" }));
-    expect(onOpenPoliceReport).toHaveBeenCalledWith("police-1");
+    fireEvent.click(screen.getByRole("button", { name: police.title }));
+    expect(onOpenPoliceReport).toHaveBeenCalledWith(police.work_id);
   });
 
   it("시한 항목에 due_at과 남은 일수를 표시한다", () => {
+    const [year, month, day] = deadline.due_at!.split("-").map(Number);
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 7, 25, 12));
-    render(<Inbox
-      items={[{ type: "deadline", work_id: "deadline-1", title: "서면 서류 제출", due_at: "2026-08-28" }]}
-      onOpenPoliceReport={vi.fn()}
-      onOpenInputRequest={vi.fn()}
-    />);
+    vi.setSystemTime(new Date(year, month - 1, day - 3, 12));
+    render(<Inbox items={[deadline]} onOpenPoliceReport={vi.fn()} onOpenInputRequest={vi.fn()} />);
 
-    expect(screen.getByText(/2026-08-28 · D-3/)).toBeVisible();
+    expect(screen.getByText(new RegExp(`${deadline.due_at} · D-3`))).toBeVisible();
   });
 
   it("서버가 준 추가 확인 항목을 띄우고 누르면 해당 Work의 카드를 연다", () => {
     const onOpenInputRequest = vi.fn();
     render(<Inbox
-      items={inboxFixture.items as unknown as InboxItem[]}
+      items={inputRequiredItems}
       onOpenPoliceReport={vi.fn()}
       onOpenInputRequest={onOpenInputRequest}
     />);

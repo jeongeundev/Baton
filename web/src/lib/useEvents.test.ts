@@ -1,9 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import journeyFixture from "@/fixtures/events.json";
 import type { AuditEvent } from "@/types/api";
 
 import { useEvents } from "./useEvents";
+
+// 스트림이 싣는 것은 step 0 이 캡처한 감사 이벤트와 같은 모양이다
+const journey = journeyFixture as unknown as AuditEvent[];
 
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
@@ -29,15 +33,7 @@ class FakeEventSource {
 }
 
 function auditEvent(id: number, type = "routed"): AuditEvent {
-  return {
-    id,
-    session_id: "session-1",
-    occurred_at: "2026-08-25T14:02:03",
-    actor: "hub",
-    type,
-    work_id: null,
-    detail: {},
-  };
+  return { ...journey.find((event) => event.type === type)!, id };
 }
 
 describe("useEvents", () => {

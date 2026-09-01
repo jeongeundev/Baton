@@ -1,43 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import registryFixture from "@/fixtures/registry.json";
+import requestsFixture from "@/fixtures/requests.json";
 import type { CompanyRequest, RegisteredAgent } from "@/types/api";
 
 import CorpWorkflow from "./CorpWorkflow";
 
-const globalAgent: RegisteredAgent = {
-  id: "bank-a",
-  name: "은행A",
-  card_url: "https://bank-a.example/card",
-  rpc_url: "https://bank-a.example/rpc",
-  skills: [],
-  institution: "bank-a",
-  registered_at: "2026-08-25T00:00:00Z",
-  registered_by: "system",
-  owner_session_id: null,
-  scope: "global",
-};
-
-const sessionAgent: RegisteredAgent = {
-  ...globalAgent,
-  id: "credit-guard",
-  name: "명의보호",
-  owner_session_id: "session-1",
-  scope: "session",
-};
-
-const request: CompanyRequest = {
-  work_id: "work-1",
-  title: "지급정지 신청",
-  status: "filed",
-  status_label: "접수됨",
-  result_type: null,
-  created_at: "2026-08-25T00:00:00Z",
-  updated_at: "2026-08-25T00:00:01Z",
-  elapsed_ms: 1000,
-  receipt_number: "BA-001",
-  fields: [],
-};
+// step 0 이 서버에서 캡처한 레지스트리와 요청함이다 — 심사자가 등록한 명의보호만 scope 가 session 이다
+const agents = registryFixture.items as unknown as RegisteredAgent[];
+const globalAgent = agents.find((agent) => agent.scope === "global")!;
+const sessionAgent = agents.find((agent) => agent.scope === "session")!;
+const [request] = requestsFixture.items as unknown as CompanyRequest[];
 
 describe("CorpWorkflow", () => {
   it("세션 등록 에이전트가 없으면 등록을 지금 할 일로 안내하고 등록 탭을 연다", () => {
@@ -60,7 +34,8 @@ describe("CorpWorkflow", () => {
 
     const registration = screen.getByRole("button", { name: /① 에이전트 등록/ });
     expect(registration).toHaveTextContent("완료");
-    expect(registration).toHaveTextContent("명의보호");
+    expect(registration).toHaveTextContent(sessionAgent.name);
+    expect(registration).not.toHaveTextContent(globalAgent.name);
   });
 
   it("미확인 요청이 있으면 접수 확인을 지금 할 일로 안내하고 남은 건수를 표시한다", () => {

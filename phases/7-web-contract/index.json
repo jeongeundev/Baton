@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "journey-integration",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-09-02T05:58:09+0900",
+      "summary": "web/src/fixtures/*.json 만으로 진단→역할 기반 동의→동의 승인→위임장→실행→기관 발견→input-required→추가 동의→같은 A2A task 재개→완료 10단계를 한 테스트에서 단언하는 여정 통합 테스트를 SessionWorkspace.test.tsx 에 넣었고, 대상 15개 테스트 파일의 손작성 응답 객체를 전부 픽스처와 그 파생으로 바꿔 손작성 contract 픽스처를 0개로 만들었다(경계 상황은 {...fixtureItem, status:'failed'} 처럼 픽스처 항목에서 파생시킨다). 요구와 재개가 같은 task 를 이고 있음이 화면에서 읽히도록 ActivityPanel 의 input_requested·task_resumed 요약에 a2a_task_id 를 실었다. 기업 화면에서는 계약 불일치를 하나 찾아 고쳤다 — task 6 이후 모든 위임에 result_type 이 붙어(filing/draft_received/registration) `result_type === null` 로 판단하던 접수 확인 버튼·남은 건수·상태 라벨이 전부 죽어 3역할 루프가 닫히지 않았다. lib/corp-requests.ts 의 isFiling·needsAcknowledgement 로 바꿔 되살렸다.",
+      "completed_at": "2026-09-02T06:12:07+09:00"
     }
   ],
   "created_at": "2026-09-02T05:28:13+0900"
