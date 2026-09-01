@@ -21,6 +21,7 @@ from server.agents.common.app import create_agent_app
 from server.agents.common.card import JSON_MODE, build_agent_card
 from server.agents.common.executor import BatonAgentExecutor
 from server.orchestrator import a2a_client
+from server.orchestrator.policy import AgentPolicy
 from server.orchestrator.registry import RegisteredAgent
 from server.run import create_root_app
 
@@ -50,6 +51,7 @@ def _agent(agent_id: str, path: str) -> RegisteredAgent:
         institution=None,
         registered_at="2026-08-22T00:00:00+09:00",
         registered_by="test",
+        policy=AgentPolicy(skills={}, shares={}),
     )
 
 

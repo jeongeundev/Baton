@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS agents (
     card_url      TEXT NOT NULL,
     rpc_url       TEXT NOT NULL,
     skills        TEXT NOT NULL,
+    policy        TEXT NOT NULL DEFAULT '{}',
     institution   TEXT,
     registered_at TEXT NOT NULL,
     registered_by TEXT NOT NULL,
@@ -147,6 +148,10 @@ def init_db() -> None:
                 WHERE registered_by = 'seed';
                 """
             )
+        if "policy" not in agent_columns:
+            conn.execute("ALTER TABLE agents ADD COLUMN policy TEXT NOT NULL DEFAULT '{}'")
+            # 정책 도입 전 등록된 행은 새 등록 심사를 통과한 적이 없으므로 보존하지 않는다.
+            conn.execute("DELETE FROM agents")
         conn.executescript(
             """
             CREATE UNIQUE INDEX IF NOT EXISTS idx_agents_global_id

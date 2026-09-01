@@ -59,8 +59,11 @@ def test_init_db_migrates_the_global_agent_registry(tmp_path, monkeypatch):
         migrated_corp = conn.execute(
             "SELECT * FROM agents WHERE id = 'credit-guard'"
         ).fetchone()
-    assert row["owner_session_id"] is None
+    assert row is None
     assert migrated_corp is None
+    with connect() as conn:
+        columns = {item["name"] for item in conn.execute("PRAGMA table_info(agents)")}
+    assert "policy" in columns
 
 
 def test_audit_events_are_indexed_by_session_cursor():

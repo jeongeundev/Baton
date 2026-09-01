@@ -9,6 +9,7 @@ from server.agents.fss_relief.agent import REQUIRED_APPLICATION_FIELDS
 from server.orchestrator import claim, minimize, profile, work
 from server.orchestrator.a2a_client import AgentReply
 from server.orchestrator.dispatch import build_bank_b_payload
+from server.orchestrator.policy import AgentPolicy
 from server.orchestrator.registry import RegisteredAgent
 from server.orchestrator.routing import PLAYBOOKS, Selection
 from server.orchestrator.work import WorkKind, WorkStatus
@@ -78,6 +79,7 @@ def _selection(agent_id: str) -> Selection:
             institution="은행A" if agent_id == "bank-a" else agent_id,
             registered_at="2026-08-23T14:00:00+09:00",
             registered_by="test",
+            policy=AgentPolicy(skills={}, shares={}),
         ),
     )
 

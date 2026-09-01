@@ -16,6 +16,7 @@ from server.orchestrator import audit, consent, mandate, minimize
 from server.orchestrator.consent import ConsentError
 from server.orchestrator.db import connect, now
 from server.orchestrator.mandate import MandateError
+from server.orchestrator.policy import AgentPolicy
 from server.orchestrator.registry import RegisteredAgent
 from server.orchestrator.routing import Selection
 
@@ -55,6 +56,7 @@ def _selection(agent_id: str, skill_id: str) -> Selection:
         institution=None,
         registered_at=now(),
         registered_by="test",
+        policy=AgentPolicy(skills={}, shares={}),
     )
     return Selection(
         agent_id=agent_id,
