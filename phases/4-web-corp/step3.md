@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — CRITICAL 규칙
-- `/docs/ADR.md` — **ADR-011(3역할 루프·접수 확인 환류)**, ADR-004(데이터 이원화), ADR-006(결정론적 안전장치)
+- `/docs/adr/README.md` — **ADR-011(3역할 루프·접수 확인 환류)**, ADR-004(데이터 이원화), ADR-006(결정론적 안전장치)
 - `/docs/PRD.md` — 심사자 여정 7번, 보안 4계층 중 "통신"
 - `/docs/UI_GUIDE.md`
 - `/server/orchestrator/main.py` — `list_company_requests`, `acknowledge_company_request`, `_delegation_fields`, `_work`

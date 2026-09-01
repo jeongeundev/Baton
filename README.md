@@ -69,6 +69,6 @@ npm run test
 
 - [제품 요구사항](docs/PRD.md)
 - [아키텍처](docs/ARCHITECTURE.md)
-- [Architecture Decision Records](docs/ADR.md)
+- [Architecture Decision Records](docs/adr/README.md)
 - [금융사기 대응 절차 검증표](docs/PROCESS.md)
 - [배포 절차](docs/DEPLOY.md)

@@ -9,7 +9,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `docs/ARCHITECTURE.md` — "사용자 보드와 기업 요청함은 같은 Work·audit 스트림의 두 관점" (ADR-011)
-- `docs/ADR.md` — ADR-009(시한 Work), ADR-011
+- `docs/adr/README.md` — ADR-009(시한 Work), ADR-011
 - `docs/PRD.md` — 심사자 여정 4(경찰 신고 스크립트 + 접수번호 입력)·6(대응 플랜), 핵심기능 4·5
 - `docs/PROCESS.md` — **「참고: 경찰 신고 단계」 절과 「시한 통합표」**. 화면에 적을 절차 문구의 유일한 근거다
 - `docs/UI_GUIDE.md`

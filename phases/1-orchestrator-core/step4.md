@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — **CRITICAL: 전체 에이전트 브로드캐스트 금지 / 등록 검증은 결정론적 코드로**
-- `/docs/ADR.md` — ADR-013(등록은 화이트리스트 + Agent Card 검증), ADR-008(이기종 혼합, credit-guard 초기 미등록), ADR-011(3역할 루프), ADR-001
+- `/docs/adr/README.md` — ADR-013(등록은 화이트리스트 + Agent Card 검증), ADR-008(이기종 혼합, credit-guard 초기 미등록), ADR-011(3역할 루프), ADR-001
 - `/docs/ARCHITECTURE.md` — orchestrator 트리의 `registry.py`·`routing.py` 줄, 「데이터 흐름」 [기업-등록]·[착수]
 - `/docs/PRD.md` — 「심사자 여정」 1번·3번(등록의 효과가 눈에 보인다)
 - `/server/agents/common/card.py` — 카드가 어떻게 만들어지는지(`supported_interfaces[0].url` 이 절대 URL)

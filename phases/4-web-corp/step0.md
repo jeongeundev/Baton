@@ -6,7 +6,7 @@
 
 - `/CLAUDE.md` — CRITICAL 규칙
 - `/docs/ARCHITECTURE.md` — 디렉토리 구조와 데이터 흐름
-- `/docs/ADR.md` — 특히 ADR-011(3역할 루프), ADR-013(등록 검증)
+- `/docs/adr/README.md` — 특히 ADR-011(3역할 루프), ADR-013(등록 검증)
 - `/server/orchestrator/main.py` — 기업 API 라우트 5종. `register_company_agent`, `list_company_agents`, `list_company_requests`, `acknowledge_company_request`, `get_company_stats` 와 헬퍼 `_agent`, `_work`, `_error` 를 반드시 읽어라
 - `/server/orchestrator/registry.py` — `RegisteredAgent`, `RegistrationResult`, `_skills`
 - `/web/src/lib/api.ts` — 기존 사용자 API 클라이언트 (여기에 이어 쓴다)

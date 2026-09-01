@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — 「데이터 흐름」의 `[기업-등록]`·`[기업-수신]`·`[환류]`
-- `/docs/ADR.md` — **ADR-011**(3역할 루프), **ADR-013**(등록 검증), ADR-008(심사자가 등록하는 에이전트)
+- `/docs/adr/README.md` — **ADR-011**(3역할 루프), **ADR-013**(등록 검증), ADR-008(심사자가 등록하는 에이전트)
 - `/docs/PRD.md` — 「MVP 정의」, 심사자 여정 1·7번, 「핵심 기능」 6
 - `server/orchestrator/registry.py` — `register_agent`·`list_agents`·`get_agent`·`seed_registry`·`ALLOWED_AGENT_PATHS`
 - `server/orchestrator/db.py` — `agents` 테이블

@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/PROCESS.md` — 명의도용 차단 등록의 현실 절차. 이 에이전트의 스킬과 응답 필드가 여기서 파생된다. **없으면 아래 "선행 조건 확인"에 따라 blocked 처리하라.**
-- `/docs/ADR.md` — **ADR-008(이기종 에이전트 혼합)**, ADR-013(등록 검증)
+- `/docs/adr/README.md` — **ADR-008(이기종 에이전트 혼합)**, ADR-013(등록 검증)
 - `/docs/PRD.md` — 에이전트 구성 표의 명의보호 항목, 심사자 여정 1·3
 - `/docs/ARCHITECTURE.md` — credit-guard는 "서버에는 떠 있으나 레지스트리 미등록 상태로 시작 → 심사자가 등록"
 - `/CLAUDE.md` — CRITICAL 규칙, "credit-guard는 규칙 기반 — 정형 질의만 보낸다 (ADR-008)"

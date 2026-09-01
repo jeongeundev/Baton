@@ -4,7 +4,7 @@
 
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
-- `/docs/ARCHITECTURE.md`, `/docs/ADR.md` — **ADR-009**(병렬 디스패치 + 경과 타이머), ADR-014, ADR-006
+- `/docs/ARCHITECTURE.md`, `/docs/adr/README.md` — **ADR-009**(병렬 디스패치 + 경과 타이머), ADR-014, ADR-006
 - `/docs/PRD.md` — 심사자 여정 4·5번 (활동 패널의 동시 진행 장면)
 - `server/orchestrator/main.py` — 직전 step 이 만든 API. 반드시 현재 내용을 읽어라
 - `server/orchestrator/dispatch.py` — `dispatch_all()` 시그니처와 웨이브 실행

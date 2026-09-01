@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — CRITICAL 규칙, 특히 「위임장 없는 실행 차단(mandate)은 결정론적 코드로 강제하고 테스트로 증명하라」
-- `/docs/ADR.md` — **ADR-006(동의 게이트와 위임장은 결정론적 코드로 강제 — Scope·Audit·Reversal)**, ADR-005(감사 로그)
+- `/docs/adr/README.md` — **ADR-006(동의 게이트와 위임장은 결정론적 코드로 강제 — Scope·Audit·Reversal)**, ADR-005(감사 로그)
 - `/docs/PROCESS.md` — 「PRD와의 차이」 절. 특히 **금감원은 피해구제 신청서를 직접 접수하지 않는다**는 경계
 - `/server/orchestrator/mandate.py` — 주 수정 대상
 - `/server/orchestrator/dispatch.py` — `_delegate` 안의 `verify_mandate` 호출부. **이 호출 한 줄만 고친다**

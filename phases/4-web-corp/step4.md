@@ -6,7 +6,7 @@
 
 - `/CLAUDE.md` — CRITICAL 규칙
 - `/docs/PRD.md` — 핵심 기능 6("기업 콘솔 … 현황 숫자(흡수한 긴급 업무 건수)"), 사용자 정의의 기업(기관) 항목
-- `/docs/ADR.md` — ADR-011
+- `/docs/adr/README.md` — ADR-011
 - `/docs/UI_GUIDE.md` — 특히 "숫자 강조 (text-lg font-semibold tabular-nums)"
 - `/server/orchestrator/main.py` — `get_company_stats`, `list_company_requests`, `_work`
 - `/web/src/lib/api.ts` — step 0 의 `getStats`, `listRequests`

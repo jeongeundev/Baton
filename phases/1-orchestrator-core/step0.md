@@ -6,7 +6,7 @@
 
 - `/CLAUDE.md` — CRITICAL 규칙
 - `/docs/ARCHITECTURE.md` — `server/orchestrator/` 디렉토리 구조와 「상태 관리」 절
-- `/docs/ADR.md` — ADR-005(감사 로그는 SQLite 단일 파일 + SSE), ADR-011
+- `/docs/adr/README.md` — ADR-005(감사 로그는 SQLite 단일 파일 + SSE), ADR-011
 - `/server/agents/common/executor.py` — 기존 코드의 주석 밀도·네이밍·타입힌트 스타일 (이 톤에 맞춰 쓴다)
 - `/server/tests/test_executor.py` — 기존 테스트 스타일
 - `/pyproject.toml` — 루트 pytest 설정(`pythonpath=["."]`, `asyncio_mode="auto"`)

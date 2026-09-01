@@ -9,7 +9,7 @@ React 컴포넌트는 다음 step 부터다.
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `docs/ARCHITECTURE.md` — 디렉토리 구조와 데이터 흐름
-- `docs/ADR.md` — 특히 ADR-004(데이터 이원화), ADR-005(감사 로그·SSE), ADR-006(동의·위임장)
+- `docs/adr/README.md` — 특히 ADR-004(데이터 이원화), ADR-005(감사 로그·SSE), ADR-006(동의·위임장)
 - `docs/PRD.md` — 심사자 여정 1~7
 - `server/orchestrator/main.py` — **이 step 이 타입으로 옮길 응답의 원천**. 모든 라우트와 응답 조립이 여기 있다
 - `server/orchestrator/work.py` — `Work` dataclass, `WorkStatus`, `WorkKind`, `STATUS_LABELS`

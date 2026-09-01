@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — **시스템 구성도**(단일 컨테이너에 orchestrator + /mydata + /agents/* 서브앱 마운트)
-- `/docs/ADR.md` — **ADR-007(배포는 단일 서버 컨테이너)**, ADR-001(A2A 프로토콜), ADR-008(이기종 에이전트)
+- `/docs/adr/README.md` — **ADR-007(배포는 단일 서버 컨테이너)**, ADR-001(A2A 프로토콜), ADR-008(이기종 에이전트)
 - `/CLAUDE.md` — 명령어 섹션(`.venv/bin/python server/run.py`)
 - `/server/agents/common/card.py`, `/server/agents/common/app.py` — 카드의 절대 URL 조립 방식과 서브앱 팩토리
 - `/server/agents/bank_a/__init__.py`, `bank_b`, `fss_relief`, `credit_guard` — 각 에이전트의 `create_app()`

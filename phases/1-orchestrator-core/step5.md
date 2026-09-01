@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — **CRITICAL: 안전장치는 결정론적 코드로 강제하고 테스트로 증명하라**
-- `/docs/ADR.md` — ADR-006(동의 게이트와 위임장은 결정론적 코드로 강제, Scope·Audit·Reversal), ADR-013
+- `/docs/adr/README.md` — ADR-006(동의 게이트와 위임장은 결정론적 코드로 강제, Scope·Audit·Reversal), ADR-013
 - `/docs/PRD.md` — 「보안 (4계층)」과 「심사자 여정」의 승인 ①(착수 동의)·승인 ②(위임장)
 - `/docs/ARCHITECTURE.md` — orchestrator 트리의 `consent.py`·`minimize.py`·`mandate.py` 줄
 - **이전 step 산출물**: `/server/orchestrator/routing.py`(`Selection`), `/server/orchestrator/registry.py`, `/server/orchestrator/audit.py`, `/server/orchestrator/db.py`(`consents`·`mandates` 테이블)

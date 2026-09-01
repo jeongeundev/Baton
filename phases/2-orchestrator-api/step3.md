@@ -4,7 +4,7 @@
 
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
-- `/docs/ARCHITECTURE.md`, `/docs/ADR.md` — ADR-004, ADR-006, ADR-008, ADR-014
+- `/docs/ARCHITECTURE.md`, `/docs/adr/README.md` — ADR-004, ADR-006, ADR-008, ADR-014
 - `/docs/PROCESS.md` — 「A-2 별지 제1호서식 실제 기재 항목」 표, 「참고: 경찰 신고 단계」, 「미확인 항목」
 - `/docs/PRD.md` — 심사자 여정 3~5번
 - `server/orchestrator/minimize.py` — `AGENT_FIELD_SCOPES`. **payload 의 필드 경로는 이 표와 정확히 일치해야 한다**

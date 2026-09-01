@@ -7,7 +7,7 @@
 - `/docs/PROCESS.md` — **사기 대응 현실 절차 검증표**. 이 step에서 만드는 스킬 정의·응답 필드·시한 일수가 전부 이 표에서 파생된다. **이 파일이 없으면 아래 "선행 조건 확인"에 따라 즉시 blocked 처리하라.**
 - `/docs/PRD.md` — 에이전트 구성 표(각 에이전트의 보유 mock 데이터와 스킬), 심사자 여정 3~5
 - `/docs/ARCHITECTURE.md` — 디렉토리 구조, 데이터 이원화 원칙
-- `/docs/ADR.md` — ADR-003(LLM은 `claude-opus-5`), ADR-004(데이터 이원화), ADR-008(이기종 에이전트)
+- `/docs/adr/README.md` — ADR-003(LLM은 `claude-opus-5`), ADR-004(데이터 이원화), ADR-008(이기종 에이전트)
 - `/CLAUDE.md` — CRITICAL 규칙
 - `/server/agents/common/card.py`, `/server/agents/common/executor.py`, `/server/agents/common/app.py` — step 1의 에이전트 골격
 - `/server/tests/` — step 1의 테스트 관례

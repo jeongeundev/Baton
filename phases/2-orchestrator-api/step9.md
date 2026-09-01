@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — 「시스템 구성」 전체, 「데이터 흐름 (3역할 루프)」
-- `/docs/ADR.md` — **ADR-007**(단일 컨테이너 마운트), ADR-011, ADR-013
+- `/docs/adr/README.md` — **ADR-007**(단일 컨테이너 마운트), ADR-011, ADR-013
 - `/docs/PRD.md` — **「심사자 여정」 1~7 전문**. 이 step 의 E2E 테스트가 그 여정이다
 - `/CLAUDE.md` — "오픈소스 의존성은 라이선스를 README에 명시"
 - `server/run.py` — 현재 마운트 구조. 루트("/")가 orchestrator 자리로 비어 있다

@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md`
-- `/docs/ADR.md` — 특히 ADR-003(LLM은 `claude-opus-5` + SDK tool runner), ADR-008(이기종 에이전트), ADR-009(병렬 디스패치), ADR-014(웨이브 병렬 + 허브 중계)
+- `/docs/adr/README.md` — 특히 ADR-003(LLM은 `claude-opus-5` + SDK tool runner), ADR-008(이기종 에이전트), ADR-009(병렬 디스패치), ADR-014(웨이브 병렬 + 허브 중계)
 - `server/agents/common/llm.py` — 에이전트 LLM 호출 헬퍼 (`ask_structured`)
 - `server/orchestrator/brain.py` — Claude tool runner 루프
 - `server/orchestrator/dispatch.py` — 웨이브 계산·병렬 디스패치·은행A→은행B 중계

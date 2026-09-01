@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — "시스템 구성 (배포 형태 그대로)"
-- `/docs/ADR.md` — ADR-007(배포), ADR-001(A2A 는 실제 HTTP), ADR-005(SQLite + SSE), ADR-006(위임장 서명)
+- `/docs/adr/README.md` — ADR-007(배포), ADR-001(A2A 는 실제 HTTP), ADR-005(SQLite + SSE), ADR-006(위임장 서명)
 - `/docs/PRD.md` — "심사 제약" 절 (웹서비스 URL 상시 확인 가능, sleep/cold start 금지, 세션당 LLM 호출 제한)
 - `README.md` — 문서 링크 목록과 로컬 실행 절차
 - `.env.example` — step 1 에서 갱신된 환경변수 목록
@@ -107,7 +107,7 @@ npm run lint && npm run test
 ## 금지사항
 
 - 실제 배포를 시도하지 마라 (Railway/Render/Vercel CLI 로그인, `vercel deploy`, 플랫폼 API 호출 금지). 이유: 계정 인증과 과금은 사용자의 결정이다. 이 step 의 산출물은 사용자가 따라 할 절차서다.
-- `docs/ADR.md` 를 수정하지 마라. 이유: ADR-007 의 문구 조정은 서류 작성 task 의 범위다. 플랫폼 미정이라는 현재 상태는 DEPLOY.md 안에 적으면 된다.
+- `docs/adr/README.md` 를 수정하지 마라. 이유: ADR-007 의 문구 조정은 서류 작성 task 의 범위다. 플랫폼 미정이라는 현재 상태는 DEPLOY.md 안에 적으면 된다.
 - 실제 API 키·시크릿 값을 문서에 적지 마라. 생성 커맨드와 자리표시자만 적어라. 이유: 문서는 커밋되고 공모전 제출물에 포함될 수 있다.
 - 플랫폼 종속 설정 파일을 이 step 에서 새로 만들지 마라. 이유: step 1 의 결정("범용 Dockerfile 하나")을 뒤집는 것이다.
 - README 의 기존 내용(로컬 실행 절차, 오픈소스 라이선스 표)을 고치지 마라. 이유: 라이선스 표는 공모전 표절 규정 대응 산출물이고, 이 step 의 범위는 링크 한 줄 추가다.

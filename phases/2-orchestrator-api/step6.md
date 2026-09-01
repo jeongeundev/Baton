@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — 「단일 이벤트 스트림」 원칙
-- `/docs/ADR.md` — **ADR-005**(감사 로그 SQLite + SSE), ADR-011
+- `/docs/adr/README.md` — **ADR-005**(감사 로그 SQLite + SSE), ADR-011
 - `/docs/PRD.md` — 「핵심 기능」 7(감사 로그), 심사자 여정 4번(활동 패널)
 - `server/orchestrator/audit.py` — `list_events(session_id, since_id, limit)` 와 `AuditEvent`
 - `server/orchestrator/db.py` — `idx_audit_events_session` 인덱스는 이 커서 조회를 위해 만들어졌다

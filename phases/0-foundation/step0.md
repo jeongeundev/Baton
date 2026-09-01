@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — 디렉토리 구조와 배포 형태
-- `/docs/ADR.md` — ADR-002(이중 언어 모노레포), ADR-007(단일 컨테이너 배포)
+- `/docs/adr/README.md` — ADR-002(이중 언어 모노레포), ADR-007(단일 컨테이너 배포)
 - `/CLAUDE.md` — 기술 스택과 CRITICAL 규칙
 - `/scripts/hooks/verify.sh` — 매 턴 종료 시 실행되는 검증 훅 (이번 step에서 수정한다)
 - `/scripts/hooks/tdd-guard.sh` — 구현 파일 작성 전 테스트 존재를 강제하는 훅 (이번 step에서 수정한다)

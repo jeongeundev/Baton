@@ -4,7 +4,7 @@
 
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
-- `/docs/ARCHITECTURE.md`, `/docs/ADR.md` — ADR-005(감사 로그 SQLite + SSE), ADR-007(배포 형태)
+- `/docs/ARCHITECTURE.md`, `/docs/adr/README.md` — ADR-005(감사 로그 SQLite + SSE), ADR-007(배포 형태)
 - `server/orchestrator/main.py` — CORS 미들웨어 구성(`WEB_ORIGINS_ENV`)과 `GET /sessions/{id}/events` SSE 라우트
 - `server/run.py` — `/health` 와 마운트 목록
 - `web/src/lib/api.ts` — `apiBase()` 가 `NEXT_PUBLIC_API_BASE` 를 읽는 방식

@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md`
-- `/docs/ADR.md` — 특히 ADR-004(데이터 이원화), ADR-010(마이데이터 규격 호환)
+- `/docs/adr/README.md` — 특히 ADR-004(데이터 이원화), ADR-010(마이데이터 규격 호환)
 - `/docs/PRD.md` — 「MVP 제외 사항」의 고지 문구
 - `server/mydata/README.md` — 규격 출처표·「확인하지 못한 것」·합성 데이터 절
 - `server/mydata/server.py`, `server/mydata/__init__.py`, `server/mydata/data/*.json`

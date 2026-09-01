@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md`
-- `/docs/ADR.md` — **ADR-014 전문**(웨이브 병렬 + 허브 중계), ADR-004(데이터 이원화), ADR-008
+- `/docs/adr/README.md` — **ADR-014 전문**(웨이브 병렬 + 허브 중계), ADR-004(데이터 이원화), ADR-008
 - `/docs/PROCESS.md` — 별지 제2호서식(지급정지요청서)의 요청 주체·기재 항목
 - `server/orchestrator/dispatch.py` — `RELAYED_FIELDS`·`build_bank_b_payload`·`_run_delegation`·`_accepted_receipt`
 - `server/orchestrator/minimize.py` — `AGENT_FIELD_SCOPES`
@@ -79,7 +79,7 @@ ADR-004 를 지키면 허브가 모르는 것이 맞다 — **송금은행이 �
 하나라도 아니면 요청을 보내지 않고 그 Work 를 실패로 닫는다(사유 코드 명시). 규칙 기반 에이전트는
 서술형·중첩 구조를 해석하지 못한다 (ADR-008).
 
-### 5. `docs/ADR.md` — ADR-014 갱신
+### 5. `docs/adr/README.md` — ADR-014 갱신
 
 "`accepted`·`receipt_number` **두 키만**" 이라고 적힌 문장이 더 이상 사실이 아니다. 중계 항목이 넷으로
 늘어난 사실과 그 이유(허브는 사기계좌를 모른다 — 송금은행이 알려준다, ADR-004)를 반영하라. **결정

@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/docs/ARCHITECTURE.md` — `orchestrator/main.py` 의 역할, 「데이터 흐름 (3역할 루프)」
-- `/docs/ADR.md` — ADR-006(동의·위임장 코드 강제), ADR-011, ADR-012(데모 고지)
+- `/docs/adr/README.md` — ADR-006(동의·위임장 코드 강제), ADR-011, ADR-012(데모 고지)
 - `/docs/PRD.md` — 「심사자 여정」 1~7, 「핵심 기능」 3·5
 - `server/run.py` — 서브앱 마운트 방식. **이 step 에서는 마운트하지 않는다**(step 9 소관)
 - `server/orchestrator/` 전부 — 특히 `session.py`·`consent.py`·`mandate.py`·`work.py`·`audit.py`·

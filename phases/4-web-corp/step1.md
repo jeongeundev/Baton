@@ -5,7 +5,7 @@
 먼저 아래 파일들을 읽고 프로젝트의 아키텍처와 설계 의도를 파악하라:
 
 - `/CLAUDE.md` — CRITICAL 규칙
-- `/docs/ARCHITECTURE.md` · `/docs/ADR.md` (ADR-008 등록의 효과, ADR-011 3역할 루프, ADR-012 데모 고지)
+- `/docs/ARCHITECTURE.md` · `/docs/adr/README.md` (ADR-008 등록의 효과, ADR-011 3역할 루프, ADR-012 데모 고지)
 - `/docs/PRD.md` — "심사자 여정" 1·7번
 - `/docs/UI_GUIDE.md` — 색상·컴포넌트·안티패턴. 화면을 만들기 전에 반드시 읽어라
 - `/web/src/app/corp/page.tsx` — 이 step 이 대체할 자리표시자
