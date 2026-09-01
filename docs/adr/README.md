@@ -24,6 +24,7 @@
 | [012](012-fraud-golden-time-scenario.md) | 메인 시나리오는 금융사기 골든타임 대응 | Accepted |
 | [013](013-agent-registration-validation.md) | 에이전트 등록은 화이트리스트와 Agent Card 검증 | Accepted |
 | [014](014-wave-dispatch-relay.md) | 의존이 있는 위임은 웨이브 병렬과 허브 중계 | Accepted |
+| [015](015-agent-delegation-network.md) | MVP는 기관 Agent 위임 실행 네트워크 — Capability Discovery·Task Lifecycle·기관 정책 | Accepted |
 
 ## 파일 형식
 
