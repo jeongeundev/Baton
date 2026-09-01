@@ -7,7 +7,8 @@
       "name": "capabilities",
       "status": "completed",
       "summary": "에이전트별 필드·접수 키·결과 유형을 capability 기준의 타입 안전한 공개 어휘와 대조 테스트로 이전했다.",
-      "started_at": "2026-09-02T03:01:34+0900"
+      "started_at": "2026-09-02T03:01:34+0900",
+      "completed_at": "2026-09-02T03:04:30+0900"
     },
     {
       "step": 1,
