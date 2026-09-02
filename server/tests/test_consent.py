@@ -55,3 +55,10 @@ def test_extend_rejects_step_outside_scope():
     with pytest.raises(consent.ConsentError) as error:
         consent.extend_consent(session_id=SESSION, step_id="other", fields=["address"])
     assert error.value.code == "step_out_of_scope"
+
+def test_grant_records_the_workflow_it_consented_to():
+    granted = consent.grant_consent(session_id=SESSION, scope=_scope())
+    event = audit.list_events_of_type(session_id=SESSION, type=audit.CONSENT_GRANTED)[0]
+    assert event.detail["consent_id"] == granted.id
+    # 새로고침한 화면이 어느 workflow 를 진행 중이었는지 되찾을 곳은 이 기록뿐이다
+    assert event.detail["workflow_id"] == "fraud_emergency"

@@ -1,6 +1,6 @@
 {
-  "id": "53dcb2e3-9d0d-4b23-8fce-21eb9dab942d",
-  "session_id": "5638489e8741493d888b003d024a07e5",
+  "id": "d3d74d14-3e06-4386-a794-12e79deff1c1",
+  "session_id": "479ebf94170540a7afb20f33a7a2fc91",
   "scope": {
     "workflow_id": "account_transfer",
     "steps": [
@@ -43,7 +43,7 @@
     ],
     "choice": null
   },
-  "granted_at": "2026-09-02T22:23:48+09:00",
+  "granted_at": "2026-09-02T23:25:28+09:00",
   "revoked_at": null,
   "choice": null
 }

@@ -1,8 +1,8 @@
 {
   "items": [
     {
-      "id": "cf9fa274272c4f239d8636551d37f884",
-      "session_id": "5638489e8741493d888b003d024a07e5",
+      "id": "9a62b618d85d4c28bf73efc39c1016d4",
+      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
       "kind": "diagnosis",
       "title": "자동이체 출금계좌를 옮길 수 있다",
       "status": "diagnosed",
@@ -45,15 +45,15 @@
         },
         "workflow_id": "account_transfer"
       },
-      "created_at": "2026-09-02T22:23:48+09:00",
-      "updated_at": "2026-09-02T22:23:48+09:00",
+      "created_at": "2026-09-02T23:25:28+09:00",
+      "updated_at": "2026-09-02T23:25:28+09:00",
       "workflow_id": "account_transfer",
       "result_type": null,
       "status_label": "진단됨"
     },
     {
-      "id": "fe5cbc2f273c4c939e2cae1522e60f31",
-      "session_id": "5638489e8741493d888b003d024a07e5",
+      "id": "00eb5cf86aa34b1eb9e0863a1b3be0a2",
+      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
       "kind": "diagnosis",
       "title": "⚠ 이상거래 의심",
       "status": "diagnosed",
@@ -116,15 +116,15 @@
         "confidence": "high",
         "workflow_id": "fraud_emergency"
       },
-      "created_at": "2026-09-02T22:23:48+09:00",
-      "updated_at": "2026-09-02T22:23:48+09:00",
+      "created_at": "2026-09-02T23:25:28+09:00",
+      "updated_at": "2026-09-02T23:25:28+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": null,
       "status_label": "진단됨"
     },
     {
-      "id": "e71144a261c1481698a17ae8a22f7132",
-      "session_id": "5638489e8741493d888b003d024a07e5",
+      "id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
+      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
       "kind": "delegation",
       "title": "은행A (주거래·송금 은행) — 자동이체 출금계좌 해지",
       "status": "filed",
@@ -136,18 +136,18 @@
         "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
         "wave": 0,
         "receipt_number": "BANKA-20260902-0001",
-        "elapsed_ms": 2,
+        "elapsed_ms": 1,
         "result_type": "filing"
       },
-      "created_at": "2026-09-02T22:23:48+09:00",
-      "updated_at": "2026-09-02T22:23:48+09:00",
+      "created_at": "2026-09-02T23:25:28+09:00",
+      "updated_at": "2026-09-02T23:25:28+09:00",
       "workflow_id": "account_transfer",
       "result_type": "filing",
       "status_label": "접수됨"
     },
     {
-      "id": "407ae813b41149768845a430131f2b04",
-      "session_id": "5638489e8741493d888b003d024a07e5",
+      "id": "cd7e8be763594101b85c548f76c22b5d",
+      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
       "kind": "delegation",
       "title": "은행B (입금·사기이용계좌 은행) — 자동이체 출금계좌 등록",
       "status": "filed",
@@ -162,8 +162,8 @@
         "elapsed_ms": 2,
         "result_type": "registration"
       },
-      "created_at": "2026-09-02T22:23:48+09:00",
-      "updated_at": "2026-09-02T22:23:48+09:00",
+      "created_at": "2026-09-02T23:25:28+09:00",
+      "updated_at": "2026-09-02T23:25:28+09:00",
       "workflow_id": "account_transfer",
       "result_type": "registration",
       "status_label": "등록 완료"

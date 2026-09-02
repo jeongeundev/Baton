@@ -39,8 +39,8 @@
         "workflow_id": "account_transfer"
       },
       "work": {
-        "id": "63ffa26ae57e428d863fbbc00a396f1e",
-        "session_id": "b35ed1f7ae604553972d1ed255cb112c",
+        "id": "f2851dc57c78407099d74cb8d922fa93",
+        "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
         "kind": "diagnosis",
         "title": "자동이체 출금계좌를 옮길 수 있다",
         "status": "diagnosed",
@@ -83,8 +83,8 @@
           },
           "workflow_id": "account_transfer"
         },
-        "created_at": "2026-09-02T22:10:50+09:00",
-        "updated_at": "2026-09-02T22:10:50+09:00",
+        "created_at": "2026-09-02T23:25:28+09:00",
+        "updated_at": "2026-09-02T23:25:28+09:00",
         "workflow_id": "account_transfer",
         "result_type": null,
         "status_label": "진단됨"
@@ -149,8 +149,8 @@
         "workflow_id": "fraud_emergency"
       },
       "work": {
-        "id": "3a3d307b0c0340eea6d583a13f59a215",
-        "session_id": "b35ed1f7ae604553972d1ed255cb112c",
+        "id": "941dffa3d9fd4c5a82540f0d6a9f3535",
+        "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
         "kind": "diagnosis",
         "title": "⚠ 이상거래 의심",
         "status": "diagnosed",
@@ -213,8 +213,8 @@
           "confidence": "high",
           "workflow_id": "fraud_emergency"
         },
-        "created_at": "2026-09-02T22:10:50+09:00",
-        "updated_at": "2026-09-02T22:10:50+09:00",
+        "created_at": "2026-09-02T23:25:28+09:00",
+        "updated_at": "2026-09-02T23:25:28+09:00",
         "workflow_id": "fraud_emergency",
         "result_type": null,
         "status_label": "진단됨"

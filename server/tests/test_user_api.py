@@ -9,8 +9,8 @@ import pytest
 from fastapi import FastAPI
 
 from server.mydata import create_mydata_app
-from server.orchestrator import audit, consent, registry, work
-from server.orchestrator.main import DEMO_NOTICE, create_orchestrator_app
+from server.orchestrator import audit, consent, registry, work, workflows
+from server.orchestrator.main import DEMO_NOTICE, _ensure_user_tasks, create_orchestrator_app
 from server.run import AGENT_MODULES
 
 BASE_URL = "http://baton.test"
@@ -230,3 +230,37 @@ async def test_consent_refuses_a_situation_the_card_refused(client):
     assert card.status_code == 400
     assert granted.status_code == 400
     assert granted.json()["code"] == "unknown_workflow"
+
+
+def _declaring_a_police_task(workflow_id: str) -> workflows.WorkflowDef:
+    return workflows.WorkflowDef(
+        id=workflow_id,
+        title=workflow_id,
+        trigger=lambda _: None,
+        steps=(
+            workflows.Step(
+                "one", "file_relief_claim", workflows.Bind.any(), "", lambda _: {}
+            ),
+        ),
+        user_tasks=(
+            workflows.UserTask(
+                kind="police_report", title=f"{workflow_id} 신고", detail={}
+            ),
+        ),
+    )
+
+
+async def test_user_tasks_are_created_once_per_workflow(client):
+    """멱등 키가 kind 뿐이면 두 번째 workflow 가 선언한 같은 종류의 할 일이 조용히 사라진다."""
+    session_id = (await _start(client))["session_id"]
+
+    _ensure_user_tasks(session_id, _declaring_a_police_task("first"))
+    _ensure_user_tasks(session_id, _declaring_a_police_task("first"))
+    _ensure_user_tasks(session_id, _declaring_a_police_task("second"))
+
+    tasks = [
+        item
+        for item in work.list_works(session_id)
+        if item.kind is work.WorkKind.POLICE_REPORT
+    ]
+    assert sorted(item.workflow_id for item in tasks) == ["first", "second"]

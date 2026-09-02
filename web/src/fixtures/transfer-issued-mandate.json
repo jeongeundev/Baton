@@ -1,7 +1,7 @@
 {
-  "mandate_id": "8260b70f-c2e3-4867-9a87-a379a772ca86",
-  "issued_at": "2026-09-02T22:23:48+09:00",
-  "expires_at": "2026-09-02T22:53:48+09:00",
+  "mandate_id": "115d5823-ed05-4b84-9b8c-3b2dfb24699c",
+  "issued_at": "2026-09-02T23:25:28+09:00",
+  "expires_at": "2026-09-02T23:55:28+09:00",
   "grants": {
     "terminate": "transfer_out_autopay",
     "register": "transfer_in_autopay"

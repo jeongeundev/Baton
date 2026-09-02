@@ -130,10 +130,11 @@ def _active_consent(session_id: str) -> consent.Consent:
 
 def _ensure_user_tasks(session_id: str, workflow: workflows.WorkflowDef) -> None:
     """workflow 가 선언한 "사용자가 직접 할 일" Work 를 멱등하게 만든다."""
-    existing = {item.kind for item in work.list_works(session_id)}
+    # 멱등 키가 kind 뿐이면 다른 workflow 가 선언한 같은 종류의 할 일이 조용히 생략된다
+    existing = {(item.workflow_id, item.kind) for item in work.list_works(session_id)}
     for task in workflow.user_tasks:
         kind = work.WorkKind(task.kind)
-        if kind in existing:
+        if (workflow.id, kind) in existing:
             continue
         work.create_work(
             session_id=session_id,
@@ -141,8 +142,9 @@ def _ensure_user_tasks(session_id: str, workflow: workflows.WorkflowDef) -> None
             title=task.title,
             status=work.INITIAL_STATUS[kind],
             detail=task.detail,
+            workflow_id=workflow.id,
         )
-        existing.add(kind)
+        existing.add((workflow.id, kind))
 
 
 def create_orchestrator_app() -> FastAPI:
