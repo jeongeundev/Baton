@@ -1,0 +1,49 @@
+{
+  "id": "53dcb2e3-9d0d-4b23-8fce-21eb9dab942d",
+  "session_id": "5638489e8741493d888b003d024a07e5",
+  "scope": {
+    "workflow_id": "account_transfer",
+    "steps": [
+      {
+        "step_id": "terminate",
+        "capability": "transfer_out_autopay",
+        "capability_name": "자동이체 출금계좌 해지",
+        "binding": "resolved",
+        "agent_id": "bank-a",
+        "agent_name": "은행A (주거래·송금 은행)",
+        "role": null,
+        "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+        "fields": [
+          "applicant_birth_date",
+          "applicant_contact",
+          "applicant_name",
+          "source_account.account_number",
+          "source_account.bank"
+        ]
+      },
+      {
+        "step_id": "register",
+        "capability": "transfer_in_autopay",
+        "capability_name": "자동이체 출금계좌 등록",
+        "binding": "resolved",
+        "agent_id": "bank-b",
+        "agent_name": "은행B (입금·사기이용계좌 은행)",
+        "role": null,
+        "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+        "fields": [
+          "applicant_birth_date",
+          "applicant_contact",
+          "applicant_name",
+          "autopay_summary.count",
+          "autopay_summary.monthly_total_krw",
+          "requester_institution",
+          "requester_receipt_number"
+        ]
+      }
+    ],
+    "choice": null
+  },
+  "granted_at": "2026-09-02T22:23:48+09:00",
+  "revoked_at": null,
+  "choice": null
+}
