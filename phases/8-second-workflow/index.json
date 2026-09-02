@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "diff-zero",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-09-02T22:14:36+0900",
+      "summary": "ADR-015 의 합격선을 증명했다 — 허브 diff 0 확인: `git diff --name-only baton/before-transfer HEAD -- server/orchestrator/` 결과가 capabilities.py 와 workflows/account_transfer.py 두 개뿐이라 AC grep 출력이 비었다. 새 파일은 server/tests/test_second_workflow.py 하나이고 기존 테스트는 한 줄도 고치지 않았다(전체 487 passed). 픽스처·여정 헬퍼는 test_journey 에서 import 해 재사용했다. 검증 4개: (1) 프로필 하나에서 카드 2장이 account_transfer→fraud_emergency 순으로 나오고 다른 세션에서 trigger 를 다시 돌려도 순서가 같다, (2) 같은 세션에서 두 workflow 가 step 도 capability 도 겹치지 않는 조합으로 발견되고(terminate→bank-a/transfer_out_autopay, register→bank-b/transfer_in_autopay vs relief_claim→bank-a/file_relief_claim) 같은 은행A 가 workflow 마다 다른 능력으로 참여한다, (3) 선택지 값 없이(json={}) 동의가 성립해 웨이브 0→1 로 두 A2A task 가 열리고 완료되며 은행B 응답의 requester.receipt_number 가 은행A 가 채번한 접수번호와 같다(허브가 지어낸 값이 아니라는 증거)·은행B 로 나간 sent_fields 는 신청인 3항목과 requester 2항목·autopay_summary 스칼라 2개뿐이고 autopay.json 의 수취인·수취계좌·납부자번호 7개 값이 delegations 어디에도 없다, (4) 는 pytest -q 자체. 발견한 한계(고치지 않음, 테스트로 못박음): 한 세션은 workflow 를 하나만 실행한다 — (a) grant_consent 가 이전 동의를 철회해 활성 동의가 1개고(ADR-006), (b) 실행이 끝난 세션은 acquire_execution 이 다시 잡히지 않아 두 번째 dispatch 가 409 execution_already_started 다. 다중 동시 진행은 승인 횟수·위임장 범위를 다시 설계해야 하는 별개의 결정이라 이 step 범위 밖이다.",
+      "completed_at": "2026-09-02T22:20:29+0900"
     },
     {
       "step": 5,
