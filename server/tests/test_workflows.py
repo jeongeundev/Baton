@@ -7,10 +7,13 @@ import pytest
 from server.orchestrator import capabilities, minimize
 from server.orchestrator.workflows import (
     Bind,
+    Choice,
     PayloadContext,
     Relay,
     Step,
+    UserTask,
     WorkflowDef,
+    all_workflows,
     get,
     payload_paths,
     validate,
@@ -62,6 +65,12 @@ TRANSACTION = {
     "channel": "인터넷뱅킹",
     "counterparty_masked": "박*훈",
 }
+# trigger 가 만드는 진단 카드 중 payload builder 가 읽는 부분만 추린 것이다
+DIAGNOSIS_CARD = {
+    "suspicious": True,
+    "transaction": TRANSACTION,
+    "workflow_id": "fraud_emergency",
+}
 
 
 @pytest.fixture
@@ -69,8 +78,8 @@ def context() -> PayloadContext:
     return PayloadContext(
         session_id="s-workflow",
         profile=STORED_PROFILE,
-        transaction=TRANSACTION,
-        fraud_type=FRAUD_TYPES["prosecutor_impersonation"],
+        diagnosis=DIAGNOSIS_CARD,
+        choice=FRAUD_TYPES["prosecutor_impersonation"],
     )
 
 
@@ -147,6 +156,38 @@ def test_invalid_workflow_definitions_fail_fast(broken):
         validate(broken)
 
 
+def test_workflow_declares_its_own_choice_and_user_tasks():
+    """허브가 아니라 workflow 가 "사용자에게 물을 것"과 "사용자가 할 일"을 선언한다."""
+    assert WORKFLOW.choice == Choice(
+        key="fraud_type", question="사기 유형", options=FRAUD_TYPES
+    )
+    assert WORKFLOW.user_tasks == (
+        UserTask(
+            kind="police_report",
+            title="경찰 신고(112) — 접수번호 입력 필요",
+            detail={"contact": "112", "report_number_required": True},
+        ),
+    )
+
+
+def test_workflow_without_declarations_is_valid():
+    bare = WorkflowDef(
+        id="bare",
+        title="bare",
+        trigger=lambda _: None,
+        steps=(Step("one", "file_relief_claim", Bind.any(), "", lambda _: {}),),
+    )
+    validate(bare)
+    assert bare.choice is None
+    assert bare.user_tasks == ()
+
+
+def test_registry_discovers_workflow_modules_in_a_stable_order():
+    found = all_workflows()
+    assert WORKFLOW in found
+    assert [item.id for item in found] == sorted(item.id for item in found)
+
+
 def test_missing_step_raises_key_error():
     with pytest.raises(KeyError):
         WORKFLOW.step("missing")
@@ -159,8 +200,8 @@ def test_payload_leaves_follow_capability_vocab(context):
 
 
 @pytest.mark.parametrize("fraud", FRAUD_TYPES.values())
-def test_payload_builders_preserve_fraud_type_and_profile_values(context, fraud):
-    ctx = replace(context, fraud_type=fraud)
+def test_payload_builders_preserve_choice_and_profile_values(context, fraud):
+    ctx = replace(context, choice=fraud)
     relief = build_relief_claim_payload(ctx)
     draft = build_draft_payload(ctx)
     block = build_block_payload(ctx)

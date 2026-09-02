@@ -103,6 +103,7 @@ def grant_consent(*, session_id: str, scope: dict) -> Consent:
         type=audit.CONSENT_GRANTED,
         detail={
             "consent_id": consent.id,
+            "workflow_id": scope.get("workflow_id"),
             "steps": [item.get("step_id") for item in scope.get("steps", [])],
             "fields": {item.get("step_id"): item.get("fields", []) for item in scope.get("steps", [])},
         },

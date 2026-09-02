@@ -6,6 +6,8 @@ EXPECTED = {
  "suspend_fraud_account": ({"requester_institution","requester_receipt_number","target_account.bank","target_account.account_number","request_reason","victim.name","victim.birth_date","victim.contact","officer.name","officer.position","officer.contact","deposit.occurred_at","deposit.amount_krw"}, "receipt_number", "filing"),
  "draft_relief_application": ({"victim.name","victim.birth_date","victim.address","victim.phone","victim.mobile","victim.email","transfer.bank","transfer.branch","transfer.product","transfer.account_number","transfer.holder","transfer.occurred_at","transfer.amount_krw","fraud_account.bank","fraud_account.account_number","fraud_account.holder","fraud_account.deposited_at","fraud_account.amount_krw","refund_account.bank","refund_account.account_number","refund_account.holder","claim_reason"}, None, "draft_received"),
  "register_identity_theft_block": ({"name","resident_registration_number","mobile_phone","phone","address"}, "registration_number", "registration"),
+ "transfer_out_autopay": ({"applicant_name","applicant_birth_date","applicant_contact","source_account.bank","source_account.account_number"}, "receipt_number", "filing"),
+ "transfer_in_autopay": ({"requester_institution","requester_receipt_number","applicant_name","applicant_birth_date","applicant_contact","autopay_summary.count","autopay_summary.monthly_total_krw"}, "receipt_number", "registration"),
 }
 
 def test_capability_contract_is_fixed_explicitly():

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import inboxCompletedFixture from "@/fixtures/inbox-completed.json";
 import inboxInputRequiredFixture from "@/fixtures/inbox-input-required.json";
 import inboxMandateFixture from "@/fixtures/inbox-mandate.json";
-import type { DeadlineInboxItem, InboxItem, PoliceReportInboxItem } from "@/types/api";
+import type { DeadlineInboxItem, InboxItem, InputRequiredInboxItem, PoliceReportInboxItem } from "@/types/api";
 
 import Inbox from "./Inbox";
 
@@ -12,6 +12,9 @@ vi.mock("@/lib/api");
 
 // step 0 이 서버에서 캡처한 실제 인박스 응답이다 — 항목 타입마다 키가 다르다
 const inputRequiredItems = inboxInputRequiredFixture.items as unknown as InboxItem[];
+const inputRequired = inputRequiredItems.find(
+  (item): item is InputRequiredInboxItem => item.type === "input_required",
+)!;
 const police = (inboxMandateFixture.items as unknown as InboxItem[]).find(
   (item): item is PoliceReportInboxItem => item.type === "police_report",
 )!;
@@ -59,6 +62,6 @@ describe("Inbox", () => {
 
     const button = screen.getByRole("button", { name: /명의도용 차단 등록/ });
     fireEvent.click(button);
-    expect(onOpenInputRequest).toHaveBeenCalledWith("7eb4d7bb52344af1931c8c782d6d13e5");
+    expect(onOpenInputRequest).toHaveBeenCalledWith(inputRequired.work_id);
   });
 });

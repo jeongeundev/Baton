@@ -12,11 +12,17 @@ import inboxInputRequiredFixture from "@/fixtures/inbox-input-required.json";
 import inboxMandateFixture from "@/fixtures/inbox-mandate.json";
 import issuedMandateFixture from "@/fixtures/issued-mandate.json";
 import sessionFixture from "@/fixtures/session.json";
+import transferConsentCardFixture from "@/fixtures/transfer-consent-card.json";
+import transferDispatchStartedFixture from "@/fixtures/transfer-dispatch-started.json";
+import transferEventsFixture from "@/fixtures/transfer-events.json";
+import transferGrantedConsentFixture from "@/fixtures/transfer-granted-consent.json";
+import transferIssuedMandateFixture from "@/fixtures/transfer-issued-mandate.json";
+import transferWorksCompletedFixture from "@/fixtures/transfer-works-completed.json";
 import worksAwaitingInputFixture from "@/fixtures/works-awaiting-input.json";
 import worksCompletedFixture from "@/fixtures/works-completed.json";
 import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, grantConsent, issueMandate, listWorks, resumeWork, runDiagnosis, startDispatch } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
-import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, GrantedConsent, InboxItem, IssuedMandate, SessionInfo, Work } from "@/types/api";
+import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, FraudDiagnosisCard, GrantedConsent, InboxItem, InputRequiredInboxItem, IssuedMandate, SessionInfo, Work } from "@/types/api";
 
 import SessionWorkspace from "./SessionWorkspace";
 
@@ -55,7 +61,11 @@ Element.prototype.scrollIntoView = vi.fn();
 // step 0 이 심사자 여정을 실제로 돌며 캡처한 서버 응답이다 — 화면 여정은 이 응답들 위에서만 돈다
 const session = sessionFixture as unknown as SessionInfo;
 const sessionId = session.session_id;
-const diagnosis = diagnosisFixture as unknown as DiagnosisResponse;
+const diagnosed = diagnosisFixture as unknown as DiagnosisResponse;
+const fraud = diagnosed.cards.find((item) => item.card.workflow_id === "fraud_emergency")!;
+// 이 파일의 시나리오는 사기 업무 한 장을 따라간다 — 카드가 여러 장인 경우는 전용 테스트가 다룬다
+const diagnosis: DiagnosisResponse = { cards: [fraud] };
+const fraudCard = fraud.card as FraudDiagnosisCard;
 const consentCard = consentCardFixture as unknown as ConsentCardData;
 const grantedConsent = grantedConsentFixture as unknown as GrantedConsent;
 const issuedMandate = issuedMandateFixture as unknown as IssuedMandate;
@@ -65,6 +75,9 @@ const completedWorks = worksCompletedFixture.items as unknown as Work[];
 const inboxConsent = inboxConsentFixture.items as unknown as InboxItem[];
 const inboxMandate = inboxMandateFixture.items as unknown as InboxItem[];
 const inboxInputRequired = inboxInputRequiredFixture.items as unknown as InboxItem[];
+const inputRequired = inboxInputRequired.find(
+  (item): item is InputRequiredInboxItem => item.type === "input_required",
+)!;
 const inboxCompleted = inboxCompletedFixture.items as unknown as InboxItem[];
 // 위임장 발급 직후의 인박스 — 서버는 승인된 항목을 지운다
 const inboxAfterMandate = inboxMandate.filter((item) => item.type !== "mandate");
@@ -73,6 +86,17 @@ const filedWork = completedWorks.find((item) => item.kind === "delegation" && it
 const receiptedWorks = completedWorks.filter(
   (item) => item.kind === "delegation" && typeof item.detail.receipt_number === "string",
 );
+
+// 두 번째 workflow(계좌이동) — 사기 여정과 세션이 다르므로 진단만 같은 파일을 공유한다
+const transferDiagnosis = diagnosed;
+const transfer = diagnosed.cards.find((item) => item.card.workflow_id === "account_transfer")!;
+const transferConsentCard = transferConsentCardFixture as unknown as ConsentCardData;
+const transferGrantedConsent = transferGrantedConsentFixture as unknown as GrantedConsent;
+const transferIssuedMandate = transferIssuedMandateFixture as unknown as IssuedMandate;
+const transferEvents = transferEventsFixture as unknown as AuditEvent[];
+const transferWorks = transferWorksCompletedFixture.items as unknown as Work[];
+// 계좌이동은 사용자가 직접 할 일(경찰 신고)을 선언하지 않는다 — 서버 인박스에서 그 항목이 빠진 모습이다
+const transferInboxMandate = inboxMandate.filter((item) => item.type === "mandate");
 
 const indexOfType = (type: string) => journey.findIndex((event) => event.type === type);
 const through = (type: string) => journey.slice(0, indexOfType(type) + 1);
@@ -105,11 +129,58 @@ describe("세션 작업 공간", () => {
 
     render(<SessionWorkspace sessionId={sessionId} />);
 
-    expect(await screen.findByRole("heading", { name: diagnosis.card.summary })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: fraud.card.title })).toBeVisible();
     expect(runDiagnosis).toHaveBeenCalledOnce();
     expect(runDiagnosis).toHaveBeenCalledWith(sessionId);
     expect(saveSessionId).toHaveBeenCalledWith(sessionId);
     await waitFor(() => expect(getSession).toHaveBeenCalledOnce());
+  });
+
+  it("카드가 한 장이면 고르는 단계 없이 그 workflow 의 동의 흐름으로 잇는다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(getInbox).mockResolvedValue(inboxConsent);
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+
+    expect(await screen.findByRole("button", { name: "동의하고 대응 시작" })).toBeVisible();
+    expect(getConsentCard).toHaveBeenCalledWith(sessionId, fraud.card.workflow_id);
+    expect(screen.queryByRole("button", { name: `${fraud.card.title} 대응 시작` })).not.toBeInTheDocument();
+  });
+
+  it("카드가 여러 장이면 목록에서 고른 업무의 동의 범위를 불러온다", async () => {
+    // 두 번째 workflow 는 아직 없다 — 서버가 보장하는 공통 계약만으로 카드를 만든다
+    const another = {
+      card: {
+        workflow_id: "another_workflow",
+        title: "다른 업무",
+        summary: "같은 프로필에서 함께 성립했다",
+        actionable: true,
+      },
+      work: null,
+    };
+    vi.mocked(getDiagnosis).mockResolvedValue({ cards: [fraud, another] });
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+
+    expect(await screen.findByRole("heading", { name: "다른 업무" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: fraud.card.title })).toBeVisible();
+    expect(getConsentCard).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "다른 업무 대응 시작" }));
+
+    await waitFor(() => expect(getConsentCard).toHaveBeenCalledWith(sessionId, "another_workflow"));
+    // 동의 범위를 아는 곳은 한 군데다 — 부모와 카드가 각자 부르면 같은 요청이 두 번 나간다
+    expect(getConsentCard).toHaveBeenCalledOnce();
+  });
+
+  it("성립한 업무가 없으면 처리할 일이 없다고 알린다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue({ cards: [] });
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+
+    expect(await screen.findByRole("heading", { name: "지금 처리할 업무가 없습니다" })).toBeVisible();
+    expect(getConsentCard).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "동의하고 대응 시작" })).not.toBeInTheDocument();
   });
 
   it("서버에 없는 세션이면 저장값을 지우고 랜딩으로 이동한다", async () => {
@@ -150,6 +221,24 @@ describe("세션 작업 공간", () => {
 
     expect(await screen.findByText("승인됨")).toBeVisible();
     expect(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+  });
+
+  it("카드가 여러 장인 세션을 새로고침해도 진행 중이던 업무를 감사 이벤트에서 되찾는다", async () => {
+    // 무엇을 골랐는지는 화면 상태라 새로고침으로 사라진다 — 서버가 남긴 동의 기록만이 그것을 안다
+    vi.mocked(getDiagnosis).mockResolvedValue(transferDiagnosis);
+    vi.mocked(getConsentCard).mockResolvedValue(transferConsentCard);
+    vi.mocked(getInbox).mockResolvedValue(transferInboxMandate);
+    streamedEvents = transferEvents;
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+
+    // "승인됨" 은 동의 범위와 무관하게 인박스만 보고 뜬다 — 되찾았다는 증거는 위임장 카드다
+    expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+    expect(screen.getByText("승인됨")).toBeVisible();
+    expect(getConsentCard).toHaveBeenCalledWith(sessionId, transfer.card.workflow_id);
+    expect(
+      screen.queryByRole("button", { name: `${transfer.card.title} 대응 시작` }),
+    ).not.toBeInTheDocument();
   });
 
   it("활성 위임장 직후 inbox가 비어도 동의 승인 상태를 유지한다", async () => {
@@ -217,7 +306,7 @@ describe("세션 작업 공간", () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
     vi.mocked(getInbox).mockResolvedValue(inboxInputRequired);
     vi.mocked(listWorks).mockResolvedValue(awaitingInputWorks);
-    vi.mocked(resumeWork).mockResolvedValue({ started: true, work_id: "7eb4d7bb52344af1931c8c782d6d13e5" });
+    vi.mocked(resumeWork).mockResolvedValue({ started: true, work_id: inputRequired.work_id });
 
     render(<SessionWorkspace sessionId={sessionId} />);
 
@@ -229,7 +318,7 @@ describe("세션 작업 공간", () => {
     fireEvent.click(screen.getByRole("button", { name: "추가 제공에 동의" }));
 
     await waitFor(() => expect(resumeWork).toHaveBeenCalledWith(
-      sessionId, "7eb4d7bb52344af1931c8c782d6d13e5", true,
+      sessionId, inputRequired.work_id, true,
     ));
   });
 
@@ -238,18 +327,19 @@ describe("세션 작업 공간", () => {
   it("픽스처만으로 진단부터 완료까지 심사자 여정이 화면에서 이어진다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
     vi.mocked(getInbox).mockResolvedValue(inboxConsent);
-    vi.mocked(listWorks).mockResolvedValue([diagnosis.work!]);
+    vi.mocked(listWorks).mockResolvedValue([fraud.work!]);
     vi.mocked(grantConsent).mockResolvedValue(grantedConsent);
     vi.mocked(issueMandate).mockResolvedValue(issuedMandate);
     vi.mocked(startDispatch).mockResolvedValue(dispatchStartedFixture);
-    vi.mocked(resumeWork).mockResolvedValue({ started: true, work_id: "7eb4d7bb52344af1931c8c782d6d13e5" });
+    vi.mocked(resumeWork).mockResolvedValue({ started: true, work_id: inputRequired.work_id });
 
     const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
 
     // ① 진단 — 묻기 전에 발견한 이상거래가 요약과 함께 열린다
-    expect(await screen.findByRole("heading", { name: diagnosis.card.summary })).toBeVisible();
-    expect(screen.getByText(`${diagnosis.card.transaction!.amount_krw.toLocaleString("ko-KR")}원`)).toBeVisible();
-    expect(screen.getByText(diagnosis.card.signals[0].label)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: fraud.card.title })).toBeVisible();
+    expect(screen.getByText(fraud.card.summary)).toBeVisible();
+    expect(screen.getByText(`${fraudCard.transaction!.amount_krw.toLocaleString("ko-KR")}원`)).toBeVisible();
+    expect(screen.getByText(fraudCard.signals[0].label)).toBeVisible();
 
     // ② 역할 기반 동의 — 실행 중 확정되는 step 은 기관명이 아니라 역할로만 올라온다
     const suspend = consentCard.steps.find((step) => step.binding === "pending")!;
@@ -266,7 +356,7 @@ describe("세션 작업 공간", () => {
     fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
 
     expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
-    expect(grantConsent).toHaveBeenCalledWith(sessionId, grantedConsent.fraud_type);
+    expect(grantConsent).toHaveBeenCalledWith(sessionId, fraud.card.workflow_id, grantedConsent.choice);
 
     // ④ 위임장 (승인 ②) — 위임 범위가 step 마다 문장이 되고, 승인이 실행을 시작시킨다
     expect(screen.getByText(`${consentCard.steps[0].agent_name}에게 ${consentCard.steps[0].capability_name} 수행을 허용`)).toBeVisible();
@@ -338,5 +428,97 @@ describe("세션 작업 공간", () => {
       expect(screen.getAllByText(String(item.detail.receipt_number)).length).toBeGreaterThan(0);
     }
     expect(screen.queryByRole("region", { name: "기관이 추가 확인을 요청했습니다" })).not.toBeInTheDocument();
+  });
+
+  // 두 번째 workflow 도 같은 화면 위에서 끝까지 도는지 본다 — 사기 여정 전용 장치가 남아 있으면
+  // 여기서 걸린다. 픽스처는 test_web_contract 가 계좌이동 여정을 실제로 돌며 캡처한 것이다.
+  it("픽스처만으로 계좌이동 여정이 화면에서 진단부터 완료까지 이어진다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(transferDiagnosis);
+    vi.mocked(getConsentCard).mockResolvedValue(transferConsentCard);
+    vi.mocked(getInbox).mockResolvedValue(inboxConsent);
+    vi.mocked(listWorks).mockResolvedValue(transferWorks.filter((item) => item.kind === "diagnosis"));
+    vi.mocked(grantConsent).mockResolvedValue(transferGrantedConsent);
+    vi.mocked(issueMandate).mockResolvedValue(transferIssuedMandate);
+    vi.mocked(startDispatch).mockResolvedValue(transferDispatchStartedFixture);
+
+    const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
+
+    // ① 진단 — 프로필 하나에서 성립한 업무가 두 장 모두 열리고, 고르기 전에는 동의를 부르지 않는다
+    expect(await screen.findByRole("heading", { name: transfer.card.title })).toBeVisible();
+    expect(screen.getByRole("heading", { name: fraud.card.title })).toBeVisible();
+    expect(screen.getByText(transfer.card.summary)).toBeVisible();
+    expect(getConsentCard).not.toHaveBeenCalled();
+
+    // 사기 전용 상세(신호·기준선·거래)는 그 workflow 의 카드에만 있다
+    const transferArticle = screen.getByRole("heading", { name: transfer.card.title }).closest("article")!;
+    const fraudArticle = screen.getByRole("heading", { name: fraud.card.title }).closest("article")!;
+    expect(within(fraudArticle).getByText("감지 신호")).toBeVisible();
+    expect(within(transferArticle).queryByText("감지 신호")).not.toBeInTheDocument();
+    expect(within(transferArticle).queryByText("평소 패턴 근거")).not.toBeInTheDocument();
+    expect(within(transferArticle).queryByText(fraudCard.signals[0].label)).not.toBeInTheDocument();
+
+    // ② 선택 — 고른 업무의 동의 범위만 불러온다
+    fireEvent.click(screen.getByRole("button", { name: `${transfer.card.title} 대응 시작` }));
+
+    expect(await screen.findByRole("button", { name: "동의하고 대응 시작" })).toBeVisible();
+    expect(getConsentCard).toHaveBeenCalledWith(sessionId, transfer.card.workflow_id);
+
+    // ③ 선택지 없는 동의 — 물을 것을 선언하지 않은 workflow 라 라디오가 없고 바로 승인할 수 있다
+    expect(transferConsentCard.choice).toBeNull();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "동의하고 대응 시작" })).toBeEnabled();
+    for (const step of transferConsentCard.steps) {
+      expect(screen.getByText(step.capability_name)).toBeVisible();
+      expect(screen.getAllByText(step.agent_name!).length).toBeGreaterThan(0);
+    }
+    // 은행B 는 이름이 코드에 박힌 것이 아니라 그 능력을 광고해서 뽑혔다 — 위임 근거가 그렇게 말한다
+    const register = transferConsentCard.steps.find((step) => step.step_id === "register")!;
+    const basis = screen
+      .getByText(`${register.step_id} · ${register.capability} · ${register.binding}`)
+      .closest("details")!;
+    // jsdom 은 summary 클릭으로 details 를 열지 않는다 — 펼친 상태를 직접 만든다
+    basis.setAttribute("open", "");
+    expect(within(basis).getByText(register.reason)).toBeVisible();
+
+    vi.mocked(getInbox).mockResolvedValue(transferInboxMandate);
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
+
+    // ④ 위임장 — 범위 문장이 계좌이동 step 두 개로 만들어진다
+    expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+    expect(grantConsent).toHaveBeenCalledWith(sessionId, transfer.card.workflow_id, null);
+    for (const step of transferConsentCard.steps) {
+      expect(screen.getByText(`${step.agent_name}에게 ${step.capability_name} 수행을 허용`)).toBeVisible();
+    }
+    expect(Object.keys(transferIssuedMandate.grants)).toEqual(
+      transferConsentCard.steps.map((step) => step.step_id),
+    );
+
+    vi.mocked(getInbox).mockResolvedValue([]);
+    vi.mocked(listWorks).mockResolvedValue(transferWorks);
+    fireEvent.click(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" }));
+
+    await waitFor(() => expect(startDispatch).toHaveBeenCalledWith(sessionId));
+
+    // ⑤ 실행 — 활동 패널이 계좌이동 위임을 웨이브대로 그리고 접수번호가 바통처럼 넘어간다
+    streamedEvents = transferEvents;
+    rerender(<SessionWorkspace sessionId={sessionId} />);
+
+    const progress = () => screen.getByRole("region", { name: "기관별 진행" });
+    const row = (agent: string) => within(progress()).getByText(agent).closest("div")!;
+    await waitFor(() => expect(within(progress()).getByText("은행B")).toBeVisible());
+    expect(within(row("은행A")).getByText("웨이브 0")).toBeVisible();
+    expect(within(row("은행B")).getByText("웨이브 1")).toBeVisible();
+    expect(within(progress()).getByText("은행A → 은행B 접수번호 중계")).toBeVisible();
+
+    // ⑥ 완료 — 두 기관의 접수번호가 완료 요약에 남는다
+    expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+    const transferReceipts = transferWorks.filter(
+      (item) => item.kind === "delegation" && typeof item.detail.receipt_number === "string",
+    );
+    expect(transferReceipts).toHaveLength(2);
+    expect(screen.getByText(`접수번호 ${transferReceipts.length}개`)).toBeVisible();
+    for (const item of transferReceipts) {
+      expect(screen.getAllByText(String(item.detail.receipt_number)).length).toBeGreaterThan(0);
+    }
   });
 });

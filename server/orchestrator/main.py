@@ -39,7 +39,7 @@ SSE_HEARTBEAT_INTERVAL_SECONDS = 15.0
 
 
 class ConsentRequest(BaseModel):
-    fraud_type: str
+    choice: str | None = None
 
 
 class ReportNumberRequest(BaseModel):
@@ -95,21 +95,26 @@ def _delegation_fields(session_id: str) -> dict[str, list[str]]:
     }
 
 
-def _fraud_types() -> dict:
-    from server.orchestrator.workflows.fraud_emergency import FRAUD_TYPES
-    return FRAUD_TYPES
-
-
-def _payload_paths(session_id: str, workflow: workflows.WorkflowDef, fraud_type: str):
+def _payload_paths(
+    session_id: str, workflow: workflows.WorkflowDef, choice_value: str | None
+):
     stored = profile.load_profile(session_id)
     diagnosed = next(
-        item for item in work.list_works(session_id) if item.kind is work.WorkKind.DIAGNOSIS
+        item
+        for item in work.list_works(session_id)
+        if item.kind is work.WorkKind.DIAGNOSIS and item.workflow_id == workflow.id
     )
     context = workflows.PayloadContext(
-        session_id=session_id, profile=stored, transaction=diagnosed.detail["transaction"],
-        fraud_type=_fraud_types()[fraud_type],
+        session_id=session_id, profile=stored, diagnosis=diagnosed.detail,
+        choice=_choice_option(workflow, choice_value),
     )
     return workflows.payload_paths(workflow, context)
+
+
+def _choice_option(workflow: workflows.WorkflowDef, value: str | None) -> dict | None:
+    if workflow.choice is None or value is None:
+        return None
+    return workflow.choice.options[value]
 
 
 def _require_session(session_id: str) -> session.Session:
@@ -123,18 +128,23 @@ def _active_consent(session_id: str) -> consent.Consent:
     return active
 
 
-def _ensure_police_work(session_id: str) -> work.Work:
-    existing = next(
-        (item for item in work.list_works(session_id) if item.kind is work.WorkKind.POLICE_REPORT),
-        None,
-    )
-    return existing or work.create_work(
-        session_id=session_id,
-        kind=work.WorkKind.POLICE_REPORT,
-        title="경찰 신고(112) — 접수번호 입력 필요",
-        status=work.INITIAL_STATUS[work.WorkKind.POLICE_REPORT],
-        detail={"contact": "112", "report_number_required": True},
-    )
+def _ensure_user_tasks(session_id: str, workflow: workflows.WorkflowDef) -> None:
+    """workflow 가 선언한 "사용자가 직접 할 일" Work 를 멱등하게 만든다."""
+    # 멱등 키가 kind 뿐이면 다른 workflow 가 선언한 같은 종류의 할 일이 조용히 생략된다
+    existing = {(item.workflow_id, item.kind) for item in work.list_works(session_id)}
+    for task in workflow.user_tasks:
+        kind = work.WorkKind(task.kind)
+        if (workflow.id, kind) in existing:
+            continue
+        work.create_work(
+            session_id=session_id,
+            kind=kind,
+            title=task.title,
+            status=work.INITIAL_STATUS[kind],
+            detail=task.detail,
+            workflow_id=workflow.id,
+        )
+        existing.add((workflow.id, kind))
 
 
 def create_orchestrator_app() -> FastAPI:
@@ -217,54 +227,68 @@ def create_orchestrator_app() -> FastAPI:
     @app.post("/sessions/{session_id}/diagnosis")
     async def run_diagnosis(session_id: str):
         _require_session(session_id)
-        result = diagnosis.diagnose(session_id)
-        return {"card": result.card, "work": _work(result.work) if result.work else None}
+        return {
+            "cards": [
+                {"card": item.card, "work": _work(item.work) if item.work else None}
+                for item in diagnosis.diagnose(session_id)
+            ]
+        }
 
     @app.get("/sessions/{session_id}/diagnosis")
     async def get_diagnosis(session_id: str):
         _require_session(session_id)
-        diagnosed = next(
-            (item for item in work.list_works(session_id) if item.kind is work.WorkKind.DIAGNOSIS),
-            None,
-        )
-        if diagnosed is None:
+        diagnosed = [
+            item
+            for item in work.list_works(session_id)
+            if item.kind is work.WorkKind.DIAGNOSIS
+        ]
+        if not diagnosed:
+            # web 은 이 코드를 보고 POST 로 진단을 실행한다 (SessionWorkspace.tsx)
             return _error(404, "diagnosis_not_found", "진단 결과가 없다")
-        return {"card": diagnosed.detail, "work": _work(diagnosed)}
+        return {
+            "cards": [{"card": item.detail, "work": _work(item)} for item in diagnosed]
+        }
 
     @app.get("/sessions/{session_id}/consent-card")
-    async def get_consent_card(session_id: str, workflow_id: str = Query("fraud_emergency")):
+    async def get_consent_card(session_id: str, workflow_id: str):
         _require_session(session_id)
         workflow = workflows.get(workflow_id)
         result = discovery.resolve(workflow, session_id=session_id)
-        scope = consent.build_consent_scope(result, payload_paths=_payload_paths(session_id, workflow, "prosecutor_impersonation"))
+        # 동의 카드는 사용자가 고르기 전에 필드 목록을 보여준다 — payload_paths 는 필드 경로라
+        # 선택값에 무관하므로 어떤 옵션으로 계산해도 같다
+        sample = next(iter(workflow.choice.options)) if workflow.choice else None
+        scope = consent.build_consent_scope(result, payload_paths=_payload_paths(session_id, workflow, sample))
         return {
             "workflow_id": workflow.id, "title": workflow.title,
             "steps": scope["steps"],
             "skipped": [asdict(item) for item in result.skipped],
-            "scope": scope, "fraud_types": _fraud_types(),
+            "scope": scope, "choice": asdict(workflow.choice) if workflow.choice else None,
         }
 
     @app.post("/sessions/{session_id}/consent", status_code=201)
     async def grant_user_consent(
         session_id: str,
         body: ConsentRequest,
-        workflow_id: str = Query("fraud_emergency"),
+        workflow_id: str,
     ):
         _require_session(session_id)
-        if body.fraud_type not in _fraud_types():
-            return _error(400, "unknown_fraud_type", "알 수 없는 사기 유형이다")
-        # 동의 카드와 같은 situation 으로 다시 선별한다 — 화면에 보인 것과 나갈 것이 같아야 한다
         workflow = workflows.get(workflow_id)
+        if workflow.choice is not None and body.choice not in workflow.choice.options:
+            return _error(400, "unknown_choice", "알 수 없는 선택값이다")
+        # 선언이 없는 workflow 는 사용자가 무엇을 보내든 고를 것이 없다
+        chosen = body.choice if workflow.choice is not None else None
+        # 동의 카드와 같은 workflow 로 다시 선별한다 — 화면에 보인 것과 나갈 것이 같아야 한다
         resolution = discovery.resolve(workflow, session_id=session_id)
         scope = {
-            **consent.build_consent_scope(resolution, payload_paths=_payload_paths(session_id, workflow, body.fraud_type)),
-            "fraud_type": body.fraud_type,
+            **consent.build_consent_scope(resolution, payload_paths=_payload_paths(session_id, workflow, chosen)),
+            # 허브는 Choice.key 가 무엇인지 모른다 — 저장은 늘 "choice" 다
+            "choice": chosen,
         }
         granted = consent.grant_consent(
             session_id=session_id, scope=scope
         )
-        _ensure_police_work(session_id)
-        return {**asdict(granted), "fraud_type": body.fraud_type}
+        _ensure_user_tasks(session_id, workflow)
+        return {**asdict(granted), "choice": chosen}
 
     @app.delete("/sessions/{session_id}/consent")
     async def revoke_user_consent(session_id: str):
@@ -560,6 +584,6 @@ def create_orchestrator_app() -> FastAPI:
 
     @app.get("/meta")
     async def meta():
-        return {"demo_notice": DEMO_NOTICE, "fraud_types": _fraud_types()}
+        return {"demo_notice": DEMO_NOTICE}
 
     return app

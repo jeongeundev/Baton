@@ -122,7 +122,7 @@ async def test_web_fixtures_match_server_responses(client):
     assert (await client.post(f"/sessions/{session_id}/diagnosis")).status_code == 200
     check("diagnosis.json", (await client.get(f"/sessions/{session_id}/diagnosis")).json())
 
-    before = await client.get(f"/sessions/{session_id}/consent-card")
+    before = await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     assert {item["step_id"]: item["code"] for item in before.json()["skipped"]}[
         "identity_block"
     ] == "not_found"
@@ -140,13 +140,13 @@ async def test_web_fixtures_match_server_responses(client):
     assert registered.status_code == 201
     check("registry.json", (await client.get(f"/sessions/{session_id}/registry")).json())
 
-    consent_card = await client.get(f"/sessions/{session_id}/consent-card")
+    consent_card = await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     assert len(consent_card.json()["steps"]) == 4
     check("consent-card.json", consent_card.json())
 
     check("inbox-consent.json", (await client.get(f"/sessions/{session_id}/inbox")).json())
     granted = await client.post(
-        f"/sessions/{session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert granted.status_code == 201
     check("granted-consent.json", granted.json())
@@ -195,3 +195,61 @@ async def test_web_fixtures_match_server_responses(client):
     check("events.json", [asdict(event) for event in events])
 
     check("meta.json", (await client.get("/meta")).json())
+
+
+async def test_web_fixtures_match_account_transfer_journey(client):
+    """두 번째 workflow(계좌이동)도 같은 화면 계약 위에서 도는지 캡처해 고정한다.
+
+    사기 여정과 세션을 나누는 이유는 한 세션이 workflow 를 하나만 실행하기 때문이다
+    (test_second_workflow 가 그 한계를 못박아 두었다). 진단 응답만은 두 카드가 함께 든
+    같은 파일이라 여기서도 같은 이름으로 대조한다.
+    """
+    started = await client.post("/sessions")
+    assert started.status_code == 201
+    session_id = started.json()["session_id"]
+
+    diagnosed = await client.post(f"/sessions/{session_id}/diagnosis")
+    assert diagnosed.status_code == 200
+    # 화면이 고르는 목록이 이것이다 — 한 프로필에서 두 workflow 가 함께 성립한다
+    assert [item["card"]["workflow_id"] for item in diagnosed.json()["cards"]] == [
+        "account_transfer",
+        "fraud_emergency",
+    ]
+    check("diagnosis.json", diagnosed.json())
+
+    consent_card = await client.get(
+        f"/sessions/{session_id}/consent-card?workflow_id=account_transfer"
+    )
+    assert consent_card.status_code == 200
+    # 선택지를 선언하지 않은 workflow — 화면에 라디오가 없어야 한다
+    assert consent_card.json()["choice"] is None
+    assert {item["step_id"] for item in consent_card.json()["steps"]} == {
+        "terminate",
+        "register",
+    }
+    check("transfer-consent-card.json", consent_card.json())
+
+    granted = await client.post(
+        f"/sessions/{session_id}/consent?workflow_id=account_transfer", json={}
+    )
+    assert granted.status_code == 201
+    check("transfer-granted-consent.json", granted.json())
+
+    issued = await client.post(f"/sessions/{session_id}/mandate")
+    assert issued.status_code == 201
+    check("transfer-issued-mandate.json", issued.json())
+
+    dispatched = await client.post(f"/sessions/{session_id}/dispatch")
+    assert dispatched.status_code == 202
+    check("transfer-dispatch-started.json", dispatched.json())
+
+    works = await _poll(
+        client,
+        session_id,
+        lambda items: len(items) == 2 and all(item["status"] == "filed" for item in items),
+    )
+    check("transfer-works-completed.json", {"items": works})
+
+    # 활동 패널이 그리는 것도 SSE 로 오는 이 목록이다 (위 사기 여정 캡처와 같은 방식)
+    events = audit.list_events(session_id=session_id, since_id=0, limit=1000)
+    check("transfer-events.json", [asdict(event) for event in events])

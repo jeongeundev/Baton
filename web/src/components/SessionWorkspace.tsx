@@ -28,7 +28,10 @@ import WorkBoard from "./WorkBoard";
 type LoadedWorkspace = {
   session: SessionInfo;
   diagnosis: DiagnosisResponse;
-  consentCard: ConsentCardData;
+  // 사용자가 대응하기로 한 카드의 workflow — 동의·위임장은 이 업무 하나에 대해 진행된다
+  selected: string | null;
+  // 위임장 카드가 쓰는 범위다 — 고른 뒤에 열리는 카드는 동의 카드가 불러와 onLoaded 로 올려준다
+  consentCard: ConsentCardData | null;
   inbox: InboxItem[];
   works: Work[];
 };
@@ -52,12 +55,15 @@ async function loadWorkspace(sessionId: string): Promise<LoadedWorkspace> {
       throw caught;
     }
   }
+  // 카드가 한 장이면 고를 것이 없다 — 골든타임 시나리오에서 클릭을 하나 더 요구하지 않는다
+  const only = diagnosis.cards.length === 1 ? diagnosis.cards[0] : null;
+  const selected = only?.card.actionable ? only.card.workflow_id : null;
   const [consentCard, inbox, works] = await Promise.all([
-    getConsentCard(sessionId),
+    selected === null ? Promise.resolve(null) : getConsentCard(sessionId, selected),
     getInbox(sessionId),
     listWorks(sessionId),
   ]);
-  return { session, diagnosis, consentCard, inbox, works };
+  return { session, diagnosis, selected, consentCard, inbox, works };
 }
 
 // 승인 단계는 서버가 정한다 — 화면은 Work·인박스를 다시 읽을 뿐 상태 문구를 만들지 않는다
@@ -67,6 +73,16 @@ function refreshWorkspace(sessionId: string, setLoaded: Dispatch<SetStateAction<
       setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
     })
     .catch(() => undefined);
+}
+
+// 무엇에 동의했는지도 응답에만 있다 — 고르기는 화면 상태라 새로고침으로 사라진다
+function activeConsentWorkflow(events: AuditEvent[]): string | null {
+  let workflowId: string | null = null;
+  for (const event of events) {
+    if (event.type === "consent_granted") workflowId = readString(event.detail, "workflow_id");
+    if (event.type === "consent_revoked") workflowId = null;
+  }
+  return workflowId;
 }
 
 // 만료 시각은 발급 응답에만 있다 — 새로고침 뒤에는 감사 이벤트에서 되찾되 철회 이후는 비운다
@@ -150,6 +166,14 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       ? { ...current, session: { ...current.session, llm_calls_remaining: llmCallsRemaining } }
       : current
   ));
+  // 고른 것이 화면에서 사라져도 서버가 남긴 동의 기록이 진행 중이던 업무를 안다
+  const selectedWorkflowId = loaded.selected ?? activeConsentWorkflow(eventFeed.events);
+  const selected = loaded.diagnosis.cards.find((item) => item.card.workflow_id === selectedWorkflowId);
+  // 여러 업무가 동시에 성립했을 때만 고르게 한다 — 고르고 나면 그 업무의 승인 흐름만 남는다
+  const choosing = selectedWorkflowId === null && loaded.diagnosis.cards.length > 1;
+  const chooseWorkflow = (workflowId: string) => {
+    setLoaded((current) => current?.sessionId === sessionId ? { ...current, selected: workflowId, consentCard: null } : current);
+  };
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
@@ -175,15 +199,30 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <section aria-label="대응 스트림" className="space-y-4">
-          <DiagnosisCard diagnosis={loaded.diagnosis} />
-          {loaded.diagnosis.work && <div id="consent-card" tabIndex={-1}><ConsentCard
+          {loaded.diagnosis.cards.length === 0 && <article className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+            <h2 className="text-sm font-medium text-neutral-400">지금 처리할 업무가 없습니다</h2>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-300">
+              마이데이터 요약에서 대응이 필요한 신호를 찾지 못했습니다.
+            </p>
+          </article>}
+          {loaded.diagnosis.cards.map((item) => <div key={item.card.workflow_id} className="space-y-2">
+            <DiagnosisCard card={item.card} work={item.work} />
+            {choosing && item.card.actionable && <button
+              type="button"
+              onClick={() => chooseWorkflow(item.card.workflow_id)}
+              className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200"
+            >{item.card.title} 대응 시작</button>}
+          </div>)}
+          {selected && <div id="consent-card" tabIndex={-1}><ConsentCard
             sessionId={sessionId}
+            workflowId={selected.card.workflow_id}
             approved={consentApproved}
-            initialCard={loaded.consentCard}
+            initialCard={loaded.consentCard ?? undefined}
+            onLoaded={(card) => setLoaded((current) => current?.sessionId === sessionId ? { ...current, consentCard: card } : current)}
             onGranted={refresh}
             onRevoked={refresh}
           /></div>}
-          {loaded.diagnosis.work && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
+          {selected && loaded.consentCard && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
             sessionId={sessionId}
             steps={loaded.consentCard.scope.steps}
             hasMandate={hasMandate}

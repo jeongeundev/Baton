@@ -3,7 +3,15 @@
 from datetime import date, datetime
 from statistics import median
 
-from server.orchestrator.workflows import Bind, PayloadContext, Relay, Step, WorkflowDef
+from server.orchestrator.workflows import (
+    Bind,
+    Choice,
+    PayloadContext,
+    Relay,
+    Step,
+    UserTask,
+    WorkflowDef,
+)
 
 WITHDRAWAL = "02"
 RECURRING_CLASS = "자동이체"
@@ -116,6 +124,13 @@ def _card(
 ) -> dict:
     peers = [item["trans_amt"] for item in withdrawals if item is not flagged]
     return {
+        # 모든 workflow 의 진단 카드가 지켜야 하는 공통 계약 — 허브가 읽는 것은 이 셋뿐이다
+        # (workflow_id 는 허브가 채운다). 아래 키들은 사기 진단 고유의 근거다.
+        "title": _title(flagged),
+        "summary": _summary(
+            flagged, base_date=base_date, reviewed_count=len(withdrawals)
+        ),
+        "actionable": flagged is not None,
         "suspicious": flagged is not None,
         "transaction": _transaction(flagged) if flagged else None,
         "signals": signals,
@@ -126,7 +141,6 @@ def _card(
             "period": period,
         },
         "confidence": _confidence(len(signals)),
-        "summary": _summary(flagged, base_date=base_date, reviewed_count=len(withdrawals)),
     }
 
 
@@ -147,11 +161,13 @@ def _confidence(signal_count: int) -> str:
     return "low"
 
 
+def _title(flagged: dict | None) -> str:
+    return "⚠ 이상거래 의심" if flagged is not None else "이상거래 없음"
+
+
 def _summary(flagged: dict | None, *, base_date: date, reviewed_count: int) -> str:
     if flagged is None:
-        return (
-            f"이상거래 없음 — 최근 출금 {reviewed_count}건이 평소 패턴 안에 있다"
-        )
+        return f"최근 출금 {reviewed_count}건이 평소 패턴 안에 있다"
     occurred_at = _occurred_at(flagged)
     when = (
         "오늘"
@@ -159,7 +175,7 @@ def _summary(flagged: dict | None, *, base_date: date, reviewed_count: int) -> s
         else f"{occurred_at.month}월 {occurred_at.day}일"
     )
     return (
-        f"⚠ 이상거래 의심: {when} {occurred_at:%H:%M}"
+        f"{when} {occurred_at:%H:%M}"
         f" {format_krw(flagged['trans_amt'])} 이체 — 평소 패턴과 다름"
     )
 
@@ -192,11 +208,11 @@ def build_relief_claim_payload(ctx: PayloadContext) -> dict:
         "victim_address": holder["address"],
         "damage_detail": fact,
         "claim_reason": (
-            f"{ctx.fraud_type['statement']}. {fact} 피해에 대해 피해구제를 신청한다."
+            f"{ctx.choice['statement']}. {fact} 피해에 대해 피해구제를 신청한다."
         ),
         "damage_transfer": {
-            "occurred_at": ctx.transaction["occurred_at"],
-            "amount_krw": ctx.transaction["amount_krw"],
+            "occurred_at": _transaction_of(ctx)["occurred_at"],
+            "amount_krw": _transaction_of(ctx)["amount_krw"],
         },
     }
 
@@ -213,14 +229,14 @@ def build_draft_payload(ctx: PayloadContext) -> dict:
         "transfer": {
             "bank": ctx.profile["institution_name"], "product": account["prod_name"],
             "account_number": account["account_num"], "holder": holder["name"],
-            "occurred_at": ctx.transaction["occurred_at"],
-            "amount_krw": ctx.transaction["amount_krw"],
+            "occurred_at": _transaction_of(ctx)["occurred_at"],
+            "amount_krw": _transaction_of(ctx)["amount_krw"],
         },
         "refund_account": {
             "bank": ctx.profile["institution_name"], "account_number": account["account_num"],
             "holder": holder["name"],
         },
-        "claim_reason": f"{ctx.fraud_type['statement']}. {_transfer_fact(ctx)}",
+        "claim_reason": f"{ctx.choice['statement']}. {_transfer_fact(ctx)}",
     }
 
 
@@ -238,15 +254,15 @@ def build_block_payload(ctx: PayloadContext) -> dict:
 def build_suspend_payload(ctx: PayloadContext) -> dict:
     holder = ctx.profile["holder"]
     return {
-        "request_reason": f"{ctx.fraud_type['statement']}. {_transfer_fact(ctx)}",
+        "request_reason": f"{ctx.choice['statement']}. {_transfer_fact(ctx)}",
         "victim": {
             "name": holder["name"],
             "birth_date": holder["birth_date"],
             "contact": holder["mobile"],
         },
         "deposit": {
-            "occurred_at": ctx.transaction["occurred_at"],
-            "amount_krw": ctx.transaction["amount_krw"],
+            "occurred_at": _transaction_of(ctx)["occurred_at"],
+            "amount_krw": _transaction_of(ctx)["amount_krw"],
         },
     }
 
@@ -259,11 +275,16 @@ def _primary_account(stored: dict) -> dict:
     return account
 
 
+def _transaction_of(ctx: PayloadContext) -> dict:
+    return ctx.diagnosis["transaction"]
+
+
 def _transfer_fact(ctx: PayloadContext) -> str:
-    occurred_at = datetime.fromisoformat(ctx.transaction["occurred_at"])
+    transaction = _transaction_of(ctx)
+    occurred_at = datetime.fromisoformat(transaction["occurred_at"])
     return (
         f"{occurred_at:%Y년 %m월 %d일 %H:%M} {ctx.profile['institution_name']}에서 "
-        f"{format_krw(ctx.transaction['amount_krw'])}을 이체했다."
+        f"{format_krw(transaction['amount_krw'])}을 이체했다."
     )
 
 
@@ -271,6 +292,15 @@ WORKFLOW = WorkflowDef(
     id="fraud_emergency",
     title="보이스피싱 긴급 대응",
     trigger=detect_fraud_transfer,
+    choice=Choice(key="fraud_type", question="사기 유형", options=FRAUD_TYPES),
+    # 경찰은 A2A 대상이 아니다 — 신고는 위임이 아니라 사용자가 직접 하는 일이다
+    user_tasks=(
+        UserTask(
+            kind="police_report",
+            title="경찰 신고(112) — 접수번호 입력 필요",
+            detail={"contact": "112", "report_number_required": True},
+        ),
+    ),
     steps=(
         Step(
             id="relief_claim", capability="file_relief_claim", bind=Bind.profile_institution(),

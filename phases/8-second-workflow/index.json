@@ -1,0 +1,56 @@
+{
+  "project": "Baton",
+  "phase": "8-second-workflow",
+  "steps": [
+    {
+      "step": 0,
+      "name": "choice-generalization",
+      "status": "completed",
+      "started_at": "2026-09-02T21:31:39+0900",
+      "summary": "workflow 가 Choice(사용자에게 물을 것)·UserTask(사용자가 직접 할 일)를 스스로 선언하고 PayloadContext 를 diagnosis·choice 로 일반화했다. workflows 패키지는 pkgutil 로 모듈명 정렬 순서대로 WORKFLOW 를 자동 발견한다. 허브에서 _fraud_types·_ensure_police_work· prosecutor_impersonation 하드코딩·메타의 fraud_types 를 제거하고 API 계약을 fraud_type → choice(400 unknown_choice) 로 바꿨으며, scope 저장 키는 항상 \"choice\" 다. web 은 ConsentCard 가 card.choice 를 그리고 null 이면 라디오 없이 즉시 동의 가능하다. 픽스처 4개(consent-card, consent-card-before-registration, granted-consent, meta) 재생성. 남은 결합: diagnosis.py 의 fraud_emergency 직접 import(step 1 범위), dispatch._without_fraud_account_number 의 fraud_account 필드 지식.",
+      "completed_at": "2026-09-02T21:39:28+0900"
+    },
+    {
+      "step": 1,
+      "name": "diagnosis-cards",
+      "status": "completed",
+      "started_at": "2026-09-02T21:39:29+0900",
+      "summary": "진단을 workflow 중립으로 바꿨다. diagnose() 가 등록된 모든 workflow 의 trigger 를 돌려 DiagnosedCard 목록을 돌려주고, 재진입 보호를 세션 단위에서 workflow 단위로 옮겼으며, 허브는 카드에서 공통 4개 키(workflow_id·title·summary·actionable)만 읽는다(감사 detail 포함). fraud 카드는 기존 키를 유지한 채 title·actionable 을 추가했고 summary 는 제목을 뗀 문장이 됐다. 허브의 fraud_emergency import 와 '이상거래 없음' 빈 카드 생성이 사라졌고, AC grep 을 위해 /consent-card·/consent 의 workflow_id 기본값(Query(\"fraud_emergency\"))도 제거해 필수 인자로 만들었다. API 는 {cards:[{card,work}]} 이고 GET 은 카드가 없을 때 404 diagnosis_not_found 를 유지한다. web 은 DiagnosisCard 가 카드 한 장을 그리고 fraud 상세는 workflow_id 로 분기하며, SessionWorkspace 는 카드 목록·0장 안내·여러 장일 때 선택(한 장이면 즉시 동의 흐름)을 처리한다. 픽스처는 20개 전부 한 번의 여정으로 재생성했다(교차 참조 id 일관성). 남은 부채: 카드가 여러 장인 세션을 새로고침하면 이미 동의한 workflow 를 프론트가 복구하지 못한다.",
+      "completed_at": "2026-09-02T21:54:34+0900"
+    },
+    {
+      "step": 2,
+      "name": "transfer-capabilities",
+      "status": "completed",
+      "started_at": "2026-09-02T21:54:34+0900",
+      "summary": "계좌이동 capability 2종(transfer_out_autopay=filing, transfer_in_autopay=registration, 둘 다 receipt_key=receipt_number)을 capabilities.py 에 추가하고 은행A·은행B 가 그 능력을 광고하게 했다. 은행A 는 신청인 확인(applicant_name·birth_date·contact)과 source_account.bank·account_number 로 자기 고객 출금계좌를 찾아(계좌번호는 숫자만 남겨 마이데이터 표기와 대조) 자동이체를 해지하고, 응답에는 건수·월 합계 스칼라와 해지 예정 시점만 싣는다 — 수취인·수취계좌·납부자번호는 은행 안에 남는다(ADR-004, minimize 의 컨테이너 차단). shares 는 receipt_number 만 '*' 이고 autopay_summary.count·monthly_total_krw 는 transfer_in_autopay 로 좁혔다. 은행B 는 requester_institution·requester_receipt_number 를 필수로 받아 해지 은행의 접수를 근거로만 등록하고, 등록할 계좌는 허브가 아니라 은행B 가 이름·생년월일로 자기 고객에서 찾으며 못 찾으면 accepted:false 를 돌려준다. mock 데이터는 bank_a/data/autopay.json(월세·통신요금·카드대금 3건, 월 1,118,000원)과 bank_b/data/transfer_customers.json 신규 파일이고 기존 accounts.json·suspect_accounts.json 은 건드리지 않았다. 두 스킬 모두 LLM 을 쓰지 않고 접수번호는 기존 코드 발급 패턴을 그대로 쓴다. 테스트 22개 추가(필수 항목 누락·계좌 미발견·접수번호 코드 발급·상세 비노출), 스킬 열거 잠금장치 3곳(test_capabilities·test_agent·test_run)에 새 스킬을 등록했다. server/orchestrator/ 는 capabilities.py 외 diff 0.",
+      "completed_at": "2026-09-02T22:01:20+0900"
+    },
+    {
+      "step": 3,
+      "name": "transfer-workflow",
+      "status": "completed",
+      "started_at": "2026-09-02T22:05:44+0900",
+      "summary": "server/orchestrator/workflows/account_transfer.py 한 파일만 추가해 두 번째 workflow 를 성립시켰다 — orchestrator 나머지 diff 0. trigger 는 프로필의 출금(02)·자동이체 거래를 trans_memo 로 묶어 2건 이상이면 카드를 만들고(건수·월 합계 1,118,000원·항목별 금액·마스킹된 출금계좌), 상수 \"02\"·\"자동이체\"와 금액 포맷·마스킹 헬퍼를 fraud_emergency 에서 가져오지 않고 이 파일에 다시 선언했다. choice·user_tasks 를 선언하지 않아 선택지 없는 workflow 가 성립함을 보인다. step 은 terminate(transfer_out_autopay, Bind.profile_institution) → register(transfer_in_autopay, Bind.any, depends_on=terminate, relay 로 requester_institution·requester_receipt_number·autopay_summary.count·monthly_total_krw) 2개이고 deadline_spec 은 없다. payload 는 신청인 3항목 + 출금계좌만 싣고 스칼라만 쓴다(minimize 컨테이너 차단). 스모크로 웨이브 0→1 실행·relay_started·양쪽 FILED 를 확인했다(policy_blocked·skipped 없음). 새 카드가 사기 카드와 동시에 성립하므로 '카드가 하나뿐'을 전제하던 기존 테스트(test_diagnosis·test_journey·test_user_api·web 2개)를 workflow_id 로 집어내도록 고쳤고, shape 가 달라진 web 픽스처 3개(diagnosis·works-completed·works-awaiting-input)를 재생성했다.",
+      "completed_at": "2026-09-02T22:14:36+0900"
+    },
+    {
+      "step": 4,
+      "name": "diff-zero",
+      "status": "completed",
+      "started_at": "2026-09-02T22:14:36+0900",
+      "summary": "ADR-015 의 합격선을 증명했다 — 허브 diff 0 확인: `git diff --name-only baton/before-transfer HEAD -- server/orchestrator/` 결과가 capabilities.py 와 workflows/account_transfer.py 두 개뿐이라 AC grep 출력이 비었다. 새 파일은 server/tests/test_second_workflow.py 하나이고 기존 테스트는 한 줄도 고치지 않았다(전체 487 passed). 픽스처·여정 헬퍼는 test_journey 에서 import 해 재사용했다. 검증 4개: (1) 프로필 하나에서 카드 2장이 account_transfer→fraud_emergency 순으로 나오고 다른 세션에서 trigger 를 다시 돌려도 순서가 같다, (2) 같은 세션에서 두 workflow 가 step 도 capability 도 겹치지 않는 조합으로 발견되고(terminate→bank-a/transfer_out_autopay, register→bank-b/transfer_in_autopay vs relief_claim→bank-a/file_relief_claim) 같은 은행A 가 workflow 마다 다른 능력으로 참여한다, (3) 선택지 값 없이(json={}) 동의가 성립해 웨이브 0→1 로 두 A2A task 가 열리고 완료되며 은행B 응답의 requester.receipt_number 가 은행A 가 채번한 접수번호와 같다(허브가 지어낸 값이 아니라는 증거)·은행B 로 나간 sent_fields 는 신청인 3항목과 requester 2항목·autopay_summary 스칼라 2개뿐이고 autopay.json 의 수취인·수취계좌·납부자번호 7개 값이 delegations 어디에도 없다, (4) 는 pytest -q 자체. 발견한 한계(고치지 않음, 테스트로 못박음): 한 세션은 workflow 를 하나만 실행한다 — (a) grant_consent 가 이전 동의를 철회해 활성 동의가 1개고(ADR-006), (b) 실행이 끝난 세션은 acquire_execution 이 다시 잡히지 않아 두 번째 dispatch 가 409 execution_already_started 다. 다중 동시 진행은 승인 횟수·위임장 범위를 다시 설계해야 하는 별개의 결정이라 이 step 범위 밖이다.",
+      "completed_at": "2026-09-02T22:21:30+0900"
+    },
+    {
+      "step": 5,
+      "name": "journey-e2e",
+      "status": "completed",
+      "started_at": "2026-09-02T22:21:30+0900",
+      "summary": "계좌이동 여정을 화면까지 잠갔다 — test_web_contract 에 두 번째 여정 캡처를 더해 transfer-consent-card·transfer-granted-consent·transfer-issued-mandate·transfer-dispatch-started·transfer-works-completed·transfer-events 6개 픽스처를 서버 응답에서 생성했고(진단은 카드 2장이 든 기존 diagnosis.json 을 같은 이름으로 대조), 사기 여정과 세션을 나눈 이유는 한 세션이 workflow 를 하나만 실행한다는 step 4 의 한계 때문이다. SessionWorkspace.test.tsx 에 계좌이동 통합 테스트 하나를 더해 진단 카드 2장·계좌이동 카드에 사기 상세(신호·기준선) 부재·선택지 없는 동의(라디오 0개, 버튼 즉시 활성)·grantConsent(…, null)·위임장 문장 2개(terminate·register)·활동 패널 웨이브 0→1 과 '은행A → 은행B 접수번호 중계'·접수번호 2개 완료 요약까지 단언한다. 은행B 가 능력으로 뽑혔다는 근거는 동의 카드의 '위임 근거' details(register · transfer_in_autopay · resolved + 광고 문구)에서 읽는다 — Bind.any 는 agent_discovered 를 남기지 않아 활동 패널 routed 요약은 '확정 2 · 미결 0 · 제외 0' 이다. web 컴포넌트 수정은 0줄이었다(step 0~1 의 일반화가 그대로 성립). 픽스처는 손으로 만들지 않았고 경계 상황(계좌이동 인박스)은 inbox-mandate 에서 police_report 를 걸러 파생시켰다. 전체 검증 통과: pytest 488 passed, web 129 passed, lint·build 통과, 허브 diff 0 grep 출력 비었음. 고치지 않고 남긴 사실: ConsentCard 의 '승인 ① · 긴급 대응 착수 동의'·MandateCard 의 '승인 ② · 신청 제출 위임장'·CompletionSummary 의 '긴급 대응 실행 완료 / 기존에는 4개 기관에…' 문구가 계좌이동 여정에도 그대로 뜬다 — 사기 여정 문구를 바꾸지 말라는 이 step 의 금지사항에 걸려 보고만 한다.",
+      "completed_at": "2026-09-02T22:27:42+0900"
+    }
+  ],
+  "created_at": "2026-09-02T21:31:39+0900",
+  "completed_at": "2026-09-02T22:27:42+0900"
+}

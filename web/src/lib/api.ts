@@ -63,6 +63,11 @@ function sessionPath(sessionId: string, suffix = ""): string {
   return `/sessions/${encodeURIComponent(sessionId)}${suffix}`;
 }
 
+// 어떤 업무에 대한 동의인지는 이제 호출자가 말한다 — 서버에 기본 workflow 는 없다
+function workflowQuery(workflowId: string): string {
+  return `workflow_id=${encodeURIComponent(workflowId)}`;
+}
+
 function post<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, {
     method: "POST",
@@ -87,12 +92,16 @@ export function getDiagnosis(sessionId: string): Promise<DiagnosisResponse> {
   return request(sessionPath(sessionId, "/diagnosis"));
 }
 
-export function getConsentCard(sessionId: string): Promise<ConsentCard> {
-  return request(sessionPath(sessionId, "/consent-card"));
+export function getConsentCard(sessionId: string, workflowId: string): Promise<ConsentCard> {
+  return request(sessionPath(sessionId, `/consent-card?${workflowQuery(workflowId)}`));
 }
 
-export function grantConsent(sessionId: string, fraudType: string): Promise<GrantedConsent> {
-  return post(sessionPath(sessionId, "/consent"), { fraud_type: fraudType });
+export function grantConsent(
+  sessionId: string,
+  workflowId: string,
+  choice: string | null,
+): Promise<GrantedConsent> {
+  return post(sessionPath(sessionId, `/consent?${workflowQuery(workflowId)}`), { choice });
 }
 
 export function revokeConsent(sessionId: string): Promise<Consent> {

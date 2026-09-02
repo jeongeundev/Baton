@@ -139,7 +139,7 @@ async def _register_credit_guard(hub):
 async def _approve(hub) -> str:
     """정식 경로로 승인 ①·②를 받는다 — 검증을 건너뛰는 인자는 코드에 없다."""
     granted = await hub.client.post(
-        f"/sessions/{hub.session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{hub.session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert granted.status_code == 201
     issued = await hub.client.post(f"/sessions/{hub.session_id}/mandate")
@@ -236,7 +236,7 @@ async def test_no_agent_is_called_without_consent(hub, probe):
 
 async def test_no_agent_is_called_with_a_mandate_outside_its_scope(hub, probe):
     granted = await hub.client.post(
-        f"/sessions/{hub.session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{hub.session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert granted.status_code == 201
     narrow = mandate.issue_mandate(

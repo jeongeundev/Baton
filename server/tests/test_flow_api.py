@@ -62,8 +62,8 @@ async def _ready(client):
     session_id = (await client.post("/sessions")).json()["session_id"]
     await client.post(f"/sessions/{session_id}/diagnosis")
     await client.post(
-        f"/sessions/{session_id}/consent",
-        json={"fraud_type": "prosecutor_impersonation"},
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
+        json={"choice": "prosecutor_impersonation"},
     )
     await client.post(f"/sessions/{session_id}/mandate")
     return session_id
@@ -143,7 +143,7 @@ async def test_dispatch_without_mandate_calls_no_agent(client, monkeypatch):
     session_id = (await client.post("/sessions")).json()["session_id"]
     await client.post(f"/sessions/{session_id}/diagnosis")
     await client.post(
-        f"/sessions/{session_id}/consent", json={"fraud_type": "loan_impersonation"}
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency", json={"choice": "loan_impersonation"}
     )
 
     response = await client.post(f"/sessions/{session_id}/dispatch")

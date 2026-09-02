@@ -193,18 +193,22 @@
       }
     ]
   },
-  "fraud_types": {
-    "prosecutor_impersonation": {
-      "label": "검찰·수사기관 사칭",
-      "statement": "검찰 또는 수사기관을 사칭한 연락에 속아 이체했다"
-    },
-    "loan_impersonation": {
-      "label": "대출기관 사칭",
-      "statement": "대출기관을 사칭한 연락에 속아 이체했다"
-    },
-    "acquaintance_impersonation": {
-      "label": "가족·지인 사칭",
-      "statement": "가족 또는 지인을 사칭한 연락에 속아 이체했다"
+  "choice": {
+    "key": "fraud_type",
+    "question": "사기 유형",
+    "options": {
+      "prosecutor_impersonation": {
+        "label": "검찰·수사기관 사칭",
+        "statement": "검찰 또는 수사기관을 사칭한 연락에 속아 이체했다"
+      },
+      "loan_impersonation": {
+        "label": "대출기관 사칭",
+        "statement": "대출기관을 사칭한 연락에 속아 이체했다"
+      },
+      "acquaintance_impersonation": {
+        "label": "가족·지인 사칭",
+        "statement": "가족 또는 지인을 사칭한 연락에 속아 이체했다"
+      }
     }
   }
 }

@@ -23,10 +23,19 @@
             "relief",
             "suspension"
           ]
+        },
+        {
+          "id": "transfer_out_autopay",
+          "name": "자동이체 출금계좌 해지",
+          "description": "계좌이동 신청을 접수해 이 은행 출금계좌에 등록된 자동이체를 해지한다",
+          "tags": [
+            "transfer",
+            "autopay"
+          ]
         }
       ],
       "institution": "은행A",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T23:25:28+09:00",
       "registered_by": "seed",
       "owner_session_id": null,
       "scope": "global"
@@ -45,10 +54,19 @@
             "fraud",
             "suspension"
           ]
+        },
+        {
+          "id": "transfer_in_autopay",
+          "name": "자동이체 출금계좌 등록",
+          "description": "해지 은행의 요청을 받아 신청인의 이 은행 계좌에 자동이체 출금을 등록한다",
+          "tags": [
+            "transfer",
+            "autopay"
+          ]
         }
       ],
       "institution": "은행B",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T23:25:28+09:00",
       "registered_by": "seed",
       "owner_session_id": null,
       "scope": "global"
@@ -70,9 +88,9 @@
         }
       ],
       "institution": "명의보호(금감원 개인정보 노출자 사고예방시스템 + KAIT 명의도용방지서비스)",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T23:25:28+09:00",
       "registered_by": "corp",
-      "owner_session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+      "owner_session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
       "scope": "session"
     },
     {
@@ -101,7 +119,7 @@
         }
       ],
       "institution": "금융감독원",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T23:25:28+09:00",
       "registered_by": "seed",
       "owner_session_id": null,
       "scope": "global"

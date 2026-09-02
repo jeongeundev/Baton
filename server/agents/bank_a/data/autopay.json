@@ -1,0 +1,46 @@
+{
+  "_note": "합성 데이터 — 실존 인물·실제 자동이체가 아니다. 수취인·수취계좌는 은행 안에만 남는다 (ADR-004)",
+  "institution": "은행A",
+  "accounts": [
+    {
+      "account_number": "110-2345-678901",
+      "holder": "김도현",
+      "birth_date": "1991-04-17",
+      "product": "생활비 입출금통장",
+      "autopay": [
+        {
+          "id": "ap-001",
+          "category": "월세",
+          "payee": "행복주택관리",
+          "payee_account": "999-1122-334455",
+          "payer_number": "RE-2019-114",
+          "withdraw_day": 25,
+          "amount_krw": 650000
+        },
+        {
+          "id": "ap-002",
+          "category": "통신요금",
+          "payee": "통신사K",
+          "payee_account": "888-2233-445566",
+          "payer_number": "KT-88112233",
+          "withdraw_day": 12,
+          "amount_krw": 128000
+        },
+        {
+          "id": "ap-003",
+          "category": "카드대금",
+          "payee": "카드사S",
+          "payee_account": "777-3344-556677",
+          "payer_number": "SC-40119922",
+          "withdraw_day": 14,
+          "amount_krw": 340000
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "lead_days": 1,
+    "scope": "출금계좌에 등록된 자동이체 전부",
+    "note": "해지 예정 시점은 데모 임의값이다 — 계좌이동은 법정 시한이 있는 절차가 아니다"
+  }
+}

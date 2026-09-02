@@ -96,6 +96,39 @@ CAPABILITIES: dict[str, Capability] = {
         receipt_key=None,
         result_type="draft_received",
     ),
+    "transfer_out_autopay": Capability(
+        id="transfer_out_autopay",
+        name="자동이체 출금계좌 해지",
+        fields_vocab=frozenset(
+            {
+                "applicant_name",
+                "applicant_birth_date",
+                "applicant_contact",
+                "source_account.bank",
+                "source_account.account_number",
+            }
+        ),
+        receipt_key="receipt_number",
+        result_type="filing",
+    ),
+    "transfer_in_autopay": Capability(
+        id="transfer_in_autopay",
+        name="자동이체 출금계좌 등록",
+        # 자동이체 목록 자체는 어휘에 없다 — 건수·월 합계 스칼라만 오간다 (ADR-004, minimize 의 컨테이너 차단)
+        fields_vocab=frozenset(
+            {
+                "requester_institution",
+                "requester_receipt_number",
+                "applicant_name",
+                "applicant_birth_date",
+                "applicant_contact",
+                "autopay_summary.count",
+                "autopay_summary.monthly_total_krw",
+            }
+        ),
+        receipt_key="receipt_number",
+        result_type="registration",
+    ),
     "register_identity_theft_block": Capability(
         id="register_identity_theft_block",
         name="명의도용 차단 등록",

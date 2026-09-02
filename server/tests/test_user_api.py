@@ -9,8 +9,8 @@ import pytest
 from fastapi import FastAPI
 
 from server.mydata import create_mydata_app
-from server.orchestrator import audit, consent, registry, work
-from server.orchestrator.main import DEMO_NOTICE, create_orchestrator_app
+from server.orchestrator import audit, consent, registry, work, workflows
+from server.orchestrator.main import DEMO_NOTICE, _ensure_user_tasks, create_orchestrator_app
 from server.run import AGENT_MODULES
 
 BASE_URL = "http://baton.test"
@@ -53,15 +53,21 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     assert started["demo_notice"] == DEMO_NOTICE
 
     diagnosed = await _diagnose(client, session_id)
-    assert diagnosed["card"]["suspicious"] is True
-    assert diagnosed["work"]["status_label"] == "진단됨"
+    # 진단은 성립한 workflow 마다 카드를 준다 — 여기서 따라가는 것은 사기 카드다
+    fraud = next(
+        item
+        for item in diagnosed["cards"]
+        if item["card"]["workflow_id"] == "fraud_emergency"
+    )
+    assert fraud["card"]["suspicious"] is True
+    assert fraud["work"]["status_label"] == "진단됨"
 
-    card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
+    card = (await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")).json()
     assert card["scope"]["steps"] == card["steps"]
     assert {item["step_id"] for item in card["steps"]} >= {"relief_claim", "suspend"}
     approved = await client.post(
-        f"/sessions/{session_id}/consent",
-        json={"fraud_type": "prosecutor_impersonation"},
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
+        json={"choice": "prosecutor_impersonation"},
     )
     assert approved.status_code == 201
 
@@ -90,12 +96,12 @@ async def test_mandate_without_consent_is_refused_with_a_reason(client):
 async def test_client_cannot_widen_the_server_built_consent_scope(client):
     session_id = (await _start(client))["session_id"]
     await _diagnose(client, session_id)
-    expected = (await client.get(f"/sessions/{session_id}/consent-card")).json()["scope"]
+    expected = (await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")).json()["scope"]
 
     response = await client.post(
-        f"/sessions/{session_id}/consent",
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
         json={
-            "fraud_type": "loan_impersonation",
+            "choice": "loan_impersonation",
             "scope": {"agents": ["evil-agent"], "grants": {"evil-agent": ["steal"]}},
         },
     )
@@ -104,7 +110,7 @@ async def test_client_cannot_widen_the_server_built_consent_scope(client):
     stored_scope = consent.get_active_consent(session_id).scope
     assert response.json()["scope"] == stored_scope
     assert {key: stored_scope[key] for key in expected} == expected
-    assert stored_scope["fraud_type"] == "loan_impersonation"
+    assert stored_scope["choice"] == "loan_impersonation"
 
 
 async def test_sessions_cannot_read_each_others_user_data(client):
@@ -146,8 +152,8 @@ async def test_inbox_contains_only_items_that_need_user_judgment(client):
     assert [item["type"] for item in before] == ["consent"]
 
     await client.post(
-        f"/sessions/{session_id}/consent",
-        json={"fraud_type": "acquaintance_impersonation"},
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
+        json={"choice": "acquaintance_impersonation"},
     )
     after = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
     assert {item["type"] for item in after} == {"mandate", "police_report"}
@@ -182,7 +188,7 @@ async def test_inbox_excludes_a_deadline_after_it_has_been_filed(client):
 async def test_public_responses_never_expose_resident_registration_number(client):
     session_id = (await _start(client))["session_id"]
     await _diagnose(client, session_id)
-    await client.get(f"/sessions/{session_id}/consent-card")
+    await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     paths = [
         f"/sessions/{session_id}",
         f"/sessions/{session_id}/diagnosis",
@@ -206,7 +212,6 @@ async def test_meta_contains_the_permanent_demo_notice(client):
 
     assert response.status_code == 200
     assert response.json()["demo_notice"] == DEMO_NOTICE
-    assert response.json()["fraud_types"]
 
 
 async def test_consent_refuses_a_situation_the_card_refused(client):
@@ -219,9 +224,43 @@ async def test_consent_refuses_a_situation_the_card_refused(client):
     granted = await client.post(
         f"/sessions/{session_id}/consent",
         params={"workflow_id": "unknown"},
-        json={"fraud_type": "prosecutor_impersonation"},
+        json={"choice": "prosecutor_impersonation"},
     )
 
     assert card.status_code == 400
     assert granted.status_code == 400
     assert granted.json()["code"] == "unknown_workflow"
+
+
+def _declaring_a_police_task(workflow_id: str) -> workflows.WorkflowDef:
+    return workflows.WorkflowDef(
+        id=workflow_id,
+        title=workflow_id,
+        trigger=lambda _: None,
+        steps=(
+            workflows.Step(
+                "one", "file_relief_claim", workflows.Bind.any(), "", lambda _: {}
+            ),
+        ),
+        user_tasks=(
+            workflows.UserTask(
+                kind="police_report", title=f"{workflow_id} 신고", detail={}
+            ),
+        ),
+    )
+
+
+async def test_user_tasks_are_created_once_per_workflow(client):
+    """멱등 키가 kind 뿐이면 두 번째 workflow 가 선언한 같은 종류의 할 일이 조용히 사라진다."""
+    session_id = (await _start(client))["session_id"]
+
+    _ensure_user_tasks(session_id, _declaring_a_police_task("first"))
+    _ensure_user_tasks(session_id, _declaring_a_police_task("first"))
+    _ensure_user_tasks(session_id, _declaring_a_police_task("second"))
+
+    tasks = [
+        item
+        for item in work.list_works(session_id)
+        if item.kind is work.WorkKind.POLICE_REPORT
+    ]
+    assert sorted(item.workflow_id for item in tasks) == ["first", "second"]

@@ -1,0 +1,528 @@
+[
+  {
+    "id": 4,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "mydata_received",
+    "work_id": null,
+    "detail": {
+      "institution_name": "은행A",
+      "org_code": "B010000001",
+      "account_count": 2,
+      "transaction_count": 26,
+      "period": {
+        "from_date": "20260604",
+        "to_date": "20260902"
+      },
+      "received_fields": {
+        "holder": [
+          "address",
+          "birth_date",
+          "email",
+          "mobile",
+          "name",
+          "phone",
+          "resident_registration_number"
+        ],
+        "accounts": [
+          "account_num",
+          "account_status",
+          "account_type",
+          "prod_name",
+          "seqno"
+        ],
+        "transactions": [
+          "balance_amt",
+          "currency_code",
+          "trans_amt",
+          "trans_class",
+          "trans_dtime",
+          "trans_memo",
+          "trans_no",
+          "trans_type"
+        ]
+      }
+    }
+  },
+  {
+    "id": 5,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "session_started",
+    "work_id": null,
+    "detail": {
+      "received_fields": {
+        "profile": [
+          "accounts",
+          "fetched_at",
+          "holder",
+          "institution_name",
+          "org_code",
+          "period",
+          "primary_account_num",
+          "transactions"
+        ],
+        "holder": [
+          "address",
+          "birth_date",
+          "email",
+          "mobile",
+          "name",
+          "phone",
+          "resident_registration_number"
+        ],
+        "accounts": [
+          "account_num",
+          "account_status",
+          "account_type",
+          "prod_name",
+          "seqno"
+        ],
+        "transactions": [
+          "balance_amt",
+          "currency_code",
+          "trans_amt",
+          "trans_class",
+          "trans_dtime",
+          "trans_memo",
+          "trans_no",
+          "trans_type"
+        ]
+      }
+    }
+  },
+  {
+    "id": 6,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "9a62b618d85d4c28bf73efc39c1016d4",
+    "detail": {
+      "kind": "diagnosis",
+      "title": "자동이체 출금계좌를 옮길 수 있다",
+      "status": "diagnosed"
+    }
+  },
+  {
+    "id": 7,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "diagnosed",
+    "work_id": "9a62b618d85d4c28bf73efc39c1016d4",
+    "detail": {
+      "workflow_id": "account_transfer",
+      "title": "자동이체 출금계좌를 옮길 수 있다",
+      "summary": "은행A 계좌에서 매달 3건 · 1,118,000원이 자동이체로 빠져나간다 — 다른 은행으로 한 번에 옮길 수 있다",
+      "actionable": true
+    }
+  },
+  {
+    "id": 8,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "00eb5cf86aa34b1eb9e0863a1b3be0a2",
+    "detail": {
+      "kind": "diagnosis",
+      "title": "⚠ 이상거래 의심",
+      "status": "diagnosed"
+    }
+  },
+  {
+    "id": 9,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "diagnosed",
+    "work_id": "00eb5cf86aa34b1eb9e0863a1b3be0a2",
+    "detail": {
+      "workflow_id": "fraud_emergency",
+      "title": "⚠ 이상거래 의심",
+      "summary": "오늘 14:02 498만원 이체 — 평소 패턴과 다름",
+      "actionable": true
+    }
+  },
+  {
+    "id": 10,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "account_transfer",
+      "resolved": [
+        {
+          "step_id": "terminate",
+          "capability": "transfer_out_autopay",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "register",
+          "capability": "transfer_in_autopay",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  },
+  {
+    "id": 11,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "account_transfer",
+      "resolved": [
+        {
+          "step_id": "terminate",
+          "capability": "transfer_out_autopay",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "register",
+          "capability": "transfer_in_autopay",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  },
+  {
+    "id": 12,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "user",
+    "type": "consent_granted",
+    "work_id": null,
+    "detail": {
+      "consent_id": "d3d74d14-3e06-4386-a794-12e79deff1c1",
+      "workflow_id": "account_transfer",
+      "steps": [
+        "terminate",
+        "register"
+      ],
+      "fields": {
+        "terminate": [
+          "applicant_birth_date",
+          "applicant_contact",
+          "applicant_name",
+          "source_account.account_number",
+          "source_account.bank"
+        ],
+        "register": [
+          "applicant_birth_date",
+          "applicant_contact",
+          "applicant_name",
+          "autopay_summary.count",
+          "autopay_summary.monthly_total_krw",
+          "requester_institution",
+          "requester_receipt_number"
+        ]
+      }
+    }
+  },
+  {
+    "id": 13,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "user",
+    "type": "mandate_issued",
+    "work_id": null,
+    "detail": {
+      "mandate_id": "115d5823-ed05-4b84-9b8c-3b2dfb24699c",
+      "grants": {
+        "terminate": "transfer_out_autopay",
+        "register": "transfer_in_autopay"
+      },
+      "expires_at": "2026-09-02T23:55:28+09:00"
+    }
+  },
+  {
+    "id": 14,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "account_transfer",
+      "resolved": [
+        {
+          "step_id": "terminate",
+          "capability": "transfer_out_autopay",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "register",
+          "capability": "transfer_in_autopay",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  },
+  {
+    "id": 15,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
+    "detail": {
+      "kind": "delegation",
+      "title": "은행A (주거래·송금 은행) — 자동이체 출금계좌 해지",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 16,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "delegation_started",
+    "work_id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
+    "detail": {
+      "step_id": "terminate",
+      "agent_id": "bank-a",
+      "capability": "transfer_out_autopay",
+      "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+      "wave": 0,
+      "fields": [
+        "applicant_birth_date",
+        "applicant_contact",
+        "applicant_name",
+        "source_account.account_number",
+        "source_account.bank"
+      ]
+    }
+  },
+  {
+    "id": 17,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "task_state_changed",
+    "work_id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
+    "detail": {
+      "step_id": "terminate",
+      "agent_id": "bank-a",
+      "a2a_task_id": "2d9b4a8a-7bdc-48b3-8a03-9949f81aa0bb",
+      "state": "TASK_STATE_COMPLETED"
+    }
+  },
+  {
+    "id": 18,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
+    "detail": {
+      "from": "in_progress",
+      "to": "filed"
+    }
+  },
+  {
+    "id": 19,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "delegation_succeeded",
+    "work_id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
+    "detail": {
+      "step_id": "terminate",
+      "agent_id": "bank-a",
+      "capability": "transfer_out_autopay",
+      "receipt_number": "BANKA-20260902-0001",
+      "elapsed_ms": 1
+    }
+  },
+  {
+    "id": 20,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "account_transfer",
+      "resolved": [
+        {
+          "step_id": "terminate",
+          "capability": "transfer_out_autopay",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "register",
+          "capability": "transfer_in_autopay",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  },
+  {
+    "id": 21,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "relay_started",
+    "work_id": null,
+    "detail": {
+      "from_step": "terminate",
+      "to_step": "register",
+      "carried": [
+        "requester_institution",
+        "requester_receipt_number",
+        "autopay_summary.count",
+        "autopay_summary.monthly_total_krw"
+      ],
+      "requester_institution": "은행A"
+    }
+  },
+  {
+    "id": 22,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "work_created",
+    "work_id": "cd7e8be763594101b85c548f76c22b5d",
+    "detail": {
+      "kind": "delegation",
+      "title": "은행B (입금·사기이용계좌 은행) — 자동이체 출금계좌 등록",
+      "status": "in_progress"
+    }
+  },
+  {
+    "id": 23,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "delegation_started",
+    "work_id": "cd7e8be763594101b85c548f76c22b5d",
+    "detail": {
+      "step_id": "register",
+      "agent_id": "bank-b",
+      "capability": "transfer_in_autopay",
+      "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+      "wave": 1,
+      "fields": [
+        "applicant_birth_date",
+        "applicant_contact",
+        "applicant_name",
+        "autopay_summary.count",
+        "autopay_summary.monthly_total_krw",
+        "requester_institution",
+        "requester_receipt_number"
+      ]
+    }
+  },
+  {
+    "id": 24,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "task_state_changed",
+    "work_id": "cd7e8be763594101b85c548f76c22b5d",
+    "detail": {
+      "step_id": "register",
+      "agent_id": "bank-b",
+      "a2a_task_id": "cdc5bec0-682c-46f7-8953-f02f89c224c6",
+      "state": "TASK_STATE_COMPLETED"
+    }
+  },
+  {
+    "id": 25,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "work_updated",
+    "work_id": "cd7e8be763594101b85c548f76c22b5d",
+    "detail": {
+      "from": "in_progress",
+      "to": "filed"
+    }
+  },
+  {
+    "id": 26,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "delegation_succeeded",
+    "work_id": "cd7e8be763594101b85c548f76c22b5d",
+    "detail": {
+      "step_id": "register",
+      "agent_id": "bank-b",
+      "capability": "transfer_in_autopay",
+      "receipt_number": "BANKB-20260902-0001",
+      "elapsed_ms": 2
+    }
+  },
+  {
+    "id": 27,
+    "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "actor": "hub",
+    "type": "routed",
+    "work_id": null,
+    "detail": {
+      "workflow_id": "account_transfer",
+      "resolved": [
+        {
+          "step_id": "terminate",
+          "capability": "transfer_out_autopay",
+          "agent_id": "bank-a",
+          "name": "은행A (주거래·송금 은행)",
+          "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+          "bound_by": "profile_institution"
+        },
+        {
+          "step_id": "register",
+          "capability": "transfer_in_autopay",
+          "agent_id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)",
+          "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+          "bound_by": "any"
+        }
+      ],
+      "pending": [],
+      "skipped": []
+    }
+  }
+]

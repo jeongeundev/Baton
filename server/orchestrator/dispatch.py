@@ -81,7 +81,7 @@ async def _delegate(session_id, workflow, resolved, mandate_id, http_client, wav
         current = registry.get_agent(agent.id, session_id=session_id)
         if current is None or not current.policy.declares(step.capability) or not any(skill["id"] == step.capability for skill in current.skills):
             raise ValueError("확정 기관의 등록·capability·정책 재검증에 실패했다")
-        payload = step.payload(_payload_context(session_id, granted.scope))
+        payload = step.payload(_payload_context(session_id, workflow, granted.scope))
         if step.relay is not None:
             payload = _relay(session_id, workflow, step, payload, replies)
         requires = current.policy.requires(step.capability)
@@ -168,11 +168,13 @@ def _relay(session_id, workflow, step, payload, replies):
     return payload
 
 
-def _payload_context(session_id, scope):
+def _payload_context(session_id, workflow, scope):
     stored = profile.load_profile(session_id)
-    diagnosed = next(item for item in work.list_works(session_id) if item.kind is WorkKind.DIAGNOSIS)
-    from server.orchestrator.workflows.fraud_emergency import FRAUD_TYPES
-    return PayloadContext(session_id, stored, diagnosed.detail["transaction"], FRAUD_TYPES[scope["fraud_type"]])
+    diagnosed = next(item for item in work.list_works(session_id) if item.kind is WorkKind.DIAGNOSIS and item.workflow_id == workflow.id)
+    chosen = scope.get("choice")
+    # 허브는 선택값의 뜻을 모른다 — workflow 의 Choice 선언이 그것을 payload 용 항목으로 되돌린다
+    choice = workflow.choice.options[chosen] if workflow.choice is not None and chosen is not None else None
+    return PayloadContext(session_id, stored, diagnosed.detail, choice)
 
 
 def _open_work(session_id, workflow_id, step, agent, wave):
@@ -235,7 +237,7 @@ async def resume(*, session_id: str, work_id: str, workflow: WorkflowDef, mandat
         mandate.verify_mandate(
             mandate_id, session_id=session_id, step_id=step.id, capability=step.capability
         )
-        payload = step.payload(_payload_context(session_id, extended.scope))
+        payload = step.payload(_payload_context(session_id, workflow, extended.scope))
         filtered = minimize.filter_payload(
             payload, requires=requested, consent_fields=consent.granted_fields(extended, step.id),
             session_id=session_id, agent_id=agent.id, step_id=step.id,

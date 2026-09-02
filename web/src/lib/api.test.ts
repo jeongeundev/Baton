@@ -133,18 +133,34 @@ describe("API client", () => {
     });
   });
 
-  it("sends the selected fraud type when granting consent", async () => {
+  it("sends the workflow choice when granting consent", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({}, { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await grantConsent("session-1", "loan_impersonation");
+    await grantConsent("session-1", "fraud_emergency", "loan_impersonation");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/sessions/session-1/consent",
+      "http://localhost:8000/sessions/session-1/consent?workflow_id=fraud_emergency",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fraud_type: "loan_impersonation" }),
+        body: JSON.stringify({ choice: "loan_impersonation" }),
+      },
+    );
+  });
+
+  it("선택지가 없는 workflow 는 choice 를 null 로 보낸다", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({}, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await grantConsent("session-1", "fraud_emergency", null);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/sessions/session-1/consent?workflow_id=fraud_emergency",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice: null }),
       },
     );
   });

@@ -30,8 +30,17 @@ export interface SessionInfo {
   llm_calls_remaining: number;
 }
 
-// server/orchestrator/diagnosis.py _card
+// server/orchestrator/diagnosis.py — 모든 workflow 의 진단 카드가 지키는 공통 계약.
+// 허브가 읽는 것도 이 넷뿐이라, 화면도 workflow 를 모른 채 여기까지는 그릴 수 있다.
 export interface DiagnosisCard {
+  workflow_id: string;
+  title: string;
+  summary: string;
+  actionable: boolean;
+}
+
+// server/orchestrator/workflows/fraud_emergency.py _card — 사기 진단만 갖는 근거
+export interface FraudDiagnosisCard extends DiagnosisCard {
   suspicious: boolean;
   transaction: {
     occurred_at: string;
@@ -47,14 +56,16 @@ export interface DiagnosisCard {
     period: { from_date: string; to_date: string };
   };
   confidence: string;
-  summary: string;
-  workflow_id: string | null;
 }
 
-// server/orchestrator/main.py run_diagnosis and get_diagnosis
-export interface DiagnosisResponse {
+export interface DiagnosedCard {
   card: DiagnosisCard;
   work: Work | null;
+}
+
+// server/orchestrator/main.py run_diagnosis and get_diagnosis — 성립한 workflow 마다 한 장
+export interface DiagnosisResponse {
+  cards: DiagnosedCard[];
 }
 
 // server/orchestrator/work.py WorkStatus
@@ -115,6 +126,14 @@ export interface SkippedStep {
   reason: string;
 }
 
+// server/orchestrator/workflows/__init__.py Choice
+// 무엇을 묻는지는 허브가 아니라 workflow 가 선언한다 — label 외의 키는 workflow 마다 다르다
+export interface WorkflowChoice {
+  key: string;
+  question: string;
+  options: Record<string, { label: string; statement?: string }>;
+}
+
 // server/orchestrator/main.py get_consent_card
 export interface ConsentCard {
   workflow_id: string;
@@ -122,20 +141,21 @@ export interface ConsentCard {
   steps: ConsentStep[];
   skipped: SkippedStep[];
   scope: ConsentScope;
-  fraud_types: Record<string, { label: string; statement: string }>;
+  // 선택지를 선언하지 않은 workflow 는 null 이다
+  choice: WorkflowChoice | null;
 }
 
 // server/orchestrator/consent.py Consent
 export interface Consent {
   id: string;
   session_id: string;
-  scope: ConsentScope & { fraud_type?: string };
+  scope: ConsentScope & { choice?: string | null };
   granted_at: string;
   revoked_at: string | null;
 }
 
 // server/orchestrator/main.py grant_user_consent
-export type GrantedConsent = Consent & { fraud_type: string };
+export type GrantedConsent = Consent & { choice: string | null };
 
 // server/orchestrator/main.py issue_user_mandate
 export interface IssuedMandate {
@@ -231,7 +251,6 @@ export type BrainResult =
 // server/orchestrator/main.py meta
 export interface Meta {
   demo_notice: string;
-  fraud_types: Record<string, { label: string; statement: string }>;
 }
 
 // server/orchestrator/main.py _agent
