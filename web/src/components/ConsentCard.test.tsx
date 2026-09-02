@@ -44,6 +44,15 @@ describe("착수 동의 카드", () => {
     expect(container.textContent).not.toContain("undefined");
   });
 
+  it("제목은 workflow 가 선언한 업무 이름을 쓴다", async () => {
+    // 두 번째 workflow 가 붙은 뒤로 "긴급 대응" 은 이 카드가 늘 말할 수 있는 문구가 아니다
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
+
+    expect(
+      await screen.findByRole("heading", { name: `승인 ① · ${card.title} 착수 동의` }),
+    ).toBeVisible();
+  });
+
   it("실행 중 기관이 확정되는 step 은 역할과 확정 시점을 함께 보여준다", async () => {
     render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 

@@ -169,6 +169,8 @@ describe("세션 작업 공간", () => {
     fireEvent.click(screen.getByRole("button", { name: "다른 업무 대응 시작" }));
 
     await waitFor(() => expect(getConsentCard).toHaveBeenCalledWith(sessionId, "another_workflow"));
+    // 동의 범위를 아는 곳은 한 군데다 — 부모와 카드가 각자 부르면 같은 요청이 두 번 나간다
+    expect(getConsentCard).toHaveBeenCalledOnce();
   });
 
   it("성립한 업무가 없으면 처리할 일이 없다고 알린다", async () => {
@@ -219,6 +221,24 @@ describe("세션 작업 공간", () => {
 
     expect(await screen.findByText("승인됨")).toBeVisible();
     expect(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+  });
+
+  it("카드가 여러 장인 세션을 새로고침해도 진행 중이던 업무를 감사 이벤트에서 되찾는다", async () => {
+    // 무엇을 골랐는지는 화면 상태라 새로고침으로 사라진다 — 서버가 남긴 동의 기록만이 그것을 안다
+    vi.mocked(getDiagnosis).mockResolvedValue(transferDiagnosis);
+    vi.mocked(getConsentCard).mockResolvedValue(transferConsentCard);
+    vi.mocked(getInbox).mockResolvedValue(transferInboxMandate);
+    streamedEvents = transferEvents;
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+
+    // "승인됨" 은 동의 범위와 무관하게 인박스만 보고 뜬다 — 되찾았다는 증거는 위임장 카드다
+    expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+    expect(screen.getByText("승인됨")).toBeVisible();
+    expect(getConsentCard).toHaveBeenCalledWith(sessionId, transfer.card.workflow_id);
+    expect(
+      screen.queryByRole("button", { name: `${transfer.card.title} 대응 시작` }),
+    ).not.toBeInTheDocument();
   });
 
   it("활성 위임장 직후 inbox가 비어도 동의 승인 상태를 유지한다", async () => {

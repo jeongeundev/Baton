@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ApiError, getConsentCard, grantConsent, revokeConsent } from "@/lib/api";
 import type { ConsentCard as ConsentCardData, ConsentStep, GrantedConsent } from "@/types/api";
@@ -15,15 +15,20 @@ type Props = {
   workflowId: string;
   approved: boolean;
   initialCard?: ConsentCardData;
+  onLoaded?: (card: ConsentCardData) => void;
   onGranted?: (consent: GrantedConsent) => void;
   onRevoked?: () => void;
 };
 
-export default function ConsentCard({ sessionId, workflowId, approved, initialCard, onGranted, onRevoked }: Props) {
+export default function ConsentCard({ sessionId, workflowId, approved, initialCard, onLoaded, onGranted, onRevoked }: Props) {
   const [card, setCard] = useState<ConsentCardData | null>(initialCard ?? null);
   const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // 알림 대상이 바뀌어도 동의 범위를 다시 부를 이유는 없다 — 최신 콜백만 붙잡아 둔다
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => { onLoadedRef.current = onLoaded; });
 
   useEffect(() => {
     let active = true;
@@ -34,7 +39,12 @@ export default function ConsentCard({ sessionId, workflowId, approved, initialCa
     setCard(null);
     setError("");
     getConsentCard(sessionId, workflowId)
-      .then((result) => { if (active) setCard(result); })
+      .then((result) => {
+        if (!active) return;
+        setCard(result);
+        // 위임장 카드도 이 범위를 쓴다 — 부모가 따로 부르지 않고 여기서 받아 간다
+        onLoadedRef.current?.(result);
+      })
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof ApiError ? caught.reason : "동의 범위를 불러오지 못했습니다");
       });
@@ -70,7 +80,7 @@ export default function ConsentCard({ sessionId, workflowId, approved, initialCa
   return (
     <article className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-neutral-400">승인 ① · 긴급 대응 착수 동의</h2>
+        <h2 className="text-sm font-medium text-neutral-400">{card ? `승인 ① · ${card.title} 착수 동의` : "승인 ① · 착수 동의"}</h2>
         {approved && <span className="text-xs text-green-400">승인됨</span>}
       </div>
       {!card && !error && <p className="mt-4 text-sm text-neutral-500">동의 범위를 불러오는 중…</p>}

@@ -30,6 +30,7 @@ type LoadedWorkspace = {
   diagnosis: DiagnosisResponse;
   // 사용자가 대응하기로 한 카드의 workflow — 동의·위임장은 이 업무 하나에 대해 진행된다
   selected: string | null;
+  // 위임장 카드가 쓰는 범위다 — 고른 뒤에 열리는 카드는 동의 카드가 불러와 onLoaded 로 올려준다
   consentCard: ConsentCardData | null;
   inbox: InboxItem[];
   works: Work[];
@@ -72,6 +73,16 @@ function refreshWorkspace(sessionId: string, setLoaded: Dispatch<SetStateAction<
       setLoaded((current) => current?.sessionId === sessionId ? { ...current, works, inbox } : current);
     })
     .catch(() => undefined);
+}
+
+// 무엇에 동의했는지도 응답에만 있다 — 고르기는 화면 상태라 새로고침으로 사라진다
+function activeConsentWorkflow(events: AuditEvent[]): string | null {
+  let workflowId: string | null = null;
+  for (const event of events) {
+    if (event.type === "consent_granted") workflowId = readString(event.detail, "workflow_id");
+    if (event.type === "consent_revoked") workflowId = null;
+  }
+  return workflowId;
 }
 
 // 만료 시각은 발급 응답에만 있다 — 새로고침 뒤에는 감사 이벤트에서 되찾되 철회 이후는 비운다
@@ -155,18 +166,13 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       ? { ...current, session: { ...current.session, llm_calls_remaining: llmCallsRemaining } }
       : current
   ));
-  const selected = loaded.diagnosis.cards.find((item) => item.card.workflow_id === loaded.selected);
+  // 고른 것이 화면에서 사라져도 서버가 남긴 동의 기록이 진행 중이던 업무를 안다
+  const selectedWorkflowId = loaded.selected ?? activeConsentWorkflow(eventFeed.events);
+  const selected = loaded.diagnosis.cards.find((item) => item.card.workflow_id === selectedWorkflowId);
   // 여러 업무가 동시에 성립했을 때만 고르게 한다 — 고르고 나면 그 업무의 승인 흐름만 남는다
-  const choosing = loaded.selected === null && loaded.diagnosis.cards.length > 1;
+  const choosing = selectedWorkflowId === null && loaded.diagnosis.cards.length > 1;
   const chooseWorkflow = (workflowId: string) => {
     setLoaded((current) => current?.sessionId === sessionId ? { ...current, selected: workflowId, consentCard: null } : current);
-    getConsentCard(sessionId, workflowId)
-      .then((consentCard) => {
-        setLoaded((current) => current?.sessionId === sessionId && current.selected === workflowId
-          ? { ...current, consentCard }
-          : current);
-      })
-      .catch(() => undefined);
   };
 
   return (
@@ -212,6 +218,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
             workflowId={selected.card.workflow_id}
             approved={consentApproved}
             initialCard={loaded.consentCard ?? undefined}
+            onLoaded={(card) => setLoaded((current) => current?.sessionId === sessionId ? { ...current, consentCard: card } : current)}
             onGranted={refresh}
             onRevoked={refresh}
           /></div>}
