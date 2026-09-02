@@ -48,7 +48,7 @@
       "status": "completed",
       "started_at": "2026-09-02T22:21:30+0900",
       "summary": "계좌이동 여정을 화면까지 잠갔다 — test_web_contract 에 두 번째 여정 캡처를 더해 transfer-consent-card·transfer-granted-consent·transfer-issued-mandate·transfer-dispatch-started·transfer-works-completed·transfer-events 6개 픽스처를 서버 응답에서 생성했고(진단은 카드 2장이 든 기존 diagnosis.json 을 같은 이름으로 대조), 사기 여정과 세션을 나눈 이유는 한 세션이 workflow 를 하나만 실행한다는 step 4 의 한계 때문이다. SessionWorkspace.test.tsx 에 계좌이동 통합 테스트 하나를 더해 진단 카드 2장·계좌이동 카드에 사기 상세(신호·기준선) 부재·선택지 없는 동의(라디오 0개, 버튼 즉시 활성)·grantConsent(…, null)·위임장 문장 2개(terminate·register)·활동 패널 웨이브 0→1 과 '은행A → 은행B 접수번호 중계'·접수번호 2개 완료 요약까지 단언한다. 은행B 가 능력으로 뽑혔다는 근거는 동의 카드의 '위임 근거' details(register · transfer_in_autopay · resolved + 광고 문구)에서 읽는다 — Bind.any 는 agent_discovered 를 남기지 않아 활동 패널 routed 요약은 '확정 2 · 미결 0 · 제외 0' 이다. web 컴포넌트 수정은 0줄이었다(step 0~1 의 일반화가 그대로 성립). 픽스처는 손으로 만들지 않았고 경계 상황(계좌이동 인박스)은 inbox-mandate 에서 police_report 를 걸러 파생시켰다. 전체 검증 통과: pytest 488 passed, web 129 passed, lint·build 통과, 허브 diff 0 grep 출력 비었음. 고치지 않고 남긴 사실: ConsentCard 의 '승인 ① · 긴급 대응 착수 동의'·MandateCard 의 '승인 ② · 신청 제출 위임장'·CompletionSummary 의 '긴급 대응 실행 완료 / 기존에는 4개 기관에…' 문구가 계좌이동 여정에도 그대로 뜬다 — 사기 여정 문구를 바꾸지 말라는 이 step 의 금지사항에 걸려 보고만 한다.",
-      "completed_at": "2026-09-02T22:26:57+0900"
+      "completed_at": "2026-09-02T22:27:42+0900"
     }
   ],
   "created_at": "2026-09-02T21:31:39+0900"
