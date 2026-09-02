@@ -12,10 +12,10 @@ vi.mock("@/lib/api");
 
 // step 0 이 서버에서 캡처한 실제 인박스 응답이다 — 항목 타입마다 키가 다르다
 const inputRequiredItems = inboxInputRequiredFixture.items as unknown as InboxItem[];
-const police = inboxMandateFixture.items.find(
+const police = (inboxMandateFixture.items as unknown as InboxItem[]).find(
   (item): item is PoliceReportInboxItem => item.type === "police_report",
 )!;
-const deadline = inboxCompletedFixture.items.find(
+const deadline = (inboxCompletedFixture.items as unknown as InboxItem[]).find(
   (item): item is DeadlineInboxItem => item.type === "deadline",
 )!;
 

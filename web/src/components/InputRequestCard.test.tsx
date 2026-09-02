@@ -2,8 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import inboxFixture from "@/fixtures/inbox-input-required.json";
+import worksFixture from "@/fixtures/works-awaiting-input.json";
 import { ApiError, resumeWork } from "@/lib/api";
-import type { InboxItem, InputRequiredInboxItem } from "@/types/api";
+import type { InboxItem, InputRequiredInboxItem, Work } from "@/types/api";
 
 import InputRequestCard from "./InputRequestCard";
 
@@ -15,6 +16,8 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 // step 0 이 서버에서 캡처한 실제 응답이다 — JSON import 는 union 을 넓은 string 으로 추론하므로 좁혀 쓴다
 const item = (inboxFixture.items as unknown as InboxItem[])
   .find((entry): entry is InputRequiredInboxItem => entry.type === "input_required")!;
+// 거부는 그 위임 Work 를 닫는다 — 같은 캡처 응답의 awaiting_input Work 에서 파생시킨다
+const awaiting = (worksFixture.items as unknown as Work[]).find((work) => work.id === item.work_id)!;
 
 describe("추가 확인 요청 카드", () => {
   beforeEach(() => { vi.mocked(resumeWork).mockReset(); });
@@ -45,12 +48,7 @@ describe("추가 확인 요청 카드", () => {
   it("거부하면 그 위임만 닫는다", async () => {
     vi.mocked(resumeWork).mockResolvedValue({
       started: false,
-      work: {
-        id: item.work_id, session_id: "session-1", kind: "delegation", title: item.title,
-        status: "failed", agent_id: item.agent_id, due_at: null, detail: {},
-        created_at: "2026-09-02T05:30:34+09:00", updated_at: "2026-09-02T05:31:00+09:00",
-        workflow_id: "fraud_emergency", result_type: null, status_label: "실패",
-      },
+      work: { ...awaiting, status: "failed", status_label: "실패" },
     });
     const onResolved = vi.fn();
     render(<InputRequestCard sessionId="session-1" item={item} onResolved={onResolved} />);

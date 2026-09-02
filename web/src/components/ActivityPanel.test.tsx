@@ -89,6 +89,21 @@ describe("ActivityPanel", () => {
     expect(within(row("은행A")).getByText("진행 중")).toBeVisible();
   });
 
+  // 정책 밖 요구는 delegation_failed 없이 Work 를 닫는다 (dispatch.py) — 여정 픽스처에 없는 형제 분기다
+  it("정책 밖 요구로 거절된 위임도 진행 중으로 남지 않는다", () => {
+    panel([
+      event(4, "delegation_started", { step_id: "identity_block", agent_id: "credit-guard", wave: 0 }, "work-4"),
+      event(5, "input_rejected", {
+        step_id: "identity_block", agent_id: "credit-guard", requested: ["resident_registration_number"],
+        allowed: ["address"], reason: "정책의 optional 에 없는 필드를 요구했다",
+      }, "work-4"),
+    ]);
+
+    expect(within(row("명의보호")).getByText("실패")).toBeVisible();
+    expect(within(row("명의보호")).queryByText("진행 중")).not.toBeInTheDocument();
+    expect(within(progress()).getByText("정책의 optional 에 없는 필드를 요구했다")).toBeVisible();
+  });
+
   it("재개된 위임은 완료로 돌아오고 없는 경과 시간을 지어내지 않는다", () => {
     panel(journey);
 

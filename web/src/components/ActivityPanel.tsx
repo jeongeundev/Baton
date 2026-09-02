@@ -23,8 +23,8 @@ type Progress = {
 
 const PENDING = { stepId: null, status: "진행 중", wave: null, startedId: null, elapsedMs: null, receipt: null, code: null, message: null } as const;
 
-// input_requested 는 delegation_* 이 아니지만 그 위임을 세워둔다 — 없으면 영원히 "진행 중"으로 남는다
-const PROGRESS_TYPES = ["delegation_started", "delegation_succeeded", "delegation_failed", "input_requested"];
+// input_requested·input_rejected 는 delegation_* 이 아니지만 그 위임을 세워둔다 — 없으면 영원히 "진행 중"으로 남는다
+const PROGRESS_TYPES = ["delegation_started", "delegation_succeeded", "delegation_failed", "input_requested", "input_rejected"];
 
 function progressRows(events: AuditEvent[]): Progress[] {
   const rows = new Map<string, Progress>();
@@ -37,6 +37,8 @@ function progressRows(events: AuditEvent[]): Progress[] {
     if (event.type === "delegation_started") rows.set(key, { ...current, stepId: readString(event.detail, "step_id"), wave: readNumber(event.detail, "wave"), startedId: event.id });
     // 재개될 때까지 시계를 멈춘다. 재개 경로의 delegation_succeeded 에는 elapsed_ms 가 없다 (dispatch.py)
     if (event.type === "input_requested") rows.set(key, { ...current, status: "추가 확인 대기", startedId: null });
+    // 정책 밖 요구는 delegation_failed 없이 Work 를 FAILED 로 닫는다 (dispatch.py) — 사유는 code 가 아니라 reason 으로 온다
+    if (event.type === "input_rejected") rows.set(key, { ...current, status: "실패", startedId: null, message: readString(event.detail, "reason") });
     if (event.type === "delegation_succeeded") rows.set(key, { ...current, status: "완료", elapsedMs: readNumber(event.detail, "elapsed_ms"), receipt: readString(event.detail, "receipt_number") });
     if (event.type === "delegation_failed") rows.set(key, { ...current, status: "실패", elapsedMs: readNumber(event.detail, "elapsed_ms"), code: readString(event.detail, "code"), message: readString(event.detail, "message") });
   }
