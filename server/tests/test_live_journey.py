@@ -83,7 +83,7 @@ async def test_live_judge_journey(client):
     }
 
     consented = await client.post(
-        f"/sessions/{session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
     )
     assert consented.status_code == 201
     mandated = await client.post(f"/sessions/{session_id}/mandate")

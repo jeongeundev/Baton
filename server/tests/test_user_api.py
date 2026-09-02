@@ -61,7 +61,7 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     assert {item["step_id"] for item in card["steps"]} >= {"relief_claim", "suspend"}
     approved = await client.post(
         f"/sessions/{session_id}/consent",
-        json={"fraud_type": "prosecutor_impersonation"},
+        json={"choice": "prosecutor_impersonation"},
     )
     assert approved.status_code == 201
 
@@ -95,7 +95,7 @@ async def test_client_cannot_widen_the_server_built_consent_scope(client):
     response = await client.post(
         f"/sessions/{session_id}/consent",
         json={
-            "fraud_type": "loan_impersonation",
+            "choice": "loan_impersonation",
             "scope": {"agents": ["evil-agent"], "grants": {"evil-agent": ["steal"]}},
         },
     )
@@ -104,7 +104,7 @@ async def test_client_cannot_widen_the_server_built_consent_scope(client):
     stored_scope = consent.get_active_consent(session_id).scope
     assert response.json()["scope"] == stored_scope
     assert {key: stored_scope[key] for key in expected} == expected
-    assert stored_scope["fraud_type"] == "loan_impersonation"
+    assert stored_scope["choice"] == "loan_impersonation"
 
 
 async def test_sessions_cannot_read_each_others_user_data(client):
@@ -147,7 +147,7 @@ async def test_inbox_contains_only_items_that_need_user_judgment(client):
 
     await client.post(
         f"/sessions/{session_id}/consent",
-        json={"fraud_type": "acquaintance_impersonation"},
+        json={"choice": "acquaintance_impersonation"},
     )
     after = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
     assert {item["type"] for item in after} == {"mandate", "police_report"}
@@ -206,7 +206,6 @@ async def test_meta_contains_the_permanent_demo_notice(client):
 
     assert response.status_code == 200
     assert response.json()["demo_notice"] == DEMO_NOTICE
-    assert response.json()["fraud_types"]
 
 
 async def test_consent_refuses_a_situation_the_card_refused(client):
@@ -219,7 +218,7 @@ async def test_consent_refuses_a_situation_the_card_refused(client):
     granted = await client.post(
         f"/sessions/{session_id}/consent",
         params={"workflow_id": "unknown"},
-        json={"fraud_type": "prosecutor_impersonation"},
+        json={"choice": "prosecutor_impersonation"},
     )
 
     assert card.status_code == 400

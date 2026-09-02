@@ -1,5 +1,7 @@
 """Capability 기반 workflow 선언 타입과 레지스트리."""
 
+import importlib
+import pkgutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -41,11 +43,29 @@ class Relay:
 
 
 @dataclass(frozen=True)
+class Choice:
+    """동의 화면에서 사용자에게 물을 것. 무엇을 묻는지는 허브가 아니라 workflow가 안다."""
+
+    key: str
+    question: str
+    options: dict[str, dict]
+
+
+@dataclass(frozen=True)
+class UserTask:
+    """에이전트 위임이 아니라 사용자가 직접 해야 하는 일 (예: 경찰 신고)."""
+
+    kind: str  # server/orchestrator/work.py 의 WorkKind 값
+    title: str
+    detail: dict
+
+
+@dataclass(frozen=True)
 class PayloadContext:
     session_id: str
     profile: dict
-    transaction: dict
-    fraud_type: dict
+    diagnosis: dict  # 그 workflow 의 trigger 가 만든 진단 카드 전체
+    choice: dict | None  # Choice.options 에서 사용자가 고른 항목. 선언 안 했으면 None
 
 
 @dataclass(frozen=True)
@@ -67,6 +87,8 @@ class WorkflowDef:
     title: str
     trigger: Callable[[dict], dict | None]
     steps: tuple[Step, ...]
+    choice: Choice | None = None
+    user_tasks: tuple[UserTask, ...] = ()
 
     def step(self, step_id: str) -> Step:
         for item in self.steps:
@@ -128,9 +150,21 @@ def payload_paths(
     return result
 
 
-from server.orchestrator.workflows.fraud_emergency import WORKFLOW as FRAUD_EMERGENCY
+def _discover() -> dict[str, WorkflowDef]:
+    """이 패키지의 모듈에서 WORKFLOW 를 모은다 — workflow 추가에 허브 수정이 필요 없어야 한다.
 
-WORKFLOWS: dict[str, WorkflowDef] = {FRAUD_EMERGENCY.id: FRAUD_EMERGENCY}
+    모듈 이름 순으로 돌아 진단 카드의 순서가 실행마다 흔들리지 않게 한다.
+    """
+    found: dict[str, WorkflowDef] = {}
+    for info in sorted(pkgutil.iter_modules(__path__), key=lambda item: item.name):
+        module = importlib.import_module(f"{__name__}.{info.name}")
+        workflow = getattr(module, "WORKFLOW", None)
+        if isinstance(workflow, WorkflowDef):
+            found[workflow.id] = workflow
+    return found
+
+
+WORKFLOWS: dict[str, WorkflowDef] = _discover()
 for _workflow in WORKFLOWS.values():
     validate(_workflow)
 

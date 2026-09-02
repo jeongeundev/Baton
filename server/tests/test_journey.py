@@ -104,7 +104,7 @@ async def _start_and_diagnose(client):
 
 async def _approve_and_dispatch(client, session_id, *, expected_delegations):
     approved = await client.post(
-        f"/sessions/{session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
     )
     assert approved.status_code == 201
     mandate = await client.post(f"/sessions/{session_id}/mandate")
@@ -170,7 +170,7 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
         assert set(item["fields"]) == set(agent.policy.requires(item["capability"]))
 
     approved = await client.post(
-        f"/sessions/{session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
     )
     assert approved.status_code == 201
     scope = approved.json()["scope"]

@@ -266,7 +266,7 @@ describe("세션 작업 공간", () => {
     fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
 
     expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
-    expect(grantConsent).toHaveBeenCalledWith(sessionId, grantedConsent.fraud_type);
+    expect(grantConsent).toHaveBeenCalledWith(sessionId, grantedConsent.choice);
 
     // ④ 위임장 (승인 ②) — 위임 범위가 step 마다 문장이 되고, 승인이 실행을 시작시킨다
     expect(screen.getByText(`${consentCard.steps[0].agent_name}에게 ${consentCard.steps[0].capability_name} 수행을 허용`)).toBeVisible();

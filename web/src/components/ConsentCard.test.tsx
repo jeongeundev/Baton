@@ -70,7 +70,20 @@ describe("착수 동의 카드", () => {
     expect(screen.queryByText("명의도용 차단 등록")).not.toBeInTheDocument();
   });
 
-  it("사기 유형을 골라야 동의할 수 있고 선택값을 서버에 보낸다", async () => {
+  it("선택지를 선언하지 않은 workflow 는 라디오 없이 곧바로 동의할 수 있다", async () => {
+    vi.mocked(getConsentCard).mockResolvedValue({ ...card, choice: null });
+    vi.mocked(grantConsent).mockResolvedValue({ ...granted, choice: null });
+    render(<ConsentCard sessionId="session-1" approved={false} />);
+
+    const button = await screen.findByRole("button", { name: "동의하고 대응 시작" });
+    expect(button).toBeEnabled();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    fireEvent.submit(button.closest("form")!);
+
+    await waitFor(() => expect(grantConsent).toHaveBeenCalledWith("session-1", null));
+  });
+
+  it("workflow 가 선언한 선택지를 골라야 동의할 수 있고 선택값을 서버에 보낸다", async () => {
     vi.mocked(grantConsent).mockResolvedValue(granted);
     render(<ConsentCard sessionId="session-1" approved={false} />);
 

@@ -20,7 +20,7 @@ type Props = {
 
 export default function ConsentCard({ sessionId, approved, initialCard, onGranted, onRevoked }: Props) {
   const [card, setCard] = useState<ConsentCardData | null>(initialCard ?? null);
-  const [fraudType, setFraudType] = useState("");
+  const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +44,7 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
     setBusy(true);
     setError("");
     try {
-      const granted = await grantConsent(sessionId, fraudType);
+      const granted = await grantConsent(sessionId, card?.choice ? choice : null);
       onGranted?.(granted);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.reason : "동의를 처리하지 못했습니다");
@@ -101,14 +101,15 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
             ? <p className="mt-2 text-sm text-neutral-500">제외된 기관 없음</p>
             : <ul className="mt-2 space-y-2">{card.skipped.map((item) => <li key={item.step_id} className="text-sm text-neutral-400">{item.reason} <span className="font-mono text-xs text-neutral-500">{item.capability}</span></li>)}</ul>}
         </section>
-        {!approved && <form onSubmit={(event) => { event.preventDefault(); void approve(); }} className="space-y-6"><fieldset>
-          <legend className="text-xs font-medium text-neutral-500">사기 유형</legend>
-          <div className="mt-3 space-y-2">{Object.entries(card.fraud_types).map(([value, item]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-800 p-3">
-            <input type="radio" name="fraud-type" value={value} checked={fraudType === value} onChange={() => setFraudType(value)} className="mt-1" />
-            <span><span className="block text-sm text-neutral-200">{item.label}</span><span className="mt-1 block text-xs leading-relaxed text-neutral-400">{item.statement}</span></span>
+        {!approved && <form onSubmit={(event) => { event.preventDefault(); void approve(); }} className="space-y-6">
+        {card.choice && <fieldset>
+          <legend className="text-xs font-medium text-neutral-500">{card.choice.question}</legend>
+          <div className="mt-3 space-y-2">{Object.entries(card.choice.options).map(([value, item]) => <label key={value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-800 p-3">
+            <input type="radio" name="workflow-choice" value={value} checked={choice === value} onChange={() => setChoice(value)} className="mt-1" />
+            <span><span className="block text-sm text-neutral-200">{item.label}</span>{item.statement && <span className="mt-1 block text-xs leading-relaxed text-neutral-400">{item.statement}</span>}</span>
           </label>)}</div>
-        </fieldset>
-        <button type="submit" disabled={!fraudType || busy} className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400">동의하고 대응 시작</button>
+        </fieldset>}
+        <button type="submit" disabled={(!!card.choice && !choice) || busy} className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400">동의하고 대응 시작</button>
         </form>}
         {approved
           && <button type="button" onClick={revoke} disabled={busy} className="text-sm text-neutral-500 hover:text-neutral-300 disabled:opacity-50">동의 철회</button>}

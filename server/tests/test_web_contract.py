@@ -146,7 +146,7 @@ async def test_web_fixtures_match_server_responses(client):
 
     check("inbox-consent.json", (await client.get(f"/sessions/{session_id}/inbox")).json())
     granted = await client.post(
-        f"/sessions/{session_id}/consent", json={"fraud_type": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
     )
     assert granted.status_code == 201
     check("granted-consent.json", granted.json())

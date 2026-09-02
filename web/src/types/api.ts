@@ -115,6 +115,14 @@ export interface SkippedStep {
   reason: string;
 }
 
+// server/orchestrator/workflows/__init__.py Choice
+// 무엇을 묻는지는 허브가 아니라 workflow 가 선언한다 — label 외의 키는 workflow 마다 다르다
+export interface WorkflowChoice {
+  key: string;
+  question: string;
+  options: Record<string, { label: string; statement?: string }>;
+}
+
 // server/orchestrator/main.py get_consent_card
 export interface ConsentCard {
   workflow_id: string;
@@ -122,20 +130,21 @@ export interface ConsentCard {
   steps: ConsentStep[];
   skipped: SkippedStep[];
   scope: ConsentScope;
-  fraud_types: Record<string, { label: string; statement: string }>;
+  // 선택지를 선언하지 않은 workflow 는 null 이다
+  choice: WorkflowChoice | null;
 }
 
 // server/orchestrator/consent.py Consent
 export interface Consent {
   id: string;
   session_id: string;
-  scope: ConsentScope & { fraud_type?: string };
+  scope: ConsentScope & { choice?: string | null };
   granted_at: string;
   revoked_at: string | null;
 }
 
 // server/orchestrator/main.py grant_user_consent
-export type GrantedConsent = Consent & { fraud_type: string };
+export type GrantedConsent = Consent & { choice: string | null };
 
 // server/orchestrator/main.py issue_user_mandate
 export interface IssuedMandate {
@@ -231,7 +240,6 @@ export type BrainResult =
 // server/orchestrator/main.py meta
 export interface Meta {
   demo_notice: string;
-  fraud_types: Record<string, { label: string; statement: string }>;
 }
 
 // server/orchestrator/main.py _agent

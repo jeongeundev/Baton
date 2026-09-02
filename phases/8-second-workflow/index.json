@@ -1,0 +1,39 @@
+{
+  "project": "Baton",
+  "phase": "8-second-workflow",
+  "steps": [
+    {
+      "step": 0,
+      "name": "choice-generalization",
+      "status": "completed",
+      "started_at": "2026-09-02T21:31:39+0900",
+      "summary": "workflow 가 Choice(사용자에게 물을 것)·UserTask(사용자가 직접 할 일)를 스스로 선언하고 PayloadContext 를 diagnosis·choice 로 일반화했다. workflows 패키지는 pkgutil 로 모듈명 정렬 순서대로 WORKFLOW 를 자동 발견한다. 허브에서 _fraud_types·_ensure_police_work· prosecutor_impersonation 하드코딩·메타의 fraud_types 를 제거하고 API 계약을 fraud_type → choice(400 unknown_choice) 로 바꿨으며, scope 저장 키는 항상 \"choice\" 다. web 은 ConsentCard 가 card.choice 를 그리고 null 이면 라디오 없이 즉시 동의 가능하다. 픽스처 4개(consent-card, consent-card-before-registration, granted-consent, meta) 재생성. 남은 결합: diagnosis.py 의 fraud_emergency 직접 import(step 1 범위), dispatch._without_fraud_account_number 의 fraud_account 필드 지식."
+    },
+    {
+      "step": 1,
+      "name": "diagnosis-cards",
+      "status": "pending"
+    },
+    {
+      "step": 2,
+      "name": "transfer-capabilities",
+      "status": "pending"
+    },
+    {
+      "step": 3,
+      "name": "transfer-workflow",
+      "status": "pending"
+    },
+    {
+      "step": 4,
+      "name": "diff-zero",
+      "status": "pending"
+    },
+    {
+      "step": 5,
+      "name": "journey-e2e",
+      "status": "pending"
+    }
+  ],
+  "created_at": "2026-09-02T21:31:39+0900"
+}

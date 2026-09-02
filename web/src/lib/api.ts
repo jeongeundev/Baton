@@ -91,8 +91,11 @@ export function getConsentCard(sessionId: string): Promise<ConsentCard> {
   return request(sessionPath(sessionId, "/consent-card"));
 }
 
-export function grantConsent(sessionId: string, fraudType: string): Promise<GrantedConsent> {
-  return post(sessionPath(sessionId, "/consent"), { fraud_type: fraudType });
+export function grantConsent(
+  sessionId: string,
+  choice: string | null,
+): Promise<GrantedConsent> {
+  return post(sessionPath(sessionId, "/consent"), { choice });
 }
 
 export function revokeConsent(sessionId: string): Promise<Consent> {
