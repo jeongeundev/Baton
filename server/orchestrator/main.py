@@ -225,22 +225,30 @@ def create_orchestrator_app() -> FastAPI:
     @app.post("/sessions/{session_id}/diagnosis")
     async def run_diagnosis(session_id: str):
         _require_session(session_id)
-        result = diagnosis.diagnose(session_id)
-        return {"card": result.card, "work": _work(result.work) if result.work else None}
+        return {
+            "cards": [
+                {"card": item.card, "work": _work(item.work) if item.work else None}
+                for item in diagnosis.diagnose(session_id)
+            ]
+        }
 
     @app.get("/sessions/{session_id}/diagnosis")
     async def get_diagnosis(session_id: str):
         _require_session(session_id)
-        diagnosed = next(
-            (item for item in work.list_works(session_id) if item.kind is work.WorkKind.DIAGNOSIS),
-            None,
-        )
-        if diagnosed is None:
+        diagnosed = [
+            item
+            for item in work.list_works(session_id)
+            if item.kind is work.WorkKind.DIAGNOSIS
+        ]
+        if not diagnosed:
+            # web 은 이 코드를 보고 POST 로 진단을 실행한다 (SessionWorkspace.tsx)
             return _error(404, "diagnosis_not_found", "진단 결과가 없다")
-        return {"card": diagnosed.detail, "work": _work(diagnosed)}
+        return {
+            "cards": [{"card": item.detail, "work": _work(item)} for item in diagnosed]
+        }
 
     @app.get("/sessions/{session_id}/consent-card")
-    async def get_consent_card(session_id: str, workflow_id: str = Query("fraud_emergency")):
+    async def get_consent_card(session_id: str, workflow_id: str):
         _require_session(session_id)
         workflow = workflows.get(workflow_id)
         result = discovery.resolve(workflow, session_id=session_id)
@@ -259,7 +267,7 @@ def create_orchestrator_app() -> FastAPI:
     async def grant_user_consent(
         session_id: str,
         body: ConsentRequest,
-        workflow_id: str = Query("fraud_emergency"),
+        workflow_id: str,
     ):
         _require_session(session_id)
         workflow = workflows.get(workflow_id)

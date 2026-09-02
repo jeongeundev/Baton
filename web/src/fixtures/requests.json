@@ -1,14 +1,14 @@
 {
   "items": [
     {
-      "work_id": "19efec43c2f14757a449337b9c06ed2d",
+      "work_id": "781d819ae6d14946a65a8a0157f02c48",
       "title": "은행A (주거래·송금 은행) — 피해구제 신청 접수",
       "status": "filed",
       "status_label": "접수됨",
       "result_type": "filing",
-      "created_at": "2026-09-02T05:30:34+09:00",
-      "updated_at": "2026-09-02T05:30:34+09:00",
-      "elapsed_ms": 14,
+      "created_at": "2026-09-02T21:51:24+09:00",
+      "updated_at": "2026-09-02T21:51:24+09:00",
+      "elapsed_ms": 15,
       "receipt_number": "BANKA-20260902-0001",
       "fields": [
         "claim_reason",

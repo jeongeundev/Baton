@@ -124,6 +124,13 @@ def _card(
 ) -> dict:
     peers = [item["trans_amt"] for item in withdrawals if item is not flagged]
     return {
+        # 모든 workflow 의 진단 카드가 지켜야 하는 공통 계약 — 허브가 읽는 것은 이 셋뿐이다
+        # (workflow_id 는 허브가 채운다). 아래 키들은 사기 진단 고유의 근거다.
+        "title": _title(flagged),
+        "summary": _summary(
+            flagged, base_date=base_date, reviewed_count=len(withdrawals)
+        ),
+        "actionable": flagged is not None,
         "suspicious": flagged is not None,
         "transaction": _transaction(flagged) if flagged else None,
         "signals": signals,
@@ -134,7 +141,6 @@ def _card(
             "period": period,
         },
         "confidence": _confidence(len(signals)),
-        "summary": _summary(flagged, base_date=base_date, reviewed_count=len(withdrawals)),
     }
 
 
@@ -155,11 +161,13 @@ def _confidence(signal_count: int) -> str:
     return "low"
 
 
+def _title(flagged: dict | None) -> str:
+    return "⚠ 이상거래 의심" if flagged is not None else "이상거래 없음"
+
+
 def _summary(flagged: dict | None, *, base_date: date, reviewed_count: int) -> str:
     if flagged is None:
-        return (
-            f"이상거래 없음 — 최근 출금 {reviewed_count}건이 평소 패턴 안에 있다"
-        )
+        return f"최근 출금 {reviewed_count}건이 평소 패턴 안에 있다"
     occurred_at = _occurred_at(flagged)
     when = (
         "오늘"
@@ -167,7 +175,7 @@ def _summary(flagged: dict | None, *, base_date: date, reviewed_count: int) -> s
         else f"{occurred_at.month}월 {occurred_at.day}일"
     )
     return (
-        f"⚠ 이상거래 의심: {when} {occurred_at:%H:%M}"
+        f"{when} {occurred_at:%H:%M}"
         f" {format_krw(flagged['trans_amt'])} 이체 — 평소 패턴과 다름"
     )
 

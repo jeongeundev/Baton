@@ -32,7 +32,7 @@ describe("착수 동의 카드", () => {
   });
 
   it("동의 범위의 모든 step 을 업무·수행자·전달 필드 순서로 표시한다", async () => {
-    const { container } = render(<ConsentCard sessionId="session-1" approved={false} />);
+    const { container } = render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     expect(await screen.findByText("피해구제 신청 접수")).toBeVisible();
     expect(screen.getByText("피해구제 신청 초안 작성")).toBeVisible();
@@ -45,7 +45,7 @@ describe("착수 동의 카드", () => {
   });
 
   it("실행 중 기관이 확정되는 step 은 역할과 확정 시점을 함께 보여준다", async () => {
-    render(<ConsentCard sessionId="session-1" approved={false} />);
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     expect(await screen.findByText("은행A가 확인한 수취은행")).toBeVisible();
     expect(screen.getByText("실행 중 인증 기관 자동 확정")).toBeVisible();
@@ -53,7 +53,7 @@ describe("착수 동의 카드", () => {
   });
 
   it("법 조항이 붙은 위임 근거는 펼쳐보기 안에 둔다", async () => {
-    render(<ConsentCard sessionId="session-1" approved={false} />);
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     const summaries = await screen.findAllByText("위임 근거");
     expect(summaries).toHaveLength(card.steps.length);
@@ -64,7 +64,7 @@ describe("착수 동의 카드", () => {
 
   it("명의보호 미등록 상태에서는 제외된 step 의 사유를 표시한다", async () => {
     vi.mocked(getConsentCard).mockResolvedValue(beforeRegistration);
-    render(<ConsentCard sessionId="session-1" approved={false} />);
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     expect(await screen.findByText(/등록·인증된 register_identity_theft_block 기관이 없다/)).toBeVisible();
     expect(screen.queryByText("명의도용 차단 등록")).not.toBeInTheDocument();
@@ -73,19 +73,19 @@ describe("착수 동의 카드", () => {
   it("선택지를 선언하지 않은 workflow 는 라디오 없이 곧바로 동의할 수 있다", async () => {
     vi.mocked(getConsentCard).mockResolvedValue({ ...card, choice: null });
     vi.mocked(grantConsent).mockResolvedValue({ ...granted, choice: null });
-    render(<ConsentCard sessionId="session-1" approved={false} />);
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     const button = await screen.findByRole("button", { name: "동의하고 대응 시작" });
     expect(button).toBeEnabled();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     fireEvent.submit(button.closest("form")!);
 
-    await waitFor(() => expect(grantConsent).toHaveBeenCalledWith("session-1", null));
+    await waitFor(() => expect(grantConsent).toHaveBeenCalledWith("session-1", "fraud_emergency", null));
   });
 
   it("workflow 가 선언한 선택지를 골라야 동의할 수 있고 선택값을 서버에 보낸다", async () => {
     vi.mocked(grantConsent).mockResolvedValue(granted);
-    render(<ConsentCard sessionId="session-1" approved={false} />);
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     const button = await screen.findByRole("button", { name: "동의하고 대응 시작" });
     expect(button).toBeDisabled();
@@ -93,11 +93,11 @@ describe("착수 동의 카드", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "동의하고 대응 시작" })).toBeEnabled());
     fireEvent.submit(screen.getByRole("button", { name: "동의하고 대응 시작" }).closest("form")!);
 
-    await waitFor(() => expect(grantConsent).toHaveBeenCalledWith("session-1", "prosecutor_impersonation"));
+    await waitFor(() => expect(grantConsent).toHaveBeenCalledWith("session-1", "fraud_emergency", "prosecutor_impersonation"));
   });
 
   it("승인된 동의를 철회할 수 있다", async () => {
-    render(<ConsentCard sessionId="session-1" approved onRevoked={vi.fn()} />);
+    render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved onRevoked={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "동의 철회" }));
     await waitFor(() => expect(revokeConsent).toHaveBeenCalledWith("session-1"));
   });

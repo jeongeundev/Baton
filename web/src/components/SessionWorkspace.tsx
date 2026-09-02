@@ -28,7 +28,9 @@ import WorkBoard from "./WorkBoard";
 type LoadedWorkspace = {
   session: SessionInfo;
   diagnosis: DiagnosisResponse;
-  consentCard: ConsentCardData;
+  // 사용자가 대응하기로 한 카드의 workflow — 동의·위임장은 이 업무 하나에 대해 진행된다
+  selected: string | null;
+  consentCard: ConsentCardData | null;
   inbox: InboxItem[];
   works: Work[];
 };
@@ -52,12 +54,15 @@ async function loadWorkspace(sessionId: string): Promise<LoadedWorkspace> {
       throw caught;
     }
   }
+  // 카드가 한 장이면 고를 것이 없다 — 골든타임 시나리오에서 클릭을 하나 더 요구하지 않는다
+  const only = diagnosis.cards.length === 1 ? diagnosis.cards[0] : null;
+  const selected = only?.card.actionable ? only.card.workflow_id : null;
   const [consentCard, inbox, works] = await Promise.all([
-    getConsentCard(sessionId),
+    selected === null ? Promise.resolve(null) : getConsentCard(sessionId, selected),
     getInbox(sessionId),
     listWorks(sessionId),
   ]);
-  return { session, diagnosis, consentCard, inbox, works };
+  return { session, diagnosis, selected, consentCard, inbox, works };
 }
 
 // 승인 단계는 서버가 정한다 — 화면은 Work·인박스를 다시 읽을 뿐 상태 문구를 만들지 않는다
@@ -150,6 +155,19 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       ? { ...current, session: { ...current.session, llm_calls_remaining: llmCallsRemaining } }
       : current
   ));
+  const selected = loaded.diagnosis.cards.find((item) => item.card.workflow_id === loaded.selected);
+  // 여러 업무가 동시에 성립했을 때만 고르게 한다 — 고르고 나면 그 업무의 승인 흐름만 남는다
+  const choosing = loaded.selected === null && loaded.diagnosis.cards.length > 1;
+  const chooseWorkflow = (workflowId: string) => {
+    setLoaded((current) => current?.sessionId === sessionId ? { ...current, selected: workflowId, consentCard: null } : current);
+    getConsentCard(sessionId, workflowId)
+      .then((consentCard) => {
+        setLoaded((current) => current?.sessionId === sessionId && current.selected === workflowId
+          ? { ...current, consentCard }
+          : current);
+      })
+      .catch(() => undefined);
+  };
 
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
@@ -175,15 +193,29 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
       />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <section aria-label="대응 스트림" className="space-y-4">
-          <DiagnosisCard diagnosis={loaded.diagnosis} />
-          {loaded.diagnosis.work && <div id="consent-card" tabIndex={-1}><ConsentCard
+          {loaded.diagnosis.cards.length === 0 && <article className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+            <h2 className="text-sm font-medium text-neutral-400">지금 처리할 업무가 없습니다</h2>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-300">
+              마이데이터 요약에서 대응이 필요한 신호를 찾지 못했습니다.
+            </p>
+          </article>}
+          {loaded.diagnosis.cards.map((item) => <div key={item.card.workflow_id} className="space-y-2">
+            <DiagnosisCard card={item.card} work={item.work} />
+            {choosing && item.card.actionable && <button
+              type="button"
+              onClick={() => chooseWorkflow(item.card.workflow_id)}
+              className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200"
+            >{item.card.title} 대응 시작</button>}
+          </div>)}
+          {selected && <div id="consent-card" tabIndex={-1}><ConsentCard
             sessionId={sessionId}
+            workflowId={selected.card.workflow_id}
             approved={consentApproved}
-            initialCard={loaded.consentCard}
+            initialCard={loaded.consentCard ?? undefined}
             onGranted={refresh}
             onRevoked={refresh}
           /></div>}
-          {loaded.diagnosis.work && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
+          {selected && loaded.consentCard && consentApproved && <div id="mandate-card" tabIndex={-1}><MandateCard
             sessionId={sessionId}
             steps={loaded.consentCard.scope.steps}
             hasMandate={hasMandate}

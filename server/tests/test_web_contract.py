@@ -122,7 +122,7 @@ async def test_web_fixtures_match_server_responses(client):
     assert (await client.post(f"/sessions/{session_id}/diagnosis")).status_code == 200
     check("diagnosis.json", (await client.get(f"/sessions/{session_id}/diagnosis")).json())
 
-    before = await client.get(f"/sessions/{session_id}/consent-card")
+    before = await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     assert {item["step_id"]: item["code"] for item in before.json()["skipped"]}[
         "identity_block"
     ] == "not_found"
@@ -140,13 +140,13 @@ async def test_web_fixtures_match_server_responses(client):
     assert registered.status_code == 201
     check("registry.json", (await client.get(f"/sessions/{session_id}/registry")).json())
 
-    consent_card = await client.get(f"/sessions/{session_id}/consent-card")
+    consent_card = await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     assert len(consent_card.json()["steps"]) == 4
     check("consent-card.json", consent_card.json())
 
     check("inbox-consent.json", (await client.get(f"/sessions/{session_id}/inbox")).json())
     granted = await client.post(
-        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert granted.status_code == 201
     check("granted-consent.json", granted.json())

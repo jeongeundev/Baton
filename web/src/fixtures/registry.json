@@ -26,7 +26,7 @@
         }
       ],
       "institution": "은행A",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T21:51:24+09:00",
       "registered_by": "seed",
       "owner_session_id": null,
       "scope": "global"
@@ -48,7 +48,7 @@
         }
       ],
       "institution": "은행B",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T21:51:24+09:00",
       "registered_by": "seed",
       "owner_session_id": null,
       "scope": "global"
@@ -70,9 +70,9 @@
         }
       ],
       "institution": "명의보호(금감원 개인정보 노출자 사고예방시스템 + KAIT 명의도용방지서비스)",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T21:51:24+09:00",
       "registered_by": "corp",
-      "owner_session_id": "d802644fd29a4ac692dd2bef1e7da20d",
+      "owner_session_id": "0299612a13114bfcb5b3538d41744682",
       "scope": "session"
     },
     {
@@ -101,7 +101,7 @@
         }
       ],
       "institution": "금융감독원",
-      "registered_at": "2026-09-02T05:30:34+09:00",
+      "registered_at": "2026-09-02T21:51:24+09:00",
       "registered_by": "seed",
       "owner_session_id": null,
       "scope": "global"

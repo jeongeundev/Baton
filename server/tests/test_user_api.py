@@ -53,14 +53,14 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     assert started["demo_notice"] == DEMO_NOTICE
 
     diagnosed = await _diagnose(client, session_id)
-    assert diagnosed["card"]["suspicious"] is True
-    assert diagnosed["work"]["status_label"] == "진단됨"
+    assert diagnosed["cards"][0]["card"]["suspicious"] is True
+    assert diagnosed["cards"][0]["work"]["status_label"] == "진단됨"
 
-    card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
+    card = (await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")).json()
     assert card["scope"]["steps"] == card["steps"]
     assert {item["step_id"] for item in card["steps"]} >= {"relief_claim", "suspend"}
     approved = await client.post(
-        f"/sessions/{session_id}/consent",
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
         json={"choice": "prosecutor_impersonation"},
     )
     assert approved.status_code == 201
@@ -90,10 +90,10 @@ async def test_mandate_without_consent_is_refused_with_a_reason(client):
 async def test_client_cannot_widen_the_server_built_consent_scope(client):
     session_id = (await _start(client))["session_id"]
     await _diagnose(client, session_id)
-    expected = (await client.get(f"/sessions/{session_id}/consent-card")).json()["scope"]
+    expected = (await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")).json()["scope"]
 
     response = await client.post(
-        f"/sessions/{session_id}/consent",
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
         json={
             "choice": "loan_impersonation",
             "scope": {"agents": ["evil-agent"], "grants": {"evil-agent": ["steal"]}},
@@ -146,7 +146,7 @@ async def test_inbox_contains_only_items_that_need_user_judgment(client):
     assert [item["type"] for item in before] == ["consent"]
 
     await client.post(
-        f"/sessions/{session_id}/consent",
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency",
         json={"choice": "acquaintance_impersonation"},
     )
     after = (await client.get(f"/sessions/{session_id}/inbox")).json()["items"]
@@ -182,7 +182,7 @@ async def test_inbox_excludes_a_deadline_after_it_has_been_filed(client):
 async def test_public_responses_never_expose_resident_registration_number(client):
     session_id = (await _start(client))["session_id"]
     await _diagnose(client, session_id)
-    await client.get(f"/sessions/{session_id}/consent-card")
+    await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     paths = [
         f"/sessions/{session_id}",
         f"/sessions/{session_id}/diagnosis",

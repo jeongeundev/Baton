@@ -12,13 +12,14 @@ function performer(step: ConsentStep): string {
 
 type Props = {
   sessionId: string;
+  workflowId: string;
   approved: boolean;
   initialCard?: ConsentCardData;
   onGranted?: (consent: GrantedConsent) => void;
   onRevoked?: () => void;
 };
 
-export default function ConsentCard({ sessionId, approved, initialCard, onGranted, onRevoked }: Props) {
+export default function ConsentCard({ sessionId, workflowId, approved, initialCard, onGranted, onRevoked }: Props) {
   const [card, setCard] = useState<ConsentCardData | null>(initialCard ?? null);
   const [choice, setChoice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -32,19 +33,19 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
     }
     setCard(null);
     setError("");
-    getConsentCard(sessionId)
+    getConsentCard(sessionId, workflowId)
       .then((result) => { if (active) setCard(result); })
       .catch((caught: unknown) => {
         if (active) setError(caught instanceof ApiError ? caught.reason : "동의 범위를 불러오지 못했습니다");
       });
     return () => { active = false; };
-  }, [initialCard, sessionId]);
+  }, [initialCard, sessionId, workflowId]);
 
   async function approve() {
     setBusy(true);
     setError("");
     try {
-      const granted = await grantConsent(sessionId, card?.choice ? choice : null);
+      const granted = await grantConsent(sessionId, workflowId, card?.choice ? choice : null);
       onGranted?.(granted);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.reason : "동의를 처리하지 못했습니다");

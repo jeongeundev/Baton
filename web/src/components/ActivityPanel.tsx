@@ -74,8 +74,9 @@ function detailSummary(event: AuditEvent): string {
       return `수신 필드 ${leafCount(detail.received_fields)}개`;
     case "mydata_received":
       return `${readString(detail, "institution_name") ?? "마이데이터"} · 계좌 ${readNumber(detail, "account_count") ?? 0}개 · 거래 ${readNumber(detail, "transaction_count") ?? 0}건`;
+    // 허브의 감사 기록은 카드 공통 계약만 싣는다 — 신호·기준선은 workflow 소관이라 여기 없다
     case "diagnosed":
-      return `${readString(detail, "workflow_id") ?? ""} · 신호 ${entryCount(detail.signals)}종 · 거래 ${readNumber(detail, "reviewed_count") ?? 0}건 검토`;
+      return `${readString(detail, "workflow_id") ?? ""} · ${readString(detail, "summary") ?? ""}`;
     case "work_created":
       return readString(detail, "title") ?? readString(detail, "kind") ?? "";
     case "work_updated":

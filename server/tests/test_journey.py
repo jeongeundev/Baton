@@ -95,7 +95,10 @@ async def _start_and_diagnose(client):
     session_id = started.json()["session_id"]
     diagnosed = await client.post(f"/sessions/{session_id}/diagnosis")
     assert diagnosed.status_code == 200
-    card = diagnosed.json()["card"]
+    # 진단은 성립한 workflow 마다 카드를 준다 — 지금 이 프로필에서 성립하는 것은 하나다
+    cards = diagnosed.json()["cards"]
+    assert [item["card"]["workflow_id"] for item in cards] == ["fraud_emergency"]
+    card = cards[0]["card"]
     assert card["transaction"]["occurred_at"][11:16] == "14:02"
     assert card["transaction"]["amount_krw"] == 4_980_000
     assert "498만원" in card["summary"]
@@ -104,7 +107,7 @@ async def _start_and_diagnose(client):
 
 async def _approve_and_dispatch(client, session_id, *, expected_delegations):
     approved = await client.post(
-        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert approved.status_code == 201
     mandate = await client.post(f"/sessions/{session_id}/mandate")
@@ -126,15 +129,15 @@ async def _approve_and_dispatch(client, session_id, *, expected_delegations):
 async def test_judge_journey_closes_the_loop_and_registration_changes_routing(client):
     session_id = await _start_and_diagnose(client)
 
-    diagnosis = (await client.get(f"/sessions/{session_id}/diagnosis")).json()
-    assert diagnosis["card"]["workflow_id"] == "fraud_emergency"
-    assert diagnosis["work"]["status"] == "diagnosed"
+    diagnosed_cards = (await client.get(f"/sessions/{session_id}/diagnosis")).json()["cards"]
+    assert [item["card"]["workflow_id"] for item in diagnosed_cards] == ["fraud_emergency"]
+    assert diagnosed_cards[0]["work"]["status"] == "diagnosed"
     assert audit.list_events_of_type(
         session_id=session_id, type=audit.DIAGNOSED
     )[0].detail["workflow_id"] == "fraud_emergency"
 
     before_registration = (
-        await client.get(f"/sessions/{session_id}/consent-card")
+        await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     ).json()
     before_steps = {item["step_id"]: item for item in before_registration["steps"]}
     assert {"relief_claim", "relief_draft"} <= before_steps.keys()
@@ -161,7 +164,7 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     assert rejected.json()["reason_code"]
     assert rejected.json()["reason"]
 
-    consent_card = (await client.get(f"/sessions/{session_id}/consent-card")).json()
+    consent_card = (await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")).json()
     assert "credit-guard" in {item["agent_id"] for item in consent_card["steps"]}
     for item in consent_card["steps"]:
         if item["binding"] != "resolved":
@@ -170,7 +173,7 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
         assert set(item["fields"]) == set(agent.policy.requires(item["capability"]))
 
     approved = await client.post(
-        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert approved.status_code == 201
     scope = approved.json()["scope"]
@@ -320,7 +323,7 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     ] == "confirmed"
 
     without_guard = await _start_and_diagnose(client)
-    card = (await client.get(f"/sessions/{without_guard}/consent-card")).json()
+    card = (await client.get(f"/sessions/{without_guard}/consent-card?workflow_id=fraud_emergency")).json()
     assert "credit-guard" not in {item["agent_id"] for item in card["steps"]}
     assert {item["step_id"]: item["code"] for item in card["skipped"]}[
         "identity_block"

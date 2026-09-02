@@ -63,7 +63,7 @@ async def test_live_judge_journey(client):
     diagnosed = await client.post(f"/sessions/{session_id}/diagnosis")
     timings["진단"] = time.monotonic() - section_started
     assert diagnosed.status_code == 200
-    card = diagnosed.json()["card"]
+    card = diagnosed.json()["cards"][0]["card"]
     assert card["suspicious"] is True
     assert card["transaction"]["amount_krw"] == 4_980_000
     assert "498만원" in card["summary"]
@@ -73,7 +73,7 @@ async def test_live_judge_journey(client):
         json={"card_url": f"{BASE_URL}/agents/credit-guard"},
     )
     assert registered.status_code == 201
-    consent_card = await client.get(f"/sessions/{session_id}/consent-card")
+    consent_card = await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
     assert consent_card.status_code == 200
     assert {item["agent_id"] for item in consent_card.json()["selected"]} == {
         "bank-a",
@@ -83,7 +83,7 @@ async def test_live_judge_journey(client):
     }
 
     consented = await client.post(
-        f"/sessions/{session_id}/consent", json={"choice": FRAUD_TYPE}
+        f"/sessions/{session_id}/consent?workflow_id=fraud_emergency", json={"choice": FRAUD_TYPE}
     )
     assert consented.status_code == 201
     mandated = await client.post(f"/sessions/{session_id}/mandate")

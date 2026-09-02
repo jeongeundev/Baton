@@ -1,7 +1,7 @@
 {
-  "mandate_id": "7757ef1f-e018-465a-8352-4a7c31e5795d",
-  "issued_at": "2026-09-02T05:30:34+09:00",
-  "expires_at": "2026-09-02T06:00:34+09:00",
+  "mandate_id": "bd913d66-a30d-4e7b-9013-f879bd8c8eaf",
+  "issued_at": "2026-09-02T21:51:24+09:00",
+  "expires_at": "2026-09-02T22:21:24+09:00",
   "grants": {
     "relief_claim": "file_relief_claim",
     "relief_draft": "draft_relief_application",
