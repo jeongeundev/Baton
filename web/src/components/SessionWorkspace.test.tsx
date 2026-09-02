@@ -55,8 +55,10 @@ Element.prototype.scrollIntoView = vi.fn();
 // step 0 이 심사자 여정을 실제로 돌며 캡처한 서버 응답이다 — 화면 여정은 이 응답들 위에서만 돈다
 const session = sessionFixture as unknown as SessionInfo;
 const sessionId = session.session_id;
-const diagnosis = diagnosisFixture as unknown as DiagnosisResponse;
-const fraud = diagnosis.cards[0];
+const diagnosed = diagnosisFixture as unknown as DiagnosisResponse;
+const fraud = diagnosed.cards.find((item) => item.card.workflow_id === "fraud_emergency")!;
+// 이 파일의 시나리오는 사기 업무 한 장을 따라간다 — 카드가 여러 장인 경우는 전용 테스트가 다룬다
+const diagnosis: DiagnosisResponse = { cards: [fraud] };
 const fraudCard = fraud.card as FraudDiagnosisCard;
 const consentCard = consentCardFixture as unknown as ConsentCardData;
 const grantedConsent = grantedConsentFixture as unknown as GrantedConsent;

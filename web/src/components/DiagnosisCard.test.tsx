@@ -8,7 +8,8 @@ import DiagnosisCard from "./DiagnosisCard";
 
 // step 0 이 서버에서 캡처한 실제 진단 응답이다 — 요약 문구도 신호 라벨도 서버가 만든다
 const diagnosis = diagnosisFixture as unknown as DiagnosisResponse;
-const fraud = diagnosis.cards[0];
+// 진단은 성립한 workflow 마다 카드를 준다 — 사기 상세를 보는 것은 이 카드 한 장이다
+const fraud = diagnosis.cards.find((item) => item.card.workflow_id === "fraud_emergency")!;
 const fraudCard = fraud.card as FraudDiagnosisCard;
 const amount = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 

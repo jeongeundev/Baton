@@ -95,10 +95,12 @@ async def _start_and_diagnose(client):
     session_id = started.json()["session_id"]
     diagnosed = await client.post(f"/sessions/{session_id}/diagnosis")
     assert diagnosed.status_code == 200
-    # 진단은 성립한 workflow 마다 카드를 준다 — 지금 이 프로필에서 성립하는 것은 하나다
+    # 진단은 성립한 workflow 마다 카드를 준다 — 이 여정이 따라가는 것은 사기 카드다
     cards = diagnosed.json()["cards"]
-    assert [item["card"]["workflow_id"] for item in cards] == ["fraud_emergency"]
-    card = cards[0]["card"]
+    assert "fraud_emergency" in [item["card"]["workflow_id"] for item in cards]
+    card = next(
+        item["card"] for item in cards if item["card"]["workflow_id"] == "fraud_emergency"
+    )
     assert card["transaction"]["occurred_at"][11:16] == "14:02"
     assert card["transaction"]["amount_krw"] == 4_980_000
     assert "498만원" in card["summary"]
@@ -130,11 +132,16 @@ async def test_judge_journey_closes_the_loop_and_registration_changes_routing(cl
     session_id = await _start_and_diagnose(client)
 
     diagnosed_cards = (await client.get(f"/sessions/{session_id}/diagnosis")).json()["cards"]
-    assert [item["card"]["workflow_id"] for item in diagnosed_cards] == ["fraud_emergency"]
-    assert diagnosed_cards[0]["work"]["status"] == "diagnosed"
-    assert audit.list_events_of_type(
-        session_id=session_id, type=audit.DIAGNOSED
-    )[0].detail["workflow_id"] == "fraud_emergency"
+    fraud_card = next(
+        item
+        for item in diagnosed_cards
+        if item["card"]["workflow_id"] == "fraud_emergency"
+    )
+    assert fraud_card["work"]["status"] == "diagnosed"
+    assert "fraud_emergency" in [
+        event.detail["workflow_id"]
+        for event in audit.list_events_of_type(session_id=session_id, type=audit.DIAGNOSED)
+    ]
 
     before_registration = (
         await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")

@@ -2,6 +2,96 @@
   "cards": [
     {
       "card": {
+        "title": "자동이체 출금계좌를 옮길 수 있다",
+        "summary": "은행A 계좌에서 매달 3건 · 1,118,000원이 자동이체로 빠져나간다 — 다른 은행으로 한 번에 옮길 수 있다",
+        "actionable": true,
+        "count": 3,
+        "monthly_total_krw": 1118000,
+        "items": [
+          {
+            "name": "월세",
+            "amount_krw": 650000,
+            "occurrences": 3,
+            "last_withdrawn_at": "2026-08-26T07:30:00"
+          },
+          {
+            "name": "카드대금",
+            "amount_krw": 340000,
+            "occurrences": 3,
+            "last_withdrawn_at": "2026-08-19T08:10:00"
+          },
+          {
+            "name": "통신요금",
+            "amount_krw": 128000,
+            "occurrences": 3,
+            "last_withdrawn_at": "2026-08-21T07:35:00"
+          }
+        ],
+        "source_account": {
+          "bank": "은행A",
+          "product": "생활비 입출금통장",
+          "account_masked": "110******8901"
+        },
+        "period": {
+          "from_date": "20260604",
+          "to_date": "20260902"
+        },
+        "workflow_id": "account_transfer"
+      },
+      "work": {
+        "id": "63ffa26ae57e428d863fbbc00a396f1e",
+        "session_id": "b35ed1f7ae604553972d1ed255cb112c",
+        "kind": "diagnosis",
+        "title": "자동이체 출금계좌를 옮길 수 있다",
+        "status": "diagnosed",
+        "agent_id": null,
+        "due_at": null,
+        "detail": {
+          "title": "자동이체 출금계좌를 옮길 수 있다",
+          "summary": "은행A 계좌에서 매달 3건 · 1,118,000원이 자동이체로 빠져나간다 — 다른 은행으로 한 번에 옮길 수 있다",
+          "actionable": true,
+          "count": 3,
+          "monthly_total_krw": 1118000,
+          "items": [
+            {
+              "name": "월세",
+              "amount_krw": 650000,
+              "occurrences": 3,
+              "last_withdrawn_at": "2026-08-26T07:30:00"
+            },
+            {
+              "name": "카드대금",
+              "amount_krw": 340000,
+              "occurrences": 3,
+              "last_withdrawn_at": "2026-08-19T08:10:00"
+            },
+            {
+              "name": "통신요금",
+              "amount_krw": 128000,
+              "occurrences": 3,
+              "last_withdrawn_at": "2026-08-21T07:35:00"
+            }
+          ],
+          "source_account": {
+            "bank": "은행A",
+            "product": "생활비 입출금통장",
+            "account_masked": "110******8901"
+          },
+          "period": {
+            "from_date": "20260604",
+            "to_date": "20260902"
+          },
+          "workflow_id": "account_transfer"
+        },
+        "created_at": "2026-09-02T22:10:50+09:00",
+        "updated_at": "2026-09-02T22:10:50+09:00",
+        "workflow_id": "account_transfer",
+        "result_type": null,
+        "status_label": "진단됨"
+      }
+    },
+    {
+      "card": {
         "title": "⚠ 이상거래 의심",
         "summary": "오늘 14:02 498만원 이체 — 평소 패턴과 다름",
         "actionable": true,
@@ -59,8 +149,8 @@
         "workflow_id": "fraud_emergency"
       },
       "work": {
-        "id": "fbf91718d97442b0901091180b8ef051",
-        "session_id": "0299612a13114bfcb5b3538d41744682",
+        "id": "3a3d307b0c0340eea6d583a13f59a215",
+        "session_id": "b35ed1f7ae604553972d1ed255cb112c",
         "kind": "diagnosis",
         "title": "⚠ 이상거래 의심",
         "status": "diagnosed",
@@ -123,8 +213,8 @@
           "confidence": "high",
           "workflow_id": "fraud_emergency"
         },
-        "created_at": "2026-09-02T21:51:24+09:00",
-        "updated_at": "2026-09-02T21:51:24+09:00",
+        "created_at": "2026-09-02T22:10:50+09:00",
+        "updated_at": "2026-09-02T22:10:50+09:00",
         "workflow_id": "fraud_emergency",
         "result_type": null,
         "status_label": "진단됨"

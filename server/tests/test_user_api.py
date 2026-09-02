@@ -53,8 +53,14 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     assert started["demo_notice"] == DEMO_NOTICE
 
     diagnosed = await _diagnose(client, session_id)
-    assert diagnosed["cards"][0]["card"]["suspicious"] is True
-    assert diagnosed["cards"][0]["work"]["status_label"] == "진단됨"
+    # 진단은 성립한 workflow 마다 카드를 준다 — 여기서 따라가는 것은 사기 카드다
+    fraud = next(
+        item
+        for item in diagnosed["cards"]
+        if item["card"]["workflow_id"] == "fraud_emergency"
+    )
+    assert fraud["card"]["suspicious"] is True
+    assert fraud["work"]["status_label"] == "진단됨"
 
     card = (await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")).json()
     assert card["scope"]["steps"] == card["steps"]

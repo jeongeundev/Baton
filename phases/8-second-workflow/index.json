@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "transfer-workflow",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-09-02T22:05:44+0900",
+      "summary": "server/orchestrator/workflows/account_transfer.py 한 파일만 추가해 두 번째 workflow 를 성립시켰다 — orchestrator 나머지 diff 0. trigger 는 프로필의 출금(02)·자동이체 거래를 trans_memo 로 묶어 2건 이상이면 카드를 만들고(건수·월 합계 1,118,000원·항목별 금액·마스킹된 출금계좌), 상수 \"02\"·\"자동이체\"와 금액 포맷·마스킹 헬퍼를 fraud_emergency 에서 가져오지 않고 이 파일에 다시 선언했다. choice·user_tasks 를 선언하지 않아 선택지 없는 workflow 가 성립함을 보인다. step 은 terminate(transfer_out_autopay, Bind.profile_institution) → register(transfer_in_autopay, Bind.any, depends_on=terminate, relay 로 requester_institution·requester_receipt_number·autopay_summary.count·monthly_total_krw) 2개이고 deadline_spec 은 없다. payload 는 신청인 3항목 + 출금계좌만 싣고 스칼라만 쓴다(minimize 컨테이너 차단). 스모크로 웨이브 0→1 실행·relay_started·양쪽 FILED 를 확인했다(policy_blocked·skipped 없음). 새 카드가 사기 카드와 동시에 성립하므로 '카드가 하나뿐'을 전제하던 기존 테스트(test_diagnosis·test_journey·test_user_api·web 2개)를 workflow_id 로 집어내도록 고쳤고, shape 가 달라진 web 픽스처 3개(diagnosis·works-completed·works-awaiting-input)를 재생성했다.",
+      "completed_at": "2026-09-02T22:20:00+0900"
     },
     {
       "step": 4,

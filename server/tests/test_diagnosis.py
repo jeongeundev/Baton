@@ -33,6 +33,8 @@ COUNTERPARTY = "박지훈"  # 합성 데이터의 이상거래 적요 — 원문
 USUAL_WITHDRAWAL_MAX = 650000  # 정기 출금 최대(월세)
 
 FRAUD = "fraud_emergency"
+# 같은 프로필에서 계좌이동도 성립한다 — 진단은 workflow 마다 카드를 하나씩 준다
+TRANSFER = "account_transfer"
 
 
 @pytest.fixture
@@ -159,9 +161,11 @@ async def test_each_triggered_workflow_gets_its_own_card_and_work(saved, monkeyp
 
     cards = diagnosis.diagnose(SESSION_ID)
 
-    assert [item.card["workflow_id"] for item in cards] == [FRAUD, "stub_workflow"]
-    assert [item.work.workflow_id for item in cards] == [FRAUD, "stub_workflow"]
-    assert [item.card["title"] for item in cards] == ["⚠ 이상거래 의심", "스텁 진단"]
+    assert [item.card["workflow_id"] for item in cards] == [TRANSFER, FRAUD, "stub_workflow"]
+    assert [item.work.workflow_id for item in cards] == [TRANSFER, FRAUD, "stub_workflow"]
+    titles = {item.card["workflow_id"]: item.card["title"] for item in cards}
+    assert titles[FRAUD] == "⚠ 이상거래 의심"
+    assert titles["stub_workflow"] == "스텁 진단"
 
 
 async def test_a_card_without_an_action_is_shown_but_creates_no_work(saved, monkeypatch):
@@ -175,7 +179,7 @@ async def test_a_card_without_an_action_is_shown_but_creates_no_work(saved, monk
 
     assert cards[-1].card["workflow_id"] == "stub_workflow"
     assert cards[-1].work is None
-    assert [item.workflow_id for item in work.list_works(SESSION_ID)] == [FRAUD]
+    assert [item.workflow_id for item in work.list_works(SESSION_ID)] == [TRANSFER, FRAUD]
 
 
 # --- Work 와 감사 로그 --------------------------------------------------------
@@ -190,7 +194,9 @@ async def test_a_diagnosed_work_is_created(saved):
     assert result.work.workflow_id == FRAUD
     assert result.work.title == result.card["title"]
     assert result.work.detail == result.card
-    assert [item.id for item in work.list_works(SESSION_ID)] == [result.work.id]
+    assert [
+        item.id for item in work.list_works(SESSION_ID) if item.workflow_id == FRAUD
+    ] == [result.work.id]
 
 
 async def test_the_diagnosis_audit_reads_only_the_common_card_keys(saved):
@@ -200,7 +206,7 @@ async def test_the_diagnosis_audit_reads_only_the_common_card_keys(saved):
     events = [
         event
         for event in audit.list_events(session_id=SESSION_ID)
-        if event.type == audit.DIAGNOSED
+        if event.type == audit.DIAGNOSED and event.detail["workflow_id"] == FRAUD
     ]
 
     assert len(events) == 1
@@ -232,13 +238,17 @@ async def test_diagnosing_twice_reuses_one_work_and_one_audit_event(saved):
     assert second.card == first.card
     assert second.work == first.work
     assert len(
-        [item for item in work.list_works(SESSION_ID) if item.kind is WorkKind.DIAGNOSIS]
+        [
+            item
+            for item in work.list_works(SESSION_ID)
+            if item.kind is WorkKind.DIAGNOSIS and item.workflow_id == FRAUD
+        ]
     ) == 1
     assert len(
         [
             event
             for event in audit.list_events(session_id=SESSION_ID)
-            if event.type == audit.DIAGNOSED
+            if event.type == audit.DIAGNOSED and event.detail["workflow_id"] == FRAUD
         ]
     ) == 1
 
@@ -256,15 +266,15 @@ async def test_a_later_workflow_is_diagnosed_without_redoing_the_earlier_one(
 
     cards = diagnosis.diagnose(SESSION_ID)
 
-    assert cards[0].work == first.work
-    assert cards[1].card["workflow_id"] == "stub_workflow"
+    assert next(item for item in cards if item.card["workflow_id"] == FRAUD).work == first.work
+    assert cards[-1].card["workflow_id"] == "stub_workflow"
     assert len(
         [
             event
             for event in audit.list_events(session_id=SESSION_ID)
             if event.type == audit.DIAGNOSED
         ]
-    ) == 2
+    ) == 3
 
 
 # --- 이상거래가 없을 때 -------------------------------------------------------
@@ -272,14 +282,16 @@ async def test_a_later_workflow_is_diagnosed_without_redoing_the_earlier_one(
 
 async def test_a_profile_without_the_anomaly_produces_no_card(received):
     """성립한 workflow 가 없으면 빈 목록이다 — 허브가 대신 빈 카드를 지어내지 않는다."""
-    without_anomaly = received | {
+    # 이상거래도 옮길 자동이체도 없는 프로필 — 성립하는 workflow 가 하나도 없다
+    quiet = received | {
         "transactions": [
             transaction
             for transaction in received["transactions"]
             if transaction["trans_amt"] != ANOMALY_AMOUNT
+            and transaction["trans_class"] != "자동이체"
         ]
     }
-    profile.save_profile(SESSION_ID, without_anomaly)
+    profile.save_profile(SESSION_ID, quiet)
 
     assert diagnosis.diagnose(SESSION_ID) == []
     assert work.list_works(SESSION_ID) == []
