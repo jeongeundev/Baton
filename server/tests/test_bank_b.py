@@ -124,3 +124,68 @@ async def test_account_holder_is_masked(executor):
     assert "*" in data["account"]["masked_number"]
     assert "224466" not in data["account"]["masked_number"]
     assert data["account"]["holder_masked"] != "박지훈"
+
+
+FULL_TRANSFER_IN = {
+    "requester_institution": "은행A",
+    "requester_receipt_number": "BANKA-20260902-0001",
+    "applicant_name": "김도현",
+    "applicant_birth_date": "1991-04-17",
+    "applicant_contact": "010-2345-6789",
+    # 목록이 아니라 스칼라 요약만 온다 — 개별 자동이체는 해지 은행 안에 남는다 (ADR-004)
+    "autopay_summary": {"count": 3, "monthly_total_krw": 1118000},
+}
+
+
+@pytest.mark.parametrize("missing", sorted(FULL_TRANSFER_IN))
+async def test_transfer_in_without_required_field_is_not_accepted(executor, missing):
+    payload = {key: value for key, value in FULL_TRANSFER_IN.items() if key != missing}
+
+    data = await executor.handle("transfer_in_autopay", payload)
+
+    assert data["accepted"] is False
+    assert data["missing_fields"] == [missing]
+    assert data["rejected_reason"]
+    assert "receipt_number" not in data
+
+
+async def test_transfer_in_is_rejected_when_the_applicant_is_not_a_customer(executor):
+    """등록할 계좌는 허브가 지정하지 않는다 — 이 은행이 자기 고객에서 찾는다."""
+    payload = dict(FULL_TRANSFER_IN, applicant_name="박서연")
+
+    data = await executor.handle("transfer_in_autopay", payload)
+
+    assert data["accepted"] is False
+    assert data["account_found"] is False
+    assert data["rejected_reason"]
+    assert "receipt_number" not in data
+
+
+async def test_transfer_in_receipt_number_is_issued_by_code(executor):
+    first = await executor.handle("transfer_in_autopay", FULL_TRANSFER_IN)
+    second = await executor.handle("transfer_in_autopay", FULL_TRANSFER_IN)
+
+    assert first["accepted"] is True
+    assert re.fullmatch(r"BANKB-\d{8}-\d{4}", first["receipt_number"])
+    assert first["receipt_number"] != second["receipt_number"]
+    assert "LLM" not in first["receipt_number"]
+
+
+async def test_transfer_in_registers_on_the_applicants_own_account(executor):
+    data = await executor.handle("transfer_in_autopay", FULL_TRANSFER_IN)
+
+    assert data["account_found"] is True
+    assert "*" in data["account"]["masked_number"]
+    assert "880033" not in data["account"]["masked_number"]
+    assert data["account"]["holder_masked"] != "김도현"
+    assert data["registered_count"] == 3
+    assert data["monthly_total_krw"] == 1118000
+    assert data["effective_from"] > data["received_at"][:10]
+
+
+async def test_transfer_in_records_the_requesting_bank_and_its_receipt(executor):
+    """등록은 해지 은행의 접수를 근거로 이루어진다 — 그 사실이 응답에 남아야 한다."""
+    data = await executor.handle("transfer_in_autopay", FULL_TRANSFER_IN)
+
+    assert data["requester"]["institution"] == "은행A"
+    assert data["requester"]["receipt_number"] == "BANKA-20260902-0001"

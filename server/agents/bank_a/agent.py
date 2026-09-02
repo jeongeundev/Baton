@@ -23,6 +23,7 @@ DESCRIPTION = "피해자 계좌의 이상거래를 확인하고 피해구제 신
 RECEIPT_PREFIX = "BANKA"
 
 _DATA = json.loads((Path(__file__).parent / "data" / "accounts.json").read_text(encoding="utf-8"))
+_AUTOPAY = json.loads((Path(__file__).parent / "data" / "autopay.json").read_text(encoding="utf-8"))
 
 # 시행령 제3조제2항 전단 — 전화·구술 신청 시 금융회사가 확인해야 하는 항목
 REQUIRED_CLAIM_FIELDS = (
@@ -32,6 +33,14 @@ REQUIRED_CLAIM_FIELDS = (
     "victim_address",
     "damage_detail",
     "claim_reason",
+)
+
+# 계좌이동(자동이체 출금계좌 변경) 해지 요청이 성립하기 위한 최소 항목 — 신청인 확인 + 대상 계좌 특정
+REQUIRED_TRANSFER_OUT_FIELDS = (
+    "applicant_name",
+    "applicant_birth_date",
+    "applicant_contact",
+    "source_account",
 )
 
 SKILLS = [
@@ -46,6 +55,12 @@ SKILLS = [
         name="피해구제 신청 접수",
         description="전화·구술 피해구제 신청을 접수하고 지급정지를 조치한다 (법 제3조제1항·제4조제1항)",
         tags=["relief", "suspension"],
+    ),
+    AgentSkill(
+        id="transfer_out_autopay",
+        name="자동이체 출금계좌 해지",
+        description="계좌이동 신청을 접수해 이 은행 출금계좌에 등록된 자동이체를 해지한다",
+        tags=["transfer", "autopay"],
     ),
 ]
 
@@ -64,7 +79,18 @@ POLICY = policy_extension(
             ],
             "optional": [],
             "purpose": "전화·구술 피해구제 신청 접수 (법 제3조제1항, 시행령 제3조제2항 전단)",
-        }
+        },
+        "transfer_out_autopay": {
+            "requires": [
+                "applicant_name",
+                "applicant_birth_date",
+                "applicant_contact",
+                "source_account.bank",
+                "source_account.account_number",
+            ],
+            "optional": [],
+            "purpose": "계좌이동 신청인 확인과 해지 대상 출금계좌 특정",
+        },
     },
     shares={
         "receipt_number": {
@@ -78,6 +104,14 @@ POLICY = policy_extension(
         "fraud_account.account_number": {
             "to": ["suspend_fraud_account"],
             "reason": "지급정지 대상 계좌를 특정하기 위해서만 넘긴다 — 그 밖의 목적으로는 제공하지 않는다",
+        },
+        "autopay_summary.count": {
+            "to": ["transfer_in_autopay"],
+            "reason": "옮겨 받을 은행이 등록 건수를 대조할 수 있어야 한다 — 그 밖의 기관에는 넘기지 않는다",
+        },
+        "autopay_summary.monthly_total_krw": {
+            "to": ["transfer_in_autopay"],
+            "reason": "옮겨 받을 은행이 출금 규모를 확인할 수 있어야 한다 — 그 밖의 기관에는 넘기지 않는다",
         },
     },
 )
@@ -185,6 +219,30 @@ def _same_local_time(expected: str, received: object) -> bool:
         return False
 
 
+def _digits(value: object) -> str:
+    """계좌번호는 기관마다 표기가 다르다 — 숫자만 남겨 대조한다."""
+    return "".join(char for char in str(value) if char.isdigit())
+
+
+def _autopay_account_for(payload: dict) -> dict | None:
+    """신청인 본인의 출금계좌를 은행 안에서 찾는다 — 허브는 계좌 상세를 모른다 (ADR-004)."""
+    source = payload["source_account"]
+    if not isinstance(source, dict):
+        return None
+
+    number = _digits(source.get("account_number"))
+    return next(
+        (
+            account
+            for account in _AUTOPAY["accounts"]
+            if _digits(account["account_number"]) == number
+            and account["holder"] == payload["applicant_name"]
+            and account["birth_date"] == payload["applicant_birth_date"]
+        ),
+        None,
+    )
+
+
 class BankAExecutor(BatonAgentExecutor):
     skill_ids = frozenset({skill.id for skill in SKILLS})
 
@@ -203,6 +261,8 @@ class BankAExecutor(BatonAgentExecutor):
     async def handle(self, skill_id: str, payload: dict, prior: dict | None = None) -> dict:
         if skill_id == "check_suspicious_transfer":
             return await self._check_suspicious_transfer(payload)
+        if skill_id == "transfer_out_autopay":
+            return self._transfer_out_autopay(payload)
         return await self._file_relief_claim(payload)
 
     async def _check_suspicious_transfer(self, payload: dict) -> dict:
@@ -306,6 +366,53 @@ class BankAExecutor(BatonAgentExecutor):
                 "attachment": "피해자의 피해구제 신청서류 사본 1부",
                 "legal_basis": "법 제3조제4항",
                 "deadline_days": None,  # 요청 자체의 기한 규정 없음 (PROCESS.md 미확인 #24)
+            },
+        }
+
+    def _transfer_out_autopay(self, payload: dict) -> dict:
+        """계좌이동 해지 접수. 정해진 항목을 대조하는 일이라 LLM 판단이 끼어들 자리가 없다."""
+        missing = [field for field in REQUIRED_TRANSFER_OUT_FIELDS if not payload.get(field)]
+        if missing:
+            return {
+                "accepted": False,
+                "missing_fields": missing,
+                "rejected_reason": "신청인 확인과 해지 대상 출금계좌 특정에 필요한 항목이 빠졌다",
+            }
+
+        account = _autopay_account_for(payload)
+        if account is None:
+            return {
+                "accepted": False,
+                "account_found": False,
+                "rejected_reason": "신청인 명의의 출금계좌를 이 은행에서 찾지 못했다",
+            }
+
+        autopay = account["autopay"]
+        termination = _AUTOPAY["termination"]
+        received_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        return {
+            "accepted": True,
+            "receipt_number": self._issue_receipt_number(),
+            "received_at": received_at,
+            "institution": _AUTOPAY["institution"],
+            "account_found": True,
+            "applicant_masked": _mask_name(payload["applicant_name"]),
+            "source_account": {
+                "masked_number": _mask_number(account["account_number"]),
+                "product": account["product"],
+            },
+            # 건수·합계만 내보낸다 — 수취인·수취계좌·납부자번호는 은행 안에 남는다 (ADR-004)
+            "autopay_summary": {
+                "count": len(autopay),
+                "monthly_total_krw": sum(item["amount_krw"] for item in autopay),
+            },
+            "termination": {
+                "scheduled_at": (
+                    date.today() + timedelta(days=termination["lead_days"])
+                ).isoformat(),
+                "scope": termination["scope"],
+                "legal_deadline_days": None,  # 계좌이동은 법정 시한이 있는 절차가 아니다
+                "note": termination["note"],
             },
         }
 

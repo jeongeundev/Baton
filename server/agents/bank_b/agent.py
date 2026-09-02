@@ -5,7 +5,7 @@
 """
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from a2a.types import AgentSkill
@@ -25,11 +25,23 @@ RECEIPT_PREFIX = "BANKB"
 _DATA = json.loads(
     (Path(__file__).parent / "data" / "suspect_accounts.json").read_text(encoding="utf-8")
 )
+_TRANSFER = json.loads(
+    (Path(__file__).parent / "data" / "transfer_customers.json").read_text(encoding="utf-8")
+)
 
 # 요청이 성립하기 위한 최소 항목 — requester_institution 이 없으면 요청 주체가 금융회사가 아니다
 REQUIRED_REQUEST_FIELDS = ("requester_institution", "target_account", "request_reason")
 # 별지 제2호서식의 나머지 필수 구획 — 긴급 시 선요청 후 3영업일 내 제출 (시행령 제4조제2항)
 FORM_FIELDS = ("victim", "officer", "deposit")
+# 계좌이동 등록 요청의 최소 항목 — 요청 주체(해지 은행)와 그 접수번호가 없으면 근거 없는 등록이 된다
+REQUIRED_TRANSFER_IN_FIELDS = (
+    "requester_institution",
+    "requester_receipt_number",
+    "applicant_name",
+    "applicant_birth_date",
+    "applicant_contact",
+    "autopay_summary",
+)
 
 SKILLS = [
     AgentSkill(
@@ -37,7 +49,13 @@ SKILLS = [
         name="사기계좌 지급정지 접수",
         description="송금은행의 지급정지 요청을 접수해 사기이용계좌 전부를 지급정지한다 (법 제4조제1항)",
         tags=["fraud", "suspension"],
-    )
+    ),
+    AgentSkill(
+        id="transfer_in_autopay",
+        name="자동이체 출금계좌 등록",
+        description="해지 은행의 요청을 받아 신청인의 이 은행 계좌에 자동이체 출금을 등록한다",
+        tags=["transfer", "autopay"],
+    ),
 ]
 
 POLICY = policy_extension(
@@ -60,7 +78,20 @@ POLICY = policy_extension(
             ],
             "optional": [],
             "purpose": "송금은행의 지급정지 요청 접수 (법 제3조제4항·제4조제1항, 별지 제2호서식)",
-        }
+        },
+        "transfer_in_autopay": {
+            "requires": [
+                "requester_institution",
+                "requester_receipt_number",
+                "applicant_name",
+                "applicant_birth_date",
+                "applicant_contact",
+                "autopay_summary.count",
+                "autopay_summary.monthly_total_krw",
+            ],
+            "optional": [],
+            "purpose": "해지 은행의 접수를 근거로 한 자동이체 출금계좌 등록 — 등록할 계좌는 이 은행이 자기 고객에서 찾는다",
+        },
     },
     shares={
         "receipt_number": {
@@ -107,6 +138,8 @@ class BankBExecutor(BatonAgentExecutor):
         return f"{RECEIPT_PREFIX}-{today:%Y%m%d}-{self._seq:04d}"
 
     async def handle(self, skill_id: str, payload: dict, prior: dict | None = None) -> dict:
+        if skill_id == "transfer_in_autopay":
+            return self._transfer_in_autopay(payload)
         return await self._suspend_fraud_account(payload)
 
     async def _suspend_fraud_account(self, payload: dict) -> dict:
@@ -211,6 +244,64 @@ class BankBExecutor(BatonAgentExecutor):
                 "timing": "지체 없이",
                 "legal_basis": "법 제5조제1항",
             },
+        }
+
+    def _transfer_in_autopay(self, payload: dict) -> dict:
+        """계좌이동 등록 접수. 정해진 항목을 대조하는 일이라 LLM 판단이 끼어들 자리가 없다."""
+        missing = [field for field in REQUIRED_TRANSFER_IN_FIELDS if not payload.get(field)]
+        if missing:
+            return {
+                "accepted": False,
+                "missing_fields": missing,
+                "rejected_reason": (
+                    "자동이체 출금계좌 등록은 해지 은행의 접수를 근거로 하는 것이다 — "
+                    "요청 주체와 그 접수번호, 신청인 확인 항목이 있어야 접수한다"
+                ),
+            }
+
+        customer = next(
+            (
+                item
+                for item in _TRANSFER["customers"]
+                if item["name"] == payload["applicant_name"]
+                and item["birth_date"] == payload["applicant_birth_date"]
+            ),
+            None,
+        )
+        # 등록할 계좌는 허브가 지정하지 않는다 — 신규 은행이 자기 고객 계좌를 찾는 것이 실제 절차다
+        if customer is None:
+            return {
+                "accepted": False,
+                "account_found": False,
+                "rejected_reason": "신청인 명의의 계좌를 이 은행에서 찾지 못했다",
+            }
+
+        summary = payload["autopay_summary"]
+        registration = _TRANSFER["registration"]
+        received_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        return {
+            "accepted": True,
+            "receipt_number": self._issue_receipt_number(),
+            "received_at": received_at,
+            "institution": _TRANSFER["institution"],
+            "requester": {
+                "institution": payload["requester_institution"],
+                "receipt_number": payload["requester_receipt_number"],
+            },
+            "account_found": True,
+            "account": {
+                "masked_number": _mask_number(customer["account_number"]),
+                "holder_masked": _mask_name(customer["name"]),
+                "product": customer["product"],
+                "branch": customer["branch"],
+            },
+            "registered_count": summary["count"],
+            "monthly_total_krw": summary["monthly_total_krw"],
+            "effective_from": (
+                date.today() + timedelta(days=registration["lead_days"])
+            ).isoformat(),
+            "scope": registration["scope"],
+            "note": registration["note"],
         }
 
 

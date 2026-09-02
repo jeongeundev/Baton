@@ -26,8 +26,8 @@ BASE_URL = "http://baton.test"
 
 # ARCHITECTURE 구성도의 마운트 경로 — 하이픈이다 (파이썬 패키지만 언더스코어)
 AGENT_MOUNTS = {
-    "/agents/bank-a": {"check_suspicious_transfer", "file_relief_claim"},
-    "/agents/bank-b": {"suspend_fraud_account"},
+    "/agents/bank-a": {"check_suspicious_transfer", "file_relief_claim", "transfer_out_autopay"},
+    "/agents/bank-b": {"suspend_fraud_account", "transfer_in_autopay"},
     "/agents/fss-relief": {"draft_relief_application", "explain_deadlines"},
     "/agents/credit-guard": {"register_identity_theft_block"},
 }

@@ -21,7 +21,10 @@
     {
       "step": 2,
       "name": "transfer-capabilities",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-09-02T21:54:34+0900",
+      "summary": "계좌이동 capability 2종(transfer_out_autopay=filing, transfer_in_autopay=registration, 둘 다 receipt_key=receipt_number)을 capabilities.py 에 추가하고 은행A·은행B 가 그 능력을 광고하게 했다. 은행A 는 신청인 확인(applicant_name·birth_date·contact)과 source_account.bank·account_number 로 자기 고객 출금계좌를 찾아(계좌번호는 숫자만 남겨 마이데이터 표기와 대조) 자동이체를 해지하고, 응답에는 건수·월 합계 스칼라와 해지 예정 시점만 싣는다 — 수취인·수취계좌·납부자번호는 은행 안에 남는다(ADR-004, minimize 의 컨테이너 차단). shares 는 receipt_number 만 '*' 이고 autopay_summary.count·monthly_total_krw 는 transfer_in_autopay 로 좁혔다. 은행B 는 requester_institution·requester_receipt_number 를 필수로 받아 해지 은행의 접수를 근거로만 등록하고, 등록할 계좌는 허브가 아니라 은행B 가 이름·생년월일로 자기 고객에서 찾으며 못 찾으면 accepted:false 를 돌려준다. mock 데이터는 bank_a/data/autopay.json(월세·통신요금·카드대금 3건, 월 1,118,000원)과 bank_b/data/transfer_customers.json 신규 파일이고 기존 accounts.json·suspect_accounts.json 은 건드리지 않았다. 두 스킬 모두 LLM 을 쓰지 않고 접수번호는 기존 코드 발급 패턴을 그대로 쓴다. 테스트 22개 추가(필수 항목 누락·계좌 미발견·접수번호 코드 발급·상세 비노출), 스킬 열거 잠금장치 3곳(test_capabilities·test_agent·test_run)에 새 스킬을 등록했다. server/orchestrator/ 는 capabilities.py 외 diff 0.",
+      "completed_at": "2026-09-02T22:01:20+0900"
     },
     {
       "step": 3,

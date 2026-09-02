@@ -33,13 +33,13 @@ FAKE_LLM_RESULT = {
 AGENTS = [
     pytest.param(
         bank_a,
-        {"check_suspicious_transfer", "file_relief_claim"},
+        {"check_suspicious_transfer", "file_relief_claim", "transfer_out_autopay"},
         ("check_suspicious_transfer", {"account_id": "acct-001"}),
         id="bank_a",
     ),
     pytest.param(
         bank_b,
-        {"suspend_fraud_account"},
+        {"suspend_fraud_account", "transfer_in_autopay"},
         (
             "suspend_fraud_account",
             {

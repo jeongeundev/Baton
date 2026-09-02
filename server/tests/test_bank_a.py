@@ -169,3 +169,68 @@ async def test_claim_records_downstream_request_to_deposit_bank(executor):
     assert downstream["form"] == "별지 제2호서식 지급정지요청서(금융회사용)"
     assert "제3조제4항" in downstream["legal_basis"]
     assert downstream["deadline_days"] is None  # 요청 기한 규정 없음 (PROCESS.md #24)
+
+
+FULL_TRANSFER_OUT = {
+    "applicant_name": "김도현",
+    "applicant_birth_date": "1991-04-17",
+    "applicant_contact": "010-2345-6789",
+    # 허브는 마이데이터 표기(하이픈 없음)로 계좌를 넘긴다 — 대조는 은행이 한다
+    "source_account": {"bank": "은행A", "account_number": "1102345678901"},
+}
+
+
+@pytest.mark.parametrize("missing", sorted(FULL_TRANSFER_OUT))
+async def test_transfer_out_without_required_field_is_not_accepted(executor, missing):
+    payload = {key: value for key, value in FULL_TRANSFER_OUT.items() if key != missing}
+
+    data = await executor.handle("transfer_out_autopay", payload)
+
+    assert data["accepted"] is False
+    assert data["missing_fields"] == [missing]
+    assert data["rejected_reason"]
+    assert "receipt_number" not in data
+
+
+async def test_transfer_out_rejects_an_account_that_is_not_the_applicants(executor):
+    payload = dict(FULL_TRANSFER_OUT, applicant_name="박서연")
+
+    data = await executor.handle("transfer_out_autopay", payload)
+
+    assert data["accepted"] is False
+    assert data["account_found"] is False
+    assert "receipt_number" not in data
+
+
+async def test_transfer_out_receipt_number_is_issued_by_code(executor):
+    first = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+    second = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+
+    assert first["accepted"] is True
+    assert re.fullmatch(r"BANKA-\d{8}-\d{4}", first["receipt_number"])
+    assert first["receipt_number"] != second["receipt_number"]
+    assert "LLM" not in first["receipt_number"]
+
+
+async def test_transfer_out_reports_count_and_monthly_total_with_termination_date(executor):
+    data = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+
+    summary = data["autopay_summary"]
+    assert summary["count"] == 3
+    assert summary["monthly_total_krw"] == 650000 + 128000 + 340000
+    assert data["termination"]["scheduled_at"] > data["received_at"][:10]
+    # 계좌이동에는 법정 시한이 없다 — 임의 일수를 시한처럼 붙이지 않는다
+    assert data["termination"]["legal_deadline_days"] is None
+    assert "데모 임의값" in data["termination"]["note"]
+
+
+async def test_transfer_out_keeps_individual_autopay_detail_inside_the_bank(executor):
+    """건수·합계만 나간다 — 수취인·수취계좌·납부자번호는 은행 안에 남는다 (ADR-004)."""
+    data = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+
+    rendered = str(data)
+    for secret in ("행복주택관리", "통신사K", "카드사S", "999-1122-334455", "KT-88112233"):
+        assert secret not in rendered
+    assert "autopay" not in data or not isinstance(data.get("autopay"), list)
+    assert "*" in data["source_account"]["masked_number"]
+    assert "678901" not in data["source_account"]["masked_number"]
