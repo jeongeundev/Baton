@@ -1,0 +1,185 @@
+{
+  "workflow_id": "fraud_emergency",
+  "title": "보이스피싱 긴급 대응",
+  "steps": [
+    {
+      "step_id": "relief_claim",
+      "capability": "file_relief_claim",
+      "capability_name": "피해구제 신청 접수",
+      "binding": "resolved",
+      "agent_id": "bank-a",
+      "agent_name": "은행A (주거래·송금 은행)",
+      "role": null,
+      "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+      "fields": [
+        "claim_reason",
+        "damage_detail",
+        "damage_transfer.amount_krw",
+        "damage_transfer.occurred_at",
+        "victim_address",
+        "victim_birth_date",
+        "victim_contact",
+        "victim_name"
+      ]
+    },
+    {
+      "step_id": "relief_draft",
+      "capability": "draft_relief_application",
+      "capability_name": "피해구제 신청 초안 작성",
+      "binding": "resolved",
+      "agent_id": "fss-relief",
+      "agent_name": "금융감독원 피해구제",
+      "role": null,
+      "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+      "fields": [
+        "claim_reason",
+        "fraud_account.account_number",
+        "fraud_account.amount_krw",
+        "fraud_account.bank",
+        "fraud_account.deposited_at",
+        "fraud_account.holder",
+        "refund_account.account_number",
+        "refund_account.bank",
+        "refund_account.holder",
+        "transfer.account_number",
+        "transfer.amount_krw",
+        "transfer.bank",
+        "transfer.branch",
+        "transfer.holder",
+        "transfer.occurred_at",
+        "transfer.product",
+        "victim.address",
+        "victim.birth_date",
+        "victim.email",
+        "victim.mobile",
+        "victim.name",
+        "victim.phone"
+      ]
+    },
+    {
+      "step_id": "suspend",
+      "capability": "suspend_fraud_account",
+      "capability_name": "사기계좌 지급정지 요청",
+      "binding": "pending",
+      "agent_id": null,
+      "agent_name": null,
+      "role": "은행A가 확인한 수취은행",
+      "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+      "fields": [
+        "deposit.amount_krw",
+        "deposit.occurred_at",
+        "request_reason",
+        "requester_institution",
+        "requester_receipt_number",
+        "target_account.account_number",
+        "target_account.bank",
+        "victim.birth_date",
+        "victim.contact",
+        "victim.name"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "step_id": "identity_block",
+      "capability": "register_identity_theft_block",
+      "code": "not_found",
+      "reason": "등록·인증된 register_identity_theft_block 기관이 없다"
+    }
+  ],
+  "scope": {
+    "workflow_id": "fraud_emergency",
+    "steps": [
+      {
+        "step_id": "relief_claim",
+        "capability": "file_relief_claim",
+        "capability_name": "피해구제 신청 접수",
+        "binding": "resolved",
+        "agent_id": "bank-a",
+        "agent_name": "은행A (주거래·송금 은행)",
+        "role": null,
+        "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+        "fields": [
+          "claim_reason",
+          "damage_detail",
+          "damage_transfer.amount_krw",
+          "damage_transfer.occurred_at",
+          "victim_address",
+          "victim_birth_date",
+          "victim_contact",
+          "victim_name"
+        ]
+      },
+      {
+        "step_id": "relief_draft",
+        "capability": "draft_relief_application",
+        "capability_name": "피해구제 신청 초안 작성",
+        "binding": "resolved",
+        "agent_id": "fss-relief",
+        "agent_name": "금융감독원 피해구제",
+        "role": null,
+        "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+        "fields": [
+          "claim_reason",
+          "fraud_account.account_number",
+          "fraud_account.amount_krw",
+          "fraud_account.bank",
+          "fraud_account.deposited_at",
+          "fraud_account.holder",
+          "refund_account.account_number",
+          "refund_account.bank",
+          "refund_account.holder",
+          "transfer.account_number",
+          "transfer.amount_krw",
+          "transfer.bank",
+          "transfer.branch",
+          "transfer.holder",
+          "transfer.occurred_at",
+          "transfer.product",
+          "victim.address",
+          "victim.birth_date",
+          "victim.email",
+          "victim.mobile",
+          "victim.name",
+          "victim.phone"
+        ]
+      },
+      {
+        "step_id": "suspend",
+        "capability": "suspend_fraud_account",
+        "capability_name": "사기계좌 지급정지 요청",
+        "binding": "pending",
+        "agent_id": null,
+        "agent_name": null,
+        "role": "은행A가 확인한 수취은행",
+        "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+        "fields": [
+          "deposit.amount_krw",
+          "deposit.occurred_at",
+          "request_reason",
+          "requester_institution",
+          "requester_receipt_number",
+          "target_account.account_number",
+          "target_account.bank",
+          "victim.birth_date",
+          "victim.contact",
+          "victim.name"
+        ]
+      }
+    ]
+  },
+  "fraud_types": {
+    "prosecutor_impersonation": {
+      "label": "검찰·수사기관 사칭",
+      "statement": "검찰 또는 수사기관을 사칭한 연락에 속아 이체했다"
+    },
+    "loan_impersonation": {
+      "label": "대출기관 사칭",
+      "statement": "대출기관을 사칭한 연락에 속아 이체했다"
+    },
+    "acquaintance_impersonation": {
+      "label": "가족·지인 사칭",
+      "statement": "가족 또는 지인을 사칭한 연락에 속아 이체했다"
+    }
+  }
+}

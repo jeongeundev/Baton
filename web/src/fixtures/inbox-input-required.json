@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "type": "police_report",
+      "work_id": "08643df1f8bd457b8dd9f5c1354043e2",
+      "title": "경찰 신고(112) — 접수번호 입력 필요"
+    },
+    {
+      "type": "input_required",
+      "work_id": "7eb4d7bb52344af1931c8c782d6d13e5",
+      "title": "명의보호 통합 창구 (데모용 가상 기관) — 명의도용 차단 등록",
+      "agent_id": "credit-guard",
+      "agent_name": "명의보호 통합 창구 (데모용 가상 기관)",
+      "step_id": "identity_block",
+      "needs": {
+        "fields": [
+          "address"
+        ],
+        "purpose": "차단 등록 결과와 해제 절차를 등기로 통지한다 — 이동전화 회선이 이미 도용됐을 수 있어 문자로만 통지할 수 없다"
+      }
+    },
+    {
+      "type": "deadline",
+      "work_id": "10883578dbfc4a2094a799f6177127a8",
+      "title": "피해구제 서면 서류 제출",
+      "due_at": "2026-09-07"
+    }
+  ]
+}

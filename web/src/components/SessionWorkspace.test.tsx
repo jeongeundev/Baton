@@ -1,14 +1,27 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, grantConsent, listWorks, runDiagnosis } from "@/lib/api";
+import consentCardFixture from "@/fixtures/consent-card.json";
+import diagnosisFixture from "@/fixtures/diagnosis.json";
+import dispatchStartedFixture from "@/fixtures/dispatch-started.json";
+import journeyFixture from "@/fixtures/events.json";
+import grantedConsentFixture from "@/fixtures/granted-consent.json";
+import inboxCompletedFixture from "@/fixtures/inbox-completed.json";
+import inboxConsentFixture from "@/fixtures/inbox-consent.json";
+import inboxInputRequiredFixture from "@/fixtures/inbox-input-required.json";
+import inboxMandateFixture from "@/fixtures/inbox-mandate.json";
+import issuedMandateFixture from "@/fixtures/issued-mandate.json";
+import sessionFixture from "@/fixtures/session.json";
+import worksAwaitingInputFixture from "@/fixtures/works-awaiting-input.json";
+import worksCompletedFixture from "@/fixtures/works-completed.json";
+import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, grantConsent, issueMandate, listWorks, resumeWork, runDiagnosis, startDispatch } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
-import type { DiagnosisResponse, SessionInfo } from "@/types/api";
+import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, GrantedConsent, InboxItem, IssuedMandate, SessionInfo, Work } from "@/types/api";
 
 import SessionWorkspace from "./SessionWorkspace";
 
 const push = vi.fn();
-let streamedEvents: import("@/types/api").AuditEvent[] = [];
+let streamedEvents: AuditEvent[] = [];
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -23,6 +36,9 @@ vi.mock("@/lib/api", async (importOriginal) => {
     listWorks: vi.fn(),
     askBrain: vi.fn(),
     grantConsent: vi.fn(),
+    issueMandate: vi.fn(),
+    startDispatch: vi.fn(),
+    resumeWork: vi.fn(),
   };
 });
 vi.mock("@/lib/session-storage", () => ({
@@ -33,69 +49,52 @@ vi.mock("@/lib/useEvents", () => ({
   useEvents: () => ({ events: streamedEvents, connected: true }),
 }));
 
-const session: SessionInfo = {
-  session_id: "session-1",
-  created_at: "2026-08-25T14:00:00",
-  llm_calls_remaining: 8,
-  profile: {
-    institution_name: "은행A",
-    holder: {
-      name: "김*현",
-      birth_date: "1991",
-      address: "서울특별시 마포구",
-      phone: "02-1234-****",
-      mobile: "010-1234-****",
-      email: "k**@example.com",
-    },
-    accounts: [{ account_num: "123******4567", prod_name: "입출금통장" }],
-    transaction_count: 8,
-    period: { from_date: "20260527", to_date: "20260825" },
-    fetched_at: "2026-08-25T14:00:00",
-  },
-};
+// jsdom 에는 scrollIntoView 가 없다 — 인박스 항목을 누르면 Inbox 가 그것을 부른다
+Element.prototype.scrollIntoView = vi.fn();
 
-const diagnosis: DiagnosisResponse = {
-  card: {
-    suspicious: false,
-    transaction: null,
-    signals: [],
-    baseline: {
-      withdrawal_max_krw: 650_000,
-      withdrawal_median_krw: 180_000,
-      reviewed_count: 8,
-      period: session.profile.period,
-    },
-    confidence: "low",
-    summary: "이상거래 없음 — 최근 출금 8건이 평소 패턴 안에 있다",
-  },
-  work: null,
-};
+// step 0 이 심사자 여정을 실제로 돌며 캡처한 서버 응답이다 — 화면 여정은 이 응답들 위에서만 돈다
+const session = sessionFixture as unknown as SessionInfo;
+const sessionId = session.session_id;
+const diagnosis = diagnosisFixture as unknown as DiagnosisResponse;
+const consentCard = consentCardFixture as unknown as ConsentCardData;
+const grantedConsent = grantedConsentFixture as unknown as GrantedConsent;
+const issuedMandate = issuedMandateFixture as unknown as IssuedMandate;
+const journey = journeyFixture as unknown as AuditEvent[];
+const awaitingInputWorks = worksAwaitingInputFixture.items as unknown as Work[];
+const completedWorks = worksCompletedFixture.items as unknown as Work[];
+const inboxConsent = inboxConsentFixture.items as unknown as InboxItem[];
+const inboxMandate = inboxMandateFixture.items as unknown as InboxItem[];
+const inboxInputRequired = inboxInputRequiredFixture.items as unknown as InboxItem[];
+const inboxCompleted = inboxCompletedFixture.items as unknown as InboxItem[];
+// 위임장 발급 직후의 인박스 — 서버는 승인된 항목을 지운다
+const inboxAfterMandate = inboxMandate.filter((item) => item.type !== "mandate");
+const worksBeforeDispatch = awaitingInputWorks.filter((item) => item.kind !== "delegation" && item.kind !== "deadline");
+const filedWork = completedWorks.find((item) => item.kind === "delegation" && item.detail.receipt_number)!;
+const receiptedWorks = completedWorks.filter(
+  (item) => item.kind === "delegation" && typeof item.detail.receipt_number === "string",
+);
+
+const indexOfType = (type: string) => journey.findIndex((event) => event.type === type);
+const through = (type: string) => journey.slice(0, indexOfType(type) + 1);
+const before = (type: string) => journey.slice(0, indexOfType(type));
 
 describe("세션 작업 공간", () => {
-  const diagnosisWork = {
-    id: "diagnosis-1", session_id: "session-1", kind: "diagnosis" as const, title: "진단",
-    status: "diagnosed" as const, agent_id: null, due_at: null, detail: {},
-    created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
-    result_type: null, status_label: "진단됨",
-  };
-
   beforeEach(() => {
     streamedEvents = [];
     push.mockReset();
-    vi.mocked(getSession).mockReset();
+    vi.mocked(getSession).mockReset().mockResolvedValue(session);
     vi.mocked(getDiagnosis).mockReset();
     vi.mocked(runDiagnosis).mockReset();
-    vi.mocked(getConsentCard).mockReset().mockResolvedValue({
-      situation: "fraud_emergency", selected: [], skipped: [],
-      scope: { agents: [], grants: {}, fields: {} }, fraud_types: {},
-    });
+    vi.mocked(getConsentCard).mockReset().mockResolvedValue(consentCard);
     vi.mocked(getInbox).mockReset().mockResolvedValue([]);
     vi.mocked(listWorks).mockReset().mockResolvedValue([]);
     vi.mocked(askBrain).mockReset();
     vi.mocked(grantConsent).mockReset();
+    vi.mocked(issueMandate).mockReset();
+    vi.mocked(startDispatch).mockReset();
+    vi.mocked(resumeWork).mockReset();
     vi.mocked(clearSessionId).mockReset();
     vi.mocked(saveSessionId).mockReset();
-    vi.mocked(getSession).mockResolvedValue(session);
   });
 
   it("저장된 진단이 없으면 진단을 한 번 실행해 작업 공간을 연다", async () => {
@@ -104,12 +103,12 @@ describe("세션 작업 공간", () => {
     );
     vi.mocked(runDiagnosis).mockResolvedValue(diagnosis);
 
-    render(<SessionWorkspace sessionId="session-1" />);
+    render(<SessionWorkspace sessionId={sessionId} />);
 
-    expect(await screen.findByRole("heading", { name: /이상거래 없음/ })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: diagnosis.card.summary })).toBeVisible();
     expect(runDiagnosis).toHaveBeenCalledOnce();
-    expect(runDiagnosis).toHaveBeenCalledWith("session-1");
-    expect(saveSessionId).toHaveBeenCalledWith("session-1");
+    expect(runDiagnosis).toHaveBeenCalledWith(sessionId);
+    expect(saveSessionId).toHaveBeenCalledWith(sessionId);
     await waitFor(() => expect(getSession).toHaveBeenCalledOnce());
   });
 
@@ -126,9 +125,10 @@ describe("세션 작업 공간", () => {
 
   it("URL의 세션 ID가 바뀌면 새 세션을 불러온다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
-    const { rerender } = render(<SessionWorkspace sessionId="session-1" />);
-    await screen.findByText("은행A");
+    const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
+    await screen.findByText(session.profile.institution_name);
 
+    // 두 번째 세션은 여정에 없다 — 실제 응답에서 파생시킨다
     vi.mocked(getSession).mockResolvedValue({
       ...session,
       session_id: "session-2",
@@ -143,70 +143,42 @@ describe("세션 작업 공간", () => {
   });
 
   it("서버 inbox와 delegation Work로 새로고침 후 승인 단계를 복구한다", async () => {
-    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: {
-      id: "diagnosis-1", session_id: "session-1", kind: "diagnosis", title: "진단",
-      status: "diagnosed", agent_id: null, due_at: null, detail: {},
-      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
-      result_type: null, status_label: "진단됨",
-    }});
-    vi.mocked(getInbox).mockResolvedValue([{ type: "mandate", title: "위임장 승인" }]);
-    vi.mocked(getConsentCard).mockResolvedValue({
-      situation: "fraud_emergency", selected: [], skipped: [],
-      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
-      fraud_types: {},
-    });
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(getInbox).mockResolvedValue(inboxMandate);
 
-    render(<SessionWorkspace sessionId="session-1" />);
+    render(<SessionWorkspace sessionId={sessionId} />);
 
     expect(await screen.findByText("승인됨")).toBeVisible();
     expect(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
   });
 
   it("활성 위임장 직후 inbox가 비어도 동의 승인 상태를 유지한다", async () => {
-    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: {
-      id: "diagnosis-1", session_id: "session-1", kind: "diagnosis", title: "진단",
-      status: "diagnosed", agent_id: null, due_at: null, detail: {},
-      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
-      result_type: null, status_label: "진단됨",
-    }});
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
 
-    render(<SessionWorkspace sessionId="session-1" />);
+    render(<SessionWorkspace sessionId={sessionId} />);
 
     expect(await screen.findByText("승인됨")).toBeVisible();
   });
 
   it("SSE Work 이벤트를 받으면 Work와 인박스를 다시 불러온다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
-    const { rerender } = render(<SessionWorkspace sessionId="session-1" />);
+    const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
     await screen.findByText("지금 필요한 판단이 없다");
     expect(listWorks).toHaveBeenCalledOnce();
 
-    streamedEvents = [{
-      id: 10, session_id: "session-1", occurred_at: "2026-08-25T14:02:00",
-      actor: "hub", type: "work_updated", work_id: "police-1", detail: {},
-    }];
-    rerender(<SessionWorkspace sessionId="session-1" />);
+    streamedEvents = through("work_updated");
+    rerender(<SessionWorkspace sessionId={sessionId} />);
 
     await waitFor(() => expect(listWorks).toHaveBeenCalledTimes(2));
     expect(getInbox).toHaveBeenCalledTimes(2);
   });
 
   it("질문 기능이 503이어도 완료 요약은 그대로 유지한다", async () => {
-    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: {
-      id: "diagnosis-1", session_id: "session-1", kind: "diagnosis", title: "진단",
-      status: "diagnosed", agent_id: null, due_at: null, detail: {},
-      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:00:00",
-      result_type: null, status_label: "진단됨",
-    }});
-    vi.mocked(listWorks).mockResolvedValue([{
-      id: "delegation-1", session_id: "session-1", kind: "delegation", title: "피해구제 접수",
-      status: "filed", agent_id: "bank-a", due_at: null, detail: { receipt_number: "BA-DEMO-001" },
-      created_at: "2026-08-25T14:00:00", updated_at: "2026-08-25T14:01:00",
-      result_type: null, status_label: "접수됨",
-    }]);
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(listWorks).mockResolvedValue([filedWork]);
     vi.mocked(askBrain).mockRejectedValue(new ApiError(503, "brain_unavailable", "키 없음"));
 
-    render(<SessionWorkspace sessionId="session-1" />);
+    render(<SessionWorkspace sessionId={sessionId} />);
 
     expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
     fireEvent.change(screen.getByRole("textbox", { name: "허브에 질문" }), { target: { value: "상태는?" } });
@@ -217,23 +189,14 @@ describe("세션 작업 공간", () => {
   });
 
   it("동의를 승인하면 화면이 문구를 조립하지 않고 서버 인박스를 다시 읽는다", async () => {
-    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: diagnosisWork });
-    vi.mocked(getInbox).mockResolvedValue([{ type: "consent", title: "긴급 대응 착수 동의" }]);
-    vi.mocked(getConsentCard).mockResolvedValue({
-      situation: "fraud_emergency", selected: [], skipped: [],
-      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
-      fraud_types: { prosecutor_impersonation: { label: "검사 사칭", statement: "검사를 사칭한 전화를 받았다" } },
-    });
-    vi.mocked(grantConsent).mockResolvedValue({
-      id: "consent-1", session_id: "session-1", fraud_type: "prosecutor_impersonation",
-      scope: { agents: ["bank-a"], grants: { "bank-a": ["file_relief_claim"] }, fields: { "bank-a": [] } },
-      granted_at: "2026-08-25T14:01:00", revoked_at: null,
-    });
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(getInbox).mockResolvedValue(inboxConsent);
+    vi.mocked(grantConsent).mockResolvedValue(grantedConsent);
 
-    render(<SessionWorkspace sessionId="session-1" />);
-    fireEvent.click(await screen.findByRole("radio", { name: /검사 사칭/ }));
+    render(<SessionWorkspace sessionId={sessionId} />);
+    fireEvent.click(await screen.findByRole("radio", { name: /검찰·수사기관 사칭/ }));
 
-    vi.mocked(getInbox).mockResolvedValue([{ type: "mandate", title: "기관 신청 제출 위임장 승인" }]);
+    vi.mocked(getInbox).mockResolvedValue(inboxMandate);
     fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
 
     await waitFor(() => expect(getInbox).toHaveBeenCalledTimes(2));
@@ -241,12 +204,139 @@ describe("세션 작업 공간", () => {
   });
 
   it("위임이 끝나기 전에도 대응 플랜과 질문 입력을 쓸 수 있다", async () => {
-    vi.mocked(getDiagnosis).mockResolvedValue({ ...diagnosis, work: diagnosisWork });
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
 
-    render(<SessionWorkspace sessionId="session-1" />);
+    render(<SessionWorkspace sessionId={sessionId} />);
 
     expect(await screen.findByRole("button", { name: "대응 플랜 보기" })).toBeVisible();
     expect(screen.getByRole("textbox", { name: "허브에 질문" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: /긴급 대응 실행/ })).not.toBeInTheDocument();
+  });
+
+  it("추가 확인 인박스 항목을 누르면 입력 없는 승인 카드를 열고 승인은 같은 task 재개로 보낸다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(getInbox).mockResolvedValue(inboxInputRequired);
+    vi.mocked(listWorks).mockResolvedValue(awaitingInputWorks);
+    vi.mocked(resumeWork).mockResolvedValue({ started: true, work_id: "7eb4d7bb52344af1931c8c782d6d13e5" });
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /명의도용 차단 등록/ }));
+
+    expect(await screen.findByRole("heading", { name: "기관이 추가 확인을 요청했습니다" })).toBeVisible();
+    expect(screen.getByText("address")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "추가 제공에 동의" }));
+
+    await waitFor(() => expect(resumeWork).toHaveBeenCalledWith(
+      sessionId, "7eb4d7bb52344af1931c8c782d6d13e5", true,
+    ));
+  });
+
+  // 서버 응답만으로 심사자 여정 한 판이 화면에서 끝까지 도는지 본다 — 이 테스트가 통과해야
+  // "web 테스트는 초록불인데 화면은 크래시한다"가 다시 성립하지 않는다
+  it("픽스처만으로 진단부터 완료까지 심사자 여정이 화면에서 이어진다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(getInbox).mockResolvedValue(inboxConsent);
+    vi.mocked(listWorks).mockResolvedValue([diagnosis.work!]);
+    vi.mocked(grantConsent).mockResolvedValue(grantedConsent);
+    vi.mocked(issueMandate).mockResolvedValue(issuedMandate);
+    vi.mocked(startDispatch).mockResolvedValue(dispatchStartedFixture);
+    vi.mocked(resumeWork).mockResolvedValue({ started: true, work_id: "7eb4d7bb52344af1931c8c782d6d13e5" });
+
+    const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
+
+    // ① 진단 — 묻기 전에 발견한 이상거래가 요약과 함께 열린다
+    expect(await screen.findByRole("heading", { name: diagnosis.card.summary })).toBeVisible();
+    expect(screen.getByText(`${diagnosis.card.transaction!.amount_krw.toLocaleString("ko-KR")}원`)).toBeVisible();
+    expect(screen.getByText(diagnosis.card.signals[0].label)).toBeVisible();
+
+    // ② 역할 기반 동의 — 실행 중 확정되는 step 은 기관명이 아니라 역할로만 올라온다
+    const suspend = consentCard.steps.find((step) => step.binding === "pending")!;
+    for (const step of consentCard.steps) expect(screen.getByText(step.capability_name)).toBeVisible();
+    expect(screen.getByText(suspend.role!)).toBeVisible();
+    expect(screen.getByText("실행 중 인증 기관 자동 확정")).toBeVisible();
+    expect(screen.queryByText(/^은행B/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /긴급 대응 착수 동의/ })).toBeVisible();
+
+    // ③ 동의 승인 (승인 ①) — 화면은 문구를 만들지 않고 서버 인박스를 다시 읽는다
+    fireEvent.click(screen.getByRole("radio", { name: /검찰·수사기관 사칭/ }));
+    vi.mocked(getInbox).mockResolvedValue(inboxMandate);
+    vi.mocked(listWorks).mockResolvedValue(worksBeforeDispatch);
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
+
+    expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+    expect(grantConsent).toHaveBeenCalledWith(sessionId, grantedConsent.fraud_type);
+
+    // ④ 위임장 (승인 ②) — 위임 범위가 step 마다 문장이 되고, 승인이 실행을 시작시킨다
+    expect(screen.getByText(`${consentCard.steps[0].agent_name}에게 ${consentCard.steps[0].capability_name} 수행을 허용`)).toBeVisible();
+    expect(screen.getByText(`${suspend.role}에게 ${suspend.capability_name} 수행을 허용`)).toBeVisible();
+    vi.mocked(getInbox).mockResolvedValue(inboxAfterMandate);
+    fireEvent.click(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" }));
+
+    expect(await screen.findByText("선별된 기관에 신청을 제출하고 있습니다.")).toBeVisible();
+    await waitFor(() => expect(startDispatch).toHaveBeenCalledWith(sessionId));
+
+    // ⑤ 실행 — 웨이브 0 의 세 기관이 동시에 움직이는 것이 활동 패널에 쌓인다
+    streamedEvents = through("input_requested");
+    rerender(<SessionWorkspace sessionId={sessionId} />);
+
+    const progress = () => screen.getByRole("region", { name: "기관별 진행" });
+    const row = (agent: string) => within(progress()).getByText(agent).closest("div")!;
+    await waitFor(() => expect(within(progress()).getByText("은행A")).toBeVisible());
+    expect(within(row("은행A")).getByText("진행 중")).toBeVisible();
+    expect(within(row("금감원 피해구제")).getByText("진행 중")).toBeVisible();
+    expect(within(row("명의보호")).getByText("추가 확인 대기")).toBeVisible();
+    expect(within(row("은행A")).getByText("웨이브 0")).toBeVisible();
+
+    // ⑥ 발견 — 은행B 는 코드가 아니라 은행A 응답에서 나왔고, 접수번호가 바통처럼 넘어간다
+    streamedEvents = before("consent_extended");
+    vi.mocked(getInbox).mockResolvedValue(inboxInputRequired);
+    vi.mocked(listWorks).mockResolvedValue(awaitingInputWorks);
+    rerender(<SessionWorkspace sessionId={sessionId} />);
+
+    const discovered = journey.find((event) => event.type === "agent_discovered")!;
+    await waitFor(() => expect(within(progress()).getByText("은행B")).toBeVisible());
+    expect(screen.getAllByText(
+      `은행B — ${String(discovered.detail.bound_by).replace("from_reply:", "")} 응답값으로 실행 중 확정`,
+    ).length).toBeGreaterThan(0);
+    expect(within(progress()).getByText("은행A → 은행B 접수번호 중계")).toBeVisible();
+    expect(within(progress()).getByText(String(filedWork.detail.receipt_number))).toBeVisible();
+
+    // ⑦ input-required — 인박스에 판단이 도착하고, 카드에는 입력할 칸이 없다
+    const waiting = inboxInputRequired.find((item) => item.type === "input_required")!;
+    fireEvent.click(await screen.findByRole("button", { name: (name: string) => name.includes(waiting.title) }));
+
+    const card = await screen.findByRole("region", { name: "기관이 추가 확인을 요청했습니다" });
+    expect(within(card).getByText(waiting.needs.purpose)).toBeVisible();
+    for (const field of waiting.needs.fields) expect(within(card).getByText(field)).toBeVisible();
+    expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
+
+    // ⑧ 추가 동의 — 승인은 새 요청이 아니라 멈춰 있던 Work 의 재개로 나간다
+    vi.mocked(getInbox).mockResolvedValue(inboxCompleted);
+    vi.mocked(listWorks).mockResolvedValue(completedWorks);
+    fireEvent.click(within(card).getByRole("button", { name: "추가 제공에 동의" }));
+
+    await waitFor(() => expect(resumeWork).toHaveBeenCalledWith(sessionId, waiting.work_id, true));
+
+    // ⑨ 같은 A2A task 재개 — 요구와 재개가 같은 task id 를 이고 있음이 타임라인에서 읽힌다
+    streamedEvents = journey;
+    rerender(<SessionWorkspace sessionId={sessionId} />);
+
+    const requested = journey.find((event) => event.type === "input_requested")!;
+    const resumed = journey.find((event) => event.type === "task_resumed")!;
+    expect(resumed.detail.a2a_task_id).toBe(requested.detail.a2a_task_id);
+    const taskId = String(requested.detail.a2a_task_id);
+    expect(await screen.findByText(new RegExp(`추가 요구 · A2A task ${taskId}$`))).toBeVisible();
+    expect(screen.getByText(new RegExp(`같은 A2A task ${taskId} 재개$`))).toBeVisible();
+
+    // ⑩ completed — 접수 기관 수와 접수번호가 완료 요약에 남고, 열려 있던 판단 카드는 닫힌다
+    expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+    expect(screen.getByText(`접수된 기관 ${new Set(receiptedWorks.map((item) => item.agent_id)).size}곳`)).toBeVisible();
+    expect(screen.getByText(`접수번호 ${receiptedWorks.length}개`)).toBeVisible();
+    for (const item of receiptedWorks) {
+      expect(screen.getAllByText(String(item.detail.receipt_number)).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByRole("region", { name: "기관이 추가 확인을 요청했습니다" })).not.toBeInTheDocument();
   });
 });

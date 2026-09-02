@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import journeyFixture from "@/fixtures/events.json";
+import requestsFixture from "@/fixtures/requests.json";
 import { ackRequest } from "@/lib/api";
 import type { AuditEvent, CompanyRequest } from "@/types/api";
 
@@ -11,30 +13,15 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return { ...actual, ackRequest: vi.fn() };
 });
 
-const request: CompanyRequest = {
-  work_id: "work-1",
-  title: "은행A 피해구제 신청",
-  status: "filed",
-  status_label: "접수됨",
-  result_type: null,
-  created_at: "2026-08-25T14:00:00Z",
-  updated_at: "2026-08-25T14:00:02Z",
-  elapsed_ms: 2345,
-  receipt_number: "BA-2026-001",
-  fields: ["victim_name", "damage_transfer.amount_krw"],
+// step 0 이 서버에서 캡처한 은행A 요청함과 감사 이벤트다
+const journey = journeyFixture as unknown as AuditEvent[];
+const [request] = requestsFixture.items as unknown as CompanyRequest[];
+const blocked = journey.find((event) => event.type === "field_blocked")!;
+// 차단은 여정에서 명의보호에만 일어났다 — 은행A 의 차단은 그 이벤트에서 파생시킨다
+const blockedForBankA: AuditEvent = {
+  ...blocked,
+  detail: { ...blocked.detail, agent_id: "bank-a", blocked_fields: ["victim.email"] },
 };
-
-function event(type: string, detail: Record<string, unknown>): AuditEvent {
-  return {
-    id: 1,
-    session_id: "session-1",
-    occurred_at: "2026-08-25T14:00:00Z",
-    actor: "hub",
-    type,
-    work_id: "work-1",
-    detail,
-  };
-}
 
 describe("RequestInbox", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -42,12 +29,11 @@ describe("RequestInbox", () => {
   it("도착한 요청의 서버 라벨과 전달받은 필드 경로를 표시한다", () => {
     render(<RequestInbox sessionId="session-1" agentId="bank-a" requests={[request]} events={[]} onAcknowledged={vi.fn()} />);
 
-    expect(screen.getByText("은행A 피해구제 신청")).toBeVisible();
-    expect(screen.getByText("접수됨")).toBeVisible();
-    expect(screen.getByText("BA-2026-001")).toBeVisible();
-    expect(screen.getByText("victim_name")).toBeVisible();
-    expect(screen.getByText("damage_transfer.amount_krw")).toBeVisible();
-    expect(screen.getByText(/2,345ms/)).toBeVisible();
+    expect(screen.getByText(request.title)).toBeVisible();
+    expect(screen.getByText(request.status_label)).toBeVisible();
+    expect(screen.getByText(request.receipt_number!)).toBeVisible();
+    for (const field of request.fields) expect(screen.getByText(field)).toBeVisible();
+    expect(screen.getByText(new RegExp(`${request.elapsed_ms}ms`))).toBeVisible();
   });
 
   it("접수 확인 성공 후 셸의 재조회 함수를 호출한다", async () => {
@@ -57,7 +43,7 @@ describe("RequestInbox", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "접수 확인" }));
 
-    await waitFor(() => expect(ackRequest).toHaveBeenCalledWith("session-1", "bank-a", "work-1"));
+    await waitFor(() => expect(ackRequest).toHaveBeenCalledWith("session-1", "bank-a", request.work_id));
     expect(onAcknowledged).toHaveBeenCalledOnce();
   });
 
@@ -86,15 +72,12 @@ describe("RequestInbox", () => {
       sessionId="session-1"
       agentId="bank-a"
       requests={[request]}
-      events={[
-        event("field_blocked", { agent_id: "bank-b", blocked_fields: ["other.field"] }),
-        event("field_blocked", { agent_id: "bank-a", blocked_fields: ["victim.email"] }),
-      ]}
+      events={[blocked, blockedForBankA]}
       onAcknowledged={vi.fn()}
     />);
 
     expect(screen.getByText("차단된 항목")).toBeVisible();
     expect(screen.getByText("victim.email")).toBeVisible();
-    expect(screen.queryByText("other.field")).not.toBeInTheDocument();
+    expect(screen.queryByText("address")).not.toBeInTheDocument();
   });
 });

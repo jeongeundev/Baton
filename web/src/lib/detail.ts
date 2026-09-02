@@ -8,3 +8,8 @@ export function readNumber(detail: Record<string, unknown>, key: string): number
   const value = detail[key];
   return typeof value === "number" ? value : null;
 }
+
+export function readStrings(detail: Record<string, unknown>, key: string): string[] {
+  const value = detail[key];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}

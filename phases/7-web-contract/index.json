@@ -1,0 +1,48 @@
+{
+  "project": "Baton",
+  "phase": "7-web-contract",
+  "steps": [
+    {
+      "step": 0,
+      "name": "contract-fixtures",
+      "status": "completed",
+      "started_at": "2026-09-02T05:28:13+0900",
+      "summary": "심사자 여정을 실제로 돌며 서버 응답 20건을 web/src/fixtures/*.json 으로 캡처하고, server/tests/test_web_contract.py 가 매 실행마다 그 파일들과 응답의 키·타입 구조(값 제외, 리스트는 원소 shape 집합)를 대조한다. BATON_WRITE_WEB_FIXTURES=1 일 때만 그것도 구조가 달라진 파일만 덮어쓰고 달라진 경로를 출력한다. web 코드와 orchestrator 는 손대지 않았다.",
+      "completed_at": "2026-09-02T05:32:49+0900"
+    },
+    {
+      "step": 1,
+      "name": "consent-flow",
+      "status": "completed",
+      "started_at": "2026-09-02T05:32:49+0900",
+      "summary": "동의·위임 계약을 step 0 픽스처에 맞췄다. types/api.ts 에 ConsentStep·SkippedStep 을 두고 ConsentCard·ConsentScope 를 step 단위로, IssuedMandate/Mandate.grants 를 step_id→capability 문자열로, DispatchStarted 를 steps 로, DiagnosisCard 에 workflow_id 를 추가했다. ConsentCard 는 카드 골격을 유지한 채 '업무 → 수행자 → 전달 필드' 순서로 재정렬하고 reason·capability·step_id 는 <details> 로 내렸으며 pending step 은 role 과 '실행 중 인증 기관 자동 확정'을 이어 보여준다. MandateCard 는 ACTION_LABELS 를 버리고 동의 카드의 steps 로 위임 문장을 만든다. 두 렌더 테스트는 web/src/fixtures/*.json 을 직접 읽는다.",
+      "completed_at": "2026-09-02T05:39:16+0900"
+    },
+    {
+      "step": 2,
+      "name": "input-required",
+      "status": "completed",
+      "started_at": "2026-09-02T05:39:16+0900",
+      "summary": "input-required 서사를 화면에 배선했다. types/api.ts 에 WorkStatus.awaiting_input 과 Work.workflow_id 를 넣고 InboxItem 을 consent·mandate·input_required·police_report·deadline 판별 union 으로 쪼갰으며, lib/api.ts 의 resumeWork 는 승인 202 {started, work_id} 와 거부 200 Work 를 ResumeResult union 으로 갈라 돌려준다. 신규 InputRequestCard 는 PoliceReportForm 과 같은 자리에서 기관·목적·요구 필드를 보여주되 입력 폼 없이 승인/거부 두 버튼만 두고, Inbox 가 input_required 칩을 띄워 SessionWorkspace 의 openInputWorkId 로 그 카드를 연다. WorkBoard 는 awaiting_input 을 서버 status_label 그대로 포인트 색으로 구분한다. 렌더 테스트는 inbox-input-required.json 과 works-awaiting-input.json 을 직접 읽는다.",
+      "completed_at": "2026-09-02T05:49:34+0900"
+    },
+    {
+      "step": 3,
+      "name": "activity-timeline",
+      "status": "completed",
+      "started_at": "2026-09-02T05:49:35+0900",
+      "summary": "감사 이벤트 8종(agent_discovered·discovery_pending·policy_blocked·task_state_changed·input_requested·input_rejected·consent_extended·task_resumed)을 EVENT_LABELS 에 넣어 EVENT_TYPES 구독 목록을 audit.py 상수 집합과 정확히 일치시켰다. detailSummary 는 events.json 이 실제로 싣는 키만 읽는 switch 가 되어 routed 를 resolved·pending·skipped 기준 '확정 N · 미결 N · 제외 N' 으로 고치고, agent_discovered 를 '은행B — relief_claim.fraud_account.bank 응답값으로 실행 중 확정' 으로 요약해 기관명이 코드가 아니라 앞 step 응답에서 나왔음을 보인다. progressRows 는 step_id 를 들고 input_requested 를 '추가 확인 대기' 로 세워 시계를 멈춘 뒤 재개 경로의 delegation_succeeded 로 복귀하며(그 경로엔 elapsed_ms 가 없으므로 그리지 않는다), 서버가 보내지 않는 detail.from/to 를 읽어 죽어 있던 바통 배너를 from_step·to_step → 위임 행 조회로 되살렸다. ActivityPanel.test.tsx 는 web/src/fixtures/events.json 여정 전량을 import 해 구독 누락·'상세 기록됨' 낙오·선별 0 을 검사하고, 여정에 없는 실패·미지 타입·출발지 없는 중계 세 분기만 손으로 만든다.",
+      "completed_at": "2026-09-02T05:58:08+0900"
+    },
+    {
+      "step": 4,
+      "name": "journey-integration",
+      "status": "completed",
+      "started_at": "2026-09-02T05:58:09+0900",
+      "summary": "web/src/fixtures/*.json 만으로 진단→역할 기반 동의→동의 승인→위임장→실행→기관 발견→input-required→추가 동의→같은 A2A task 재개→완료 10단계를 한 테스트에서 단언하는 여정 통합 테스트를 SessionWorkspace.test.tsx 에 넣었고, 대상 15개 테스트 파일의 손작성 응답 객체를 전부 픽스처와 그 파생으로 바꿔 손작성 contract 픽스처를 0개로 만들었다(경계 상황은 {...fixtureItem, status:'failed'} 처럼 픽스처 항목에서 파생시킨다). 요구와 재개가 같은 task 를 이고 있음이 화면에서 읽히도록 ActivityPanel 의 input_requested·task_resumed 요약에 a2a_task_id 를 실었다. 기업 화면에서는 계약 불일치를 하나 찾아 고쳤다 — task 6 이후 모든 위임에 result_type 이 붙어(filing/draft_received/registration) `result_type === null` 로 판단하던 접수 확인 버튼·남은 건수·상태 라벨이 전부 죽어 3역할 루프가 닫히지 않았다. lib/corp-requests.ts 의 isFiling·needsAcknowledgement 로 바꿔 되살렸다.",
+      "completed_at": "2026-09-02T06:13:29+0900"
+    }
+  ],
+  "created_at": "2026-09-02T05:28:13+0900",
+  "completed_at": "2026-09-02T06:13:29+0900"
+}

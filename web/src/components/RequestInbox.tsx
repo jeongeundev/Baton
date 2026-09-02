@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { ackRequest, ApiError } from "@/lib/api";
+import { needsAcknowledgement } from "@/lib/corp-requests";
 import { readString } from "@/lib/detail";
 import type { AuditEvent, CompanyRequest } from "@/types/api";
 
@@ -82,7 +83,7 @@ export default function RequestInbox({
               </ul>
             </div>
 
-            {request.result_type === null && request.status !== "confirmed" && (
+            {needsAcknowledgement(request) && (
               <button
                 type="button"
                 disabled={acknowledgingId !== null}

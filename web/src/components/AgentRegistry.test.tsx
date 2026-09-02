@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import journeyFixture from "@/fixtures/events.json";
+import registrationRejectedFixture from "@/fixtures/registration-rejected.json";
+import registryFixture from "@/fixtures/registry.json";
 import { registerAgent } from "@/lib/api";
 import type { AuditEvent, RegisteredAgent } from "@/types/api";
 
@@ -11,32 +14,13 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return { ...actual, registerAgent: vi.fn() };
 });
 
-const agents: RegisteredAgent[] = [
-  {
-    id: "bank-a",
-    name: "은행A 에이전트",
-    card_url: "http://localhost:8000/agents/bank-a/.well-known/agent-card.json",
-    rpc_url: "http://localhost:8000/agents/bank-a",
-    skills: [{ id: "relief", name: "피해구제 접수", description: "", tags: [] }],
-    institution: "은행A",
-    registered_at: "2026-08-25T01:00:00Z",
-    registered_by: "seed",
-    owner_session_id: null,
-    scope: "global",
-  },
-  {
-    id: "credit-guard",
-    name: "명의보호",
-    card_url: "http://localhost:8000/agents/credit-guard/.well-known/agent-card.json",
-    rpc_url: "http://localhost:8000/agents/credit-guard",
-    skills: [{ id: "protect", name: "명의도용 차단", description: "", tags: [] }],
-    institution: "금융감독원 + KAIT",
-    registered_at: "2026-08-25T02:00:00Z",
-    registered_by: "corp",
-    owner_session_id: "session-1",
-    scope: "session",
-  },
-];
+// step 0 이 서버에서 캡처한 레지스트리·등록 거부 응답과 감사 이벤트다
+const journey = journeyFixture as unknown as AuditEvent[];
+const agents = registryFixture.items as unknown as RegisteredAgent[];
+const seeded = agents.find((agent) => agent.scope === "global")!;
+const registered = agents.find((agent) => agent.scope === "session")!;
+const rejection = registrationRejectedFixture as { accepted: false; reason_code: string; reason: string };
+const rejectedEvent = journey.find((event) => event.type === "agent_registration_rejected")!;
 
 function renderRegistry(events: AuditEvent[] = [], onRegistered = vi.fn()) {
   render(
@@ -56,67 +40,56 @@ describe("AgentRegistry", () => {
   it("등록된 에이전트 정보와 범위 배지를 표시한다", () => {
     renderRegistry();
 
-    expect(screen.getByText("은행A 에이전트")).toBeVisible();
-    expect(screen.getByText("피해구제 접수")).toBeVisible();
-    expect(screen.getByText("기본 등록")).toBeVisible();
-    expect(screen.getByText("명의보호")).toBeVisible();
+    expect(screen.getByText(seeded.name)).toBeVisible();
+    expect(screen.getByText(seeded.skills[0].name)).toBeVisible();
+    expect(screen.getByText(registered.name)).toBeVisible();
+    expect(screen.getByText(registered.skills[0].name)).toBeVisible();
+    expect(screen.getAllByText("기본 등록")).toHaveLength(
+      agents.filter((agent) => agent.scope === "global").length,
+    );
     expect(screen.getByText("이 세션에서 등록")).toBeVisible();
   });
 
   it("등록 성공 시 서버 목록을 다시 조회한다", async () => {
-    vi.mocked(registerAgent).mockResolvedValue({ accepted: true, agent: agents[1] });
+    vi.mocked(registerAgent).mockResolvedValue({ accepted: true, agent: registered });
     const onRegistered = renderRegistry();
 
     fireEvent.change(screen.getByLabelText("Agent Card URL"), {
-      target: { value: "http://localhost:8000/agents/credit-guard" },
+      target: { value: registered.card_url },
     });
     fireEvent.click(screen.getByRole("button", { name: "에이전트 등록" }));
 
     await waitFor(() => expect(onRegistered).toHaveBeenCalledOnce());
-    expect(screen.getByText("명의보호 등록 완료")).toBeVisible();
+    expect(screen.getByText(`${registered.name} 등록 완료`)).toBeVisible();
     expect(screen.getByLabelText("Agent Card URL")).toHaveValue("");
   });
 
   it("등록 거부 시 서버 사유를 그대로 표시하고 목록을 다시 조회하지 않는다", async () => {
-    vi.mocked(registerAgent).mockResolvedValue({
-      accepted: false,
-      reason_code: "unlisted_host",
-      reason: "인증 기관 목록에 없는 host 다: evil.example",
-    });
+    vi.mocked(registerAgent).mockResolvedValue(rejection);
     const onRegistered = renderRegistry();
 
     fireEvent.change(screen.getByLabelText("Agent Card URL"), {
-      target: { value: "https://evil.example/agent" },
+      target: { value: "https://untrusted.example/agent" },
     });
     fireEvent.click(screen.getByRole("button", { name: "에이전트 등록" }));
 
-    expect(await screen.findByText("unlisted_host")).toBeVisible();
-    expect(screen.getByText("인증 기관 목록에 없는 host 다: evil.example")).toBeVisible();
+    expect(await screen.findByText(rejection.reason_code)).toBeVisible();
+    expect(screen.getByText(rejection.reason)).toBeVisible();
     expect(onRegistered).not.toHaveBeenCalled();
   });
 
   it("최근 등록 거부 이벤트의 사유를 표시한다", () => {
-    renderRegistry([{
-      id: 7,
-      session_id: "session-1",
-      occurred_at: "2026-08-25T03:00:00Z",
-      actor: "corp",
-      type: "agent_registration_rejected",
-      work_id: null,
-      detail: {
-        reason_code: "unlisted_path",
-        reason: "인증 기관 목록에 없는 경로다: /unknown",
-      },
-    }]);
+    renderRegistry([rejectedEvent]);
 
     expect(screen.getByText("에이전트 등록 거부")).toBeVisible();
-    expect(screen.getByText("unlisted_path")).toBeVisible();
-    expect(screen.getByText("인증 기관 목록에 없는 경로다: /unknown")).toBeVisible();
+    expect(screen.getAllByText(String(rejectedEvent.detail.reason_code)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(String(rejectedEvent.detail.reason)).length).toBeGreaterThan(0);
   });
 
   it("형식이 잘못된 URL 도 프론트에서 막지 않고 서버 검증에 맡긴다", async () => {
+    // 여정에 없는 거부 사유다 — 실제 거부 응답의 키 구조에서 파생시킨다
     vi.mocked(registerAgent).mockResolvedValue({
-      accepted: false,
+      ...rejection,
       reason_code: "invalid_card_url",
       reason: "Agent Card URL 이 아니다",
     });
@@ -134,13 +107,10 @@ describe("AgentRegistry", () => {
 
   it("등록 시도 이력은 최근 5건까지만 보여준다", () => {
     renderRegistry(Array.from({ length: 7 }, (_, index) => ({
+      ...rejectedEvent,
       id: index + 1,
-      session_id: "session-1",
-      occurred_at: `2026-08-25T0${index}:00:00Z`,
-      actor: "corp",
-      type: "agent_registration_rejected",
-      work_id: null,
-      detail: { reason_code: `code-${index}`, reason: `사유 ${index}` },
+      occurred_at: `2026-09-02T0${index}:00:00+09:00`,
+      detail: { ...rejectedEvent.detail, reason_code: `code-${index}`, reason: `사유 ${index}` },
     })));
 
     expect(screen.getByText("사유 6")).toBeVisible();

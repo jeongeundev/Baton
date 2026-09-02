@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { needsAcknowledgement } from "@/lib/corp-requests";
 import type { CompanyRequest, RegisteredAgent } from "@/types/api";
 import type { CorpTabId } from "@/types/corp";
 
@@ -23,9 +24,7 @@ export default function CorpWorkflow({
   onOpenTab: (tab: CorpTabId) => void;
 }): ReactElement {
   const sessionAgents = agents.filter((agent) => agent.scope === "session");
-  const remainingRequests = requests.filter((request) => (
-    request.result_type === null && request.status !== "confirmed"
-  ));
+  const remainingRequests = requests.filter(needsAcknowledgement);
   const registrationComplete = sessionAgents.length > 0;
   const requestsArrived = requests.length > 0;
   const acknowledgementComplete = requestsArrived && remainingRequests.length === 0;

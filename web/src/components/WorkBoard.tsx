@@ -27,14 +27,16 @@ export default function WorkBoard({ works }: { works: Work[] }) {
               const message = readString(item.detail, "message");
               const legalBasis = readString(item.detail, "legal_basis");
               const attachment = readString(item.detail, "required_attachment");
+              // 추가 확인 대기는 사용자의 판단을 기다리는 상태라 포인트 색으로 구분한다
+              const awaitingInput = item.status === "awaiting_input";
               return (
-                <article key={item.id} id={`work-${item.id}`} tabIndex={-1} className={`rounded-lg border bg-[#141414] p-6 ${item.kind === "deadline" ? "border-red-900/70" : "border-neutral-800"}`}>
+                <article key={item.id} id={`work-${item.id}`} tabIndex={-1} className={`rounded-lg border bg-[#141414] p-6 ${item.kind === "deadline" ? "border-red-900/70" : awaitingInput ? "border-blue-900/70" : "border-neutral-800"}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-medium text-white">{item.title}</p>
                       {item.agent_id && <p className="mt-1 text-xs text-neutral-400">{agentName(item.agent_id)}</p>}
                     </div>
-                    <span className="text-xs text-neutral-300">{item.status_label}</span>
+                    <span className={`text-xs ${awaitingInput ? "text-blue-400" : "text-neutral-300"}`}>{item.status_label}</span>
                   </div>
                   {(wave !== null || receiptNumber) && <p className="mt-3 text-xs text-neutral-400">
                     {wave !== null && <span>웨이브 {wave}</span>}

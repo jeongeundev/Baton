@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 
 import { ApiError, getStats } from "@/lib/api";
 import { latestRelatedEventId } from "@/lib/corp-events";
+import { isFiling } from "@/lib/corp-requests";
 import type { AuditEvent, CompanyRequest, CompanyStats } from "@/types/api";
 
 export default function CorpStats({
@@ -20,11 +21,11 @@ export default function CorpStats({
 }): ReactElement {
   const [stats, setStats] = useState<CompanyStats | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // 서버는 같은 상태에도 result_type 별로 다른 라벨을 준다(_work) — 상태 코드의 라벨은 종착 결과가 없는 요청의 것이다
+  // 서버는 같은 상태에도 result_type 별로 다른 라벨을 준다(_work) — 상태 코드의 라벨은 접수 요청의 것이다
   const statusLabels = useMemo(() => {
     const labels: Record<string, string> = {};
     for (const request of requests) {
-      if (request.result_type === null || !(request.status in labels)) {
+      if (isFiling(request) || !(request.status in labels)) {
         labels[request.status] = request.status_label;
       }
     }

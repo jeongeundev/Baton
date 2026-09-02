@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { ApiError, getConsentCard, grantConsent, revokeConsent } from "@/lib/api";
-import { agentName } from "@/lib/event-labels";
-import type { ConsentCard as ConsentCardData, GrantedConsent } from "@/types/api";
+import type { ConsentCard as ConsentCardData, ConsentStep, GrantedConsent } from "@/types/api";
+
+// 기관명은 서버가 준 것만 쓴다 — pending step 은 아직 기관이 없고 역할만 있다
+function performer(step: ConsentStep): string {
+  return (step.binding === "resolved" ? step.agent_name : step.role) ?? "";
+}
 
 type Props = {
   sessionId: string;
@@ -71,20 +75,31 @@ export default function ConsentCard({ sessionId, approved, initialCard, onGrante
       {!card && !error && <p className="mt-4 text-sm text-neutral-500">동의 범위를 불러오는 중…</p>}
       {card && <div className="mt-5 space-y-6">
         <section>
-          <h3 className="text-xs font-medium text-neutral-500">선별된 기관</h3>
-          <div className="mt-3 space-y-4">{card.selected.map((selection) => <div key={selection.agent_id} className="border-l-2 border-blue-500 pl-3">
-            <p className="text-sm font-medium text-neutral-200">{selection.name} · {selection.skill_id}</p>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-400">{selection.reason}</p>
-            {selection.depends_on && <p className="mt-1 text-xs text-blue-400">은행A 접수 후 이어 출발</p>}
+          <h3 className="text-xs font-medium text-neutral-500">대응 업무와 수행 기관</h3>
+          <div className="mt-3 space-y-4">{card.steps.map((step) => <div key={step.step_id} className="border-l-2 border-blue-500 pl-3">
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium text-neutral-200">{step.capability_name}</span>
+              <span aria-hidden className="text-neutral-600">→</span>
+              <span className="text-neutral-300">{performer(step)}</span>
+              {step.binding === "pending" && <>
+                <span aria-hidden className="text-neutral-600">→</span>
+                <span className="text-blue-400">실행 중 인증 기관 자동 확정</span>
+              </>}
+            </p>
             <p className="mt-2 text-xs text-neutral-500">전달 필드</p>
-            <ul className="mt-1 flex flex-wrap gap-2">{(card.scope.fields[selection.agent_id] ?? []).map((field) => <li key={field} className="rounded border border-neutral-800 px-2 py-1 font-mono text-xs text-neutral-300">{field}</li>)}</ul>
+            <ul className="mt-1 flex flex-wrap gap-2">{step.fields.map((field) => <li key={field} className="rounded border border-neutral-800 px-2 py-1 font-mono text-xs text-neutral-300">{field}</li>)}</ul>
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs text-neutral-500">위임 근거</summary>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-400">{step.reason}</p>
+              <p className="mt-1 font-mono text-xs text-neutral-500">{step.step_id} · {step.capability} · {step.binding}</p>
+            </details>
           </div>)}</div>
         </section>
         <section>
           <h3 className="text-xs font-medium text-neutral-500">제외된 기관과 사유</h3>
           {card.skipped.length === 0
             ? <p className="mt-2 text-sm text-neutral-500">제외된 기관 없음</p>
-            : <ul className="mt-2 space-y-2">{card.skipped.map((item) => <li key={`${item.agent_id}:${item.skill_id}`} className="text-sm text-neutral-400"><span className="text-neutral-300">{agentName(item.agent_id)}</span> · {item.reason}</li>)}</ul>}
+            : <ul className="mt-2 space-y-2">{card.skipped.map((item) => <li key={item.step_id} className="text-sm text-neutral-400">{item.reason} <span className="font-mono text-xs text-neutral-500">{item.capability}</span></li>)}</ul>}
         </section>
         {!approved && <form onSubmit={(event) => { event.preventDefault(); void approve(); }} className="space-y-6"><fieldset>
           <legend className="text-xs font-medium text-neutral-500">사기 유형</legend>

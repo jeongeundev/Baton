@@ -1,31 +1,24 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 
-import type { MaskedProfile } from "@/types/api";
+import sessionFixture from "@/fixtures/session.json";
+import type { SessionInfo } from "@/types/api";
 
 import ProfileSummary from "./ProfileSummary";
 
-it("서버가 마스킹한 프로필 문자열을 그대로 표시한다", () => {
-  const profile: MaskedProfile = {
-    institution_name: "은행A",
-    holder: {
-      name: "김*현",
-      birth_date: "1991",
-      address: "서울특별시 마포구",
-      phone: "02-1234-****",
-      mobile: "010-1234-****",
-      email: "k**@example.com",
-    },
-    accounts: [{ account_num: "123******4567", prod_name: "입출금통장" }],
-    transaction_count: 8,
-    period: { from_date: "20260527", to_date: "20260825" },
-    fetched_at: "2026-08-25T14:00:00",
-  };
+// step 0 이 서버에서 캡처한 실제 세션 응답이다 — 마스킹은 서버가 하고 화면은 그 문자열을 그대로 쓴다
+const { profile } = sessionFixture as unknown as SessionInfo;
 
+it("서버가 마스킹한 프로필 문자열을 그대로 표시한다", () => {
   render(<ProfileSummary profile={profile} />);
 
-  expect(screen.getByText("김*현 · 1991 · 서울특별시 마포구")).toBeVisible();
-  expect(screen.getByText("02-1234-**** · 010-1234-**** · k**@example.com")).toBeVisible();
-  expect(screen.getByText("123******4567 · 입출금통장")).toBeVisible();
+  const { holder, accounts, period, transaction_count: transactionCount } = profile;
+  expect(screen.getByText(`${holder.name} · ${holder.birth_date} · ${holder.address}`)).toBeVisible();
+  expect(screen.getByText(`${holder.phone} · ${holder.mobile} · ${holder.email}`)).toBeVisible();
+  for (const account of accounts) {
+    expect(screen.getByText(`${account.account_num} · ${account.prod_name}`)).toBeVisible();
+  }
+  expect(screen.getByText(`${period.from_date}–${period.to_date}`)).toBeVisible();
+  expect(screen.getByText(`${transactionCount}건`)).toBeVisible();
   expect(screen.getByText(/허브가 보관하는 것은 이 요약뿐/)).toBeVisible();
 });

@@ -10,19 +10,26 @@ function focusTarget(id: string) {
 export default function Inbox({
   items,
   onOpenPoliceReport,
+  onOpenInputRequest,
 }: {
   items: InboxItem[];
   onOpenPoliceReport: (workId: string) => void;
+  onOpenInputRequest: (workId: string) => void;
 }) {
   const open = (item: InboxItem) => {
-    if (item.type === "police_report" && item.work_id) {
+    if (item.type === "police_report") {
       onOpenPoliceReport(item.work_id);
       queueMicrotask(() => focusTarget(`police-report-${item.work_id}`));
       return;
     }
+    if (item.type === "input_required") {
+      onOpenInputRequest(item.work_id);
+      queueMicrotask(() => focusTarget(`input-request-${item.work_id}`));
+      return;
+    }
     if (item.type === "consent") focusTarget("consent-card");
     else if (item.type === "mandate") focusTarget("mandate-card");
-    else if (item.work_id) focusTarget(`work-${item.work_id}`);
+    else focusTarget(`work-${item.work_id}`);
   };
 
   return (
@@ -31,11 +38,12 @@ export default function Inbox({
         <h2 id="inbox-title" className="text-sm font-medium text-white">인박스</h2>
         {items.length === 0 ? <p className="text-sm text-neutral-500">지금 필요한 판단이 없다</p> : items.map((item, index) => (
           <button
-            key={`${item.type}-${item.work_id ?? index}`}
+            key={`${item.type}-${"work_id" in item ? item.work_id : index}`}
             type="button"
             onClick={() => open(item)}
-            className="rounded-lg border border-neutral-800 bg-[#141414] px-3 py-2 text-left text-xs text-neutral-300 hover:border-neutral-700"
+            className={`rounded-lg border bg-[#141414] px-3 py-2 text-left text-xs text-neutral-300 hover:border-neutral-700 ${item.type === "input_required" ? "border-blue-900/70" : "border-neutral-800"}`}
           >
+            {item.type === "input_required" && <span className="mr-2 text-blue-400">추가 확인 요청</span>}
             {item.title}
             {item.type === "deadline" && item.due_at && <span className="ml-2 tabular-nums text-red-400">{item.due_at} · {remainingLabel(item.due_at)}</span>}
           </button>
