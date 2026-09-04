@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import journeyFixture from "@/fixtures/events.json";
+import { readString } from "@/lib/detail";
 import { EVENT_TYPES } from "@/lib/event-labels";
 import type { AuditEvent } from "@/types/api";
 
@@ -115,8 +116,13 @@ describe("ActivityPanel", () => {
     panel(journey);
 
     expect(within(row("은행A")).getByText("웨이브 0")).toBeVisible();
-    expect(within(progress()).getByText("BANKA-20260902-0001")).toBeVisible();
-    expect(within(progress()).getByText("BANKB-20260902-0001")).toBeVisible();
+    // 접수번호는 채번일이 들어가 픽스처를 다시 캡처하면 바뀐다 — 값을 여기 적지 않는다
+    for (const prefix of ["BANKA", "BANKB"]) {
+      const issued = journey
+        .map((event) => readString(event.detail, "receipt_number"))
+        .find((value) => value?.startsWith(prefix))!;
+      expect(within(progress()).getByText(issued)).toBeVisible();
+    }
   });
 
   it("접수번호를 이어받은 기관 앞에 바통 장면을 그린다", () => {

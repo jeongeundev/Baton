@@ -10,6 +10,7 @@ import type {
   IssuedMandate,
   Mandate,
   Meta,
+  Network,
   RegisteredAgent,
   RegistrationResult,
   ResumeResult,
@@ -34,6 +35,11 @@ export class ApiError extends Error {
 
 export function apiBase(): string {
   return (process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000").replace(/\/$/, "");
+}
+
+export function getNetwork(sessionId?: string | null): Promise<Network> {
+  const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : "";
+  return request<Network>(`/network${query}`);
 }
 
 export function eventsUrl(sessionId: string): string {

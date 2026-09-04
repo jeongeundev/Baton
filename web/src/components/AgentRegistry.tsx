@@ -3,10 +3,10 @@
 import { useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 
-import { ApiError, apiBase, registerAgent } from "@/lib/api";
+import { ApiError, apiBase, getNetwork, registerAgent } from "@/lib/api";
 import { readString } from "@/lib/detail";
 import { eventLabel } from "@/lib/event-labels";
-import type { AuditEvent, RegisteredAgent } from "@/types/api";
+import type { AuditEvent, Network, RegisteredAgent } from "@/types/api";
 
 type Props = {
   sessionId: string;
@@ -18,6 +18,25 @@ type Props = {
 // 등록 시도는 최근 것만 짧게 — 전체 이력은 사용자 보드의 활동 패널이 갖는다
 const HISTORY_LIMIT = 5;
 
+/** 방금 등록한 기관이 채운 자리를 서버 판정에서 읽는다 — 화면이 능력을 스스로 대조하지 않는다. */
+async function joinedWorkflows(sessionId: string, agentId: string) {
+  let network: Network;
+  try {
+    network = await getNetwork(sessionId);
+  } catch {
+    return [];
+  }
+  return network.workflows.flatMap((workflow) =>
+    workflow.steps
+      .filter((step) => step.agents.some((agent) => agent.id === agentId))
+      .map((step) => ({
+        workflow: workflow.title,
+        capability: step.capability_name,
+        executable: workflow.executable,
+      })),
+  );
+}
+
 export default function AgentRegistry({
   sessionId,
   agents,
@@ -27,6 +46,8 @@ export default function AgentRegistry({
   const [cardUrl, setCardUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
+  // 등록의 효과 — 이 기관이 어느 업무의 어느 자리를 채웠는가. 판정은 서버가 한다
+  const [joined, setJoined] = useState<Array<{ workflow: string; capability: string; executable: boolean }>>([]);
   const [error, setError] = useState<{ code?: string; reason: string } | null>(null);
   const registrationEvents = events
     .filter((event) => (
@@ -40,6 +61,7 @@ export default function AgentRegistry({
     setBusy(true);
     setSuccess(null);
     setError(null);
+    setJoined([]);
     try {
       const result = await registerAgent(sessionId, cardUrl);
       if (!result.accepted) {
@@ -48,6 +70,7 @@ export default function AgentRegistry({
       }
       setCardUrl("");
       setSuccess(`${result.agent.name} 등록 완료`);
+      setJoined(await joinedWorkflows(sessionId, result.agent.id));
       onRegistered();
     } catch (caught) {
       setError({ reason: caught instanceof ApiError ? caught.reason : "에이전트를 등록하지 못했습니다" });
@@ -110,7 +133,16 @@ export default function AgentRegistry({
             에이전트 등록
           </button>
         </form>
-        {success && <p role="status" className="mt-4 text-sm text-green-400">{success}</p>}
+        {success && <div role="status" className="mt-4 space-y-2">
+          <p className="text-sm text-green-400">{success}</p>
+          {joined.length > 0 && <ul className="space-y-1">
+            {joined.map((item) => <li key={`${item.workflow}-${item.capability}`} className="text-sm text-neutral-300">
+              이제 <span className="text-white">{item.workflow}</span>의{" "}
+              <span className="text-white">{item.capability}</span> 자리를 맡습니다
+              {item.executable && <span className="ml-2 rounded-md border border-emerald-900 bg-emerald-950 px-2 py-0.5 text-xs text-emerald-300">이 업무가 실행 가능해졌습니다</span>}
+            </li>)}
+          </ul>}
+        </div>}
         {error && <div role="alert" className="mt-4 text-sm text-red-400">
           {error.code && <p className="font-mono">{error.code}</p>}
           <p className="mt-1">{error.reason}</p>

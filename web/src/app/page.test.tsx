@@ -1,30 +1,43 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, startSession } from "@/lib/api";
+import networkFixture from "@/fixtures/network.json";
+import { ApiError, getNetwork, startSession } from "@/lib/api";
+import type { Network } from "@/types/api";
 
 import Page from "./page";
 
 const push = vi.fn();
+const network = networkFixture as unknown as Network;
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
-  return { ...actual, startSession: vi.fn() };
+  return { ...actual, getNetwork: vi.fn(), startSession: vi.fn() };
 });
 
-describe("랜딩 온보딩", () => {
+const START_LABEL = "마이데이터 연결하고 확인하기";
+
+describe("랜딩", () => {
   beforeEach(() => {
     localStorage.clear();
     push.mockReset();
     vi.mocked(startSession).mockReset();
+    vi.mocked(getNetwork).mockReset().mockResolvedValue(network);
   });
 
-  it("동의 전에는 세션 시작 버튼을 비활성화한다", () => {
+  it("세션 없이 네트워크를 먼저 보여준다", async () => {
     render(<Page />);
 
-    expect(screen.getByRole("button", { name: "동의하고 테스트 계정으로 시작" })).toBeDisabled();
+    expect(await screen.findByRole("article", { name: "자동이체 출금계좌 이동" })).toBeInTheDocument();
+    expect(vi.mocked(getNetwork)).toHaveBeenCalledWith(null);
+  });
+
+  it("동의 전에는 마이데이터 연결 버튼을 비활성화한다", () => {
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: START_LABEL })).toBeDisabled();
   });
 
   it("동의 후 세션을 시작하고 해당 세션으로 이동한다", async () => {
@@ -36,7 +49,7 @@ describe("랜딩 온보딩", () => {
     render(<Page />);
 
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "동의하고 테스트 계정으로 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
 
     await waitFor(() => expect(startSession).toHaveBeenCalledOnce());
     expect(localStorage.getItem("baton.session_id")).toBe("session-1");
@@ -50,9 +63,20 @@ describe("랜딩 온보딩", () => {
     render(<Page />);
 
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "동의하고 테스트 계정으로 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("마이데이터 연결에 실패했습니다");
-    expect(screen.getByRole("button", { name: "동의하고 테스트 계정으로 시작" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: START_LABEL })).toBeEnabled();
+  });
+
+  it("세션이 있으면 그 세션이 등록한 기관까지 포함해 네트워크를 읽는다", async () => {
+    localStorage.setItem("baton.session_id", "session-9");
+    render(<Page />);
+
+    await waitFor(() => expect(vi.mocked(getNetwork)).toHaveBeenCalledWith("session-9"));
+    expect(screen.getByRole("link", { name: "진행 중인 업무 이어보기" })).toHaveAttribute(
+      "href",
+      "/session/session-9",
+    );
   });
 });

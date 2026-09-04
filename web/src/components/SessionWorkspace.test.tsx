@@ -269,12 +269,12 @@ describe("세션 작업 공간", () => {
 
     render(<SessionWorkspace sessionId={sessionId} />);
 
-    expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "기관 위임 완료" })).toBeVisible();
     fireEvent.change(screen.getByRole("textbox", { name: "허브에 질문" }), { target: { value: "상태는?" } });
     fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
 
     expect(await screen.findByText(/API 키가 없어 질문 기능만 꺼져 있습니다/)).toBeVisible();
-    expect(screen.getByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "기관 위임 완료" })).toBeVisible();
   });
 
   it("동의를 승인하면 화면이 문구를 조립하지 않고 서버 인박스를 다시 읽는다", async () => {
@@ -421,8 +421,8 @@ describe("세션 작업 공간", () => {
     expect(screen.getByText(new RegExp(`같은 A2A task ${taskId} 재개$`))).toBeVisible();
 
     // ⑩ completed — 접수 기관 수와 접수번호가 완료 요약에 남고, 열려 있던 판단 카드는 닫힌다
-    expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
-    expect(screen.getByText(`접수된 기관 ${new Set(receiptedWorks.map((item) => item.agent_id)).size}곳`)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "기관 위임 완료" })).toBeVisible();
+    expect(screen.getByText(`처리한 기관 ${new Set(receiptedWorks.map((item) => item.agent_id)).size}곳`)).toBeVisible();
     expect(screen.getByText(`접수번호 ${receiptedWorks.length}개`)).toBeVisible();
     for (const item of receiptedWorks) {
       expect(screen.getAllByText(String(item.detail.receipt_number)).length).toBeGreaterThan(0);
@@ -511,7 +511,7 @@ describe("세션 작업 공간", () => {
     expect(within(progress()).getByText("은행A → 은행B 접수번호 중계")).toBeVisible();
 
     // ⑥ 완료 — 두 기관의 접수번호가 완료 요약에 남는다
-    expect(await screen.findByRole("heading", { name: "긴급 대응 실행 완료" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "기관 위임 완료" })).toBeVisible();
     const transferReceipts = transferWorks.filter(
       (item) => item.kind === "delegation" && typeof item.detail.receipt_number === "string",
     );

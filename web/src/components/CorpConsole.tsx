@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
-import { ApiError, getSession, listAgents, listRequests } from "@/lib/api";
+import { ApiError, getSession, listAgents, listRequests, startSession } from "@/lib/api";
 import { latestRelatedEventId } from "@/lib/corp-events";
-import { clearSessionId, loadSessionId } from "@/lib/session-storage";
+import { clearSessionId, loadSessionId, saveSessionId } from "@/lib/session-storage";
 import { useEvents } from "@/lib/useEvents";
 import type { CompanyRequest, RegisteredAgent } from "@/types/api";
 import type { CorpTabId } from "@/types/corp";
@@ -30,16 +30,30 @@ function EmptyTab({ message }: { message: string }): ReactElement {
   );
 }
 
-function SessionGuide(): ReactElement {
+type GuideProps = { onStart: () => void; busy: boolean; error: string | null };
+
+// 기관은 마이데이터에 동의할 일이 없다 — 여기서 바로 콘솔을 연다. 다만 이 데모는 등록의
+// 효과를 사용자 화면에서 확인할 수 있어야 하므로 양쪽이 세션 하나를 공유한다.
+function SessionGuide({ onStart, busy, error }: GuideProps): ReactElement {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <section className="max-w-2xl rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h1 className="text-lg font-semibold text-white">데모 세션을 먼저 시작해 주세요</h1>
+        <h1 className="text-lg font-semibold text-white">기업 콘솔</h1>
         <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-          기업 콘솔은 사용자 데모와 같은 세션의 등록 기관과 요청을 보여줍니다.
+          기관으로 에이전트를 등록하고, 다른 기관이 보낸 요청을 받습니다. 이 데모는 기업과
+          사용자가 세션 하나를 공유해서, 등록의 효과를 사용자 화면에서 바로 확인할 수 있습니다.
         </p>
-        <Link href="/" className="mt-5 inline-block rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200">
-          데모 세션 시작하기
+        {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
+        <button
+          type="button"
+          onClick={onStart}
+          disabled={busy}
+          className="mt-5 rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
+        >
+          {busy ? "여는 중…" : "콘솔 열기"}
+        </button>
+        <Link href="/" className="ml-4 text-sm text-blue-400 hover:text-blue-300">
+          네트워크 보기 →
         </Link>
       </section>
     </main>
@@ -159,6 +173,21 @@ export default function CorpConsole(): ReactElement {
   const [sessionId, setSessionId] = useState<string | null>(() => loadSessionId());
   const [validatedSessionId, setValidatedSessionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  async function openConsole(): Promise<void> {
+    setStarting(true);
+    setError(null);
+    try {
+      const started = await startSession();
+      saveSessionId(started.session_id);
+      setSessionId(started.session_id);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.reason : "콘솔을 열지 못했습니다");
+    } finally {
+      setStarting(false);
+    }
+  }
 
   useEffect(() => {
     if (!sessionId) return;
@@ -181,7 +210,7 @@ export default function CorpConsole(): ReactElement {
     };
   }, [sessionId]);
 
-  if (!sessionId) return <SessionGuide />;
+  if (!sessionId) return <SessionGuide onStart={() => void openConsole()} busy={starting} error={error} />;
   if (error) return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-red-400" role="alert">{error}</main>;
   if (validatedSessionId !== sessionId) {
     return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-neutral-400">기업 콘솔을 불러오는 중…</main>;

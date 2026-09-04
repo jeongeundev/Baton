@@ -28,11 +28,11 @@ describe("CorpConsole", () => {
     eventFeed.connected = false;
   });
 
-  it("세션 ID가 없으면 세션 시작 안내와 랜딩 링크를 보여준다", () => {
+  it("세션 ID가 없으면 콘솔을 여기서 바로 열 수 있게 한다", () => {
     render(<CorpConsole />);
 
-    expect(screen.getByText(/데모 세션을 먼저 시작/)).toBeVisible();
-    expect(screen.getByRole("link", { name: "데모 세션 시작하기" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("button", { name: "콘솔 열기" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "네트워크 보기 →" })).toHaveAttribute("href", "/");
     expect(startSession).not.toHaveBeenCalled();
   });
 
@@ -66,7 +66,7 @@ describe("CorpConsole", () => {
 
     render(<CorpConsole />);
 
-    expect(await screen.findByText(/데모 세션을 먼저 시작/)).toBeVisible();
+    expect(await screen.findByRole("button", { name: "콘솔 열기" })).toBeVisible();
     expect(window.localStorage.getItem("baton.session_id")).toBeNull();
   });
 
