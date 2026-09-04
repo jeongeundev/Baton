@@ -189,3 +189,18 @@ async def test_transfer_in_records_the_requesting_bank_and_its_receipt(executor)
 
     assert data["requester"]["institution"] == "은행A"
     assert data["requester"]["receipt_number"] == "BANKA-20260902-0001"
+
+
+async def test_transfer_in_actually_registers_the_autopays(executor):
+    """등록은 접수로 끝나지 않는다 — 이 은행이 실제로 자동이체를 넘겨받아 보유한다."""
+    first = await executor.handle("transfer_in_autopay", FULL_TRANSFER_IN)
+
+    assert first["accepted"] is True
+    assert first["registered_count"] == 3
+    assert first["autopay_total"] == 1
+
+    second = await executor.handle("transfer_in_autopay", FULL_TRANSFER_IN)
+
+    # 같은 신청인의 두 번째 이동도 접수된다 — 다른 은행에서 또 옮겨올 수 있기 때문이다
+    assert second["accepted"] is True
+    assert second["autopay_total"] == 2

@@ -11,6 +11,9 @@ class Capability:
     fields_vocab: frozenset[str]
     receipt_key: str | None
     result_type: str
+    # 위임이 끝난 뒤 화면에 남길 (응답 키, 라벨). 접수번호가 "요청했다"의 증거라면 이쪽은
+    # "실제로 바뀌었다"의 증거다 — 기관이 응답에 담아 준 값만 쓴다.
+    outcome: tuple[tuple[str, str], ...] = ()
 
 
 class UnknownCapability(Exception):
@@ -110,6 +113,7 @@ CAPABILITIES: dict[str, Capability] = {
         ),
         receipt_key="receipt_number",
         result_type="filing",
+        outcome=(("remaining_count", "해지 후 이 계좌에 남은 자동이체"),),
     ),
     "transfer_in_autopay": Capability(
         id="transfer_in_autopay",
@@ -128,6 +132,10 @@ CAPABILITIES: dict[str, Capability] = {
         ),
         receipt_key="receipt_number",
         result_type="registration",
+        outcome=(
+            ("registered_count", "넘겨받아 등록한 자동이체"),
+            ("autopay_total", "이 은행이 보유하게 된 자동이체"),
+        ),
     ),
     "register_identity_theft_block": Capability(
         id="register_identity_theft_block",

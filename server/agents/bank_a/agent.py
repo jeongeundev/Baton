@@ -5,6 +5,7 @@
 """
 
 import json
+from copy import deepcopy
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
@@ -23,7 +24,23 @@ DESCRIPTION = "피해자 계좌의 이상거래를 확인하고 피해구제 신
 RECEIPT_PREFIX = "BANKA"
 
 _DATA = json.loads((Path(__file__).parent / "data" / "accounts.json").read_text(encoding="utf-8"))
-_AUTOPAY = json.loads((Path(__file__).parent / "data" / "autopay.json").read_text(encoding="utf-8"))
+
+# 자동이체는 이 은행이 **실제로 바꾸는** 상태다 — 해지를 접수만 하고 목록을 그대로 두면
+# "에이전트가 일을 했다"는 주장이 성립하지 않는다. 원본은 읽기 전용으로 두고 사본을 고친다.
+_AUTOPAY_ORIGIN = json.loads(
+    (Path(__file__).parent / "data" / "autopay.json").read_text(encoding="utf-8")
+)
+_AUTOPAY = deepcopy(_AUTOPAY_ORIGIN)
+
+
+def reset_demo_state() -> None:
+    """데모 세션이 시작될 때 이 은행의 계좌 상태를 처음으로 되돌린다.
+
+    실제 은행에는 없는 동작이다. 데모에서는 심사자가 여러 번·여러 명이 같은 합성 고객으로
+    같은 업무를 해보므로, 앞선 실행이 남긴 해지 결과가 다음 심사자의 화면을 비우면 안 된다.
+    """
+    global _AUTOPAY
+    _AUTOPAY = deepcopy(_AUTOPAY_ORIGIN)
 
 # 시행령 제3조제2항 전단 — 전화·구술 신청 시 금융회사가 확인해야 하는 항목
 REQUIRED_CLAIM_FIELDS = (
@@ -387,9 +404,18 @@ class BankAExecutor(BatonAgentExecutor):
                 "rejected_reason": "신청인 명의의 출금계좌를 이 은행에서 찾지 못했다",
             }
 
-        autopay = account["autopay"]
+        autopay = list(account["autopay"])
+        if not autopay:
+            return {
+                "accepted": False,
+                "account_found": True,
+                "rejected_reason": "이 출금계좌에 해지할 자동이체가 없다",
+            }
+
         termination = _AUTOPAY["termination"]
         received_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        # 접수와 동시에 해지한다 — 이 줄이 없으면 다음 조회에 같은 자동이체가 그대로 남는다
+        account["autopay"] = []
         return {
             "accepted": True,
             "receipt_number": self._issue_receipt_number(),
@@ -406,6 +432,8 @@ class BankAExecutor(BatonAgentExecutor):
                 "count": len(autopay),
                 "monthly_total_krw": sum(item["amount_krw"] for item in autopay),
             },
+            # 해지 뒤 이 계좌에 남은 자동이체 — 접수만 한 것이 아님을 요청자가 대조할 수 있다
+            "remaining_count": len(account["autopay"]),
             "termination": {
                 "scheduled_at": (
                     date.today() + timedelta(days=termination["lead_days"])

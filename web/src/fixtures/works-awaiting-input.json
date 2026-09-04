@@ -1,8 +1,8 @@
 {
   "items": [
     {
-      "id": "f2851dc57c78407099d74cb8d922fa93",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "d759c75535164f3eab043d31d0a29af7",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "diagnosis",
       "title": "자동이체 출금계좌를 옮길 수 있다",
       "status": "diagnosed",
@@ -19,19 +19,19 @@
             "name": "월세",
             "amount_krw": 650000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-26T07:30:00"
+            "last_withdrawn_at": "2026-08-29T07:30:00"
           },
           {
             "name": "카드대금",
             "amount_krw": 340000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-19T08:10:00"
+            "last_withdrawn_at": "2026-08-22T08:10:00"
           },
           {
             "name": "통신요금",
             "amount_krw": 128000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-21T07:35:00"
+            "last_withdrawn_at": "2026-08-24T07:35:00"
           }
         ],
         "source_account": {
@@ -40,20 +40,20 @@
           "account_masked": "110******8901"
         },
         "period": {
-          "from_date": "20260604",
-          "to_date": "20260902"
+          "from_date": "20260607",
+          "to_date": "20260905"
         },
         "workflow_id": "account_transfer"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "account_transfer",
       "result_type": null,
       "status_label": "진단됨"
     },
     {
-      "id": "941dffa3d9fd4c5a82540f0d6a9f3535",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "e34d9bcdf9284a3aa199003f49d8fd2d",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "diagnosis",
       "title": "⚠ 이상거래 의심",
       "status": "diagnosed",
@@ -65,7 +65,7 @@
         "actionable": true,
         "suspicious": true,
         "transaction": {
-          "occurred_at": "2026-09-02T14:02:00",
+          "occurred_at": "2026-09-05T14:02:00",
           "amount_krw": 4980000,
           "channel": "인터넷뱅킹",
           "counterparty_masked": "박*훈"
@@ -84,8 +84,8 @@
             "label": "조회 기간에 처음 나타난 이체 상대",
             "evidence": {
               "period": {
-                "from_date": "20260604",
-                "to_date": "20260902"
+                "from_date": "20260607",
+                "to_date": "20260905"
               }
             }
           },
@@ -100,7 +100,7 @@
             "id": "same_day",
             "label": "오늘 발생",
             "evidence": {
-              "occurred_at": "2026-09-02T14:02:00"
+              "occurred_at": "2026-09-05T14:02:00"
             }
           }
         ],
@@ -109,22 +109,22 @@
           "withdrawal_median_krw": 180000,
           "reviewed_count": 23,
           "period": {
-            "from_date": "20260604",
-            "to_date": "20260902"
+            "from_date": "20260607",
+            "to_date": "20260905"
           }
         },
         "confidence": "high",
         "workflow_id": "fraud_emergency"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": null,
       "status_label": "진단됨"
     },
     {
-      "id": "3583d7d1be7a494285021639c9c9706b",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "36b1598f58e04299b06522f3fcac7555",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "police_report",
       "title": "경찰 신고(112) — 접수번호 입력 필요",
       "status": "in_progress",
@@ -134,15 +134,15 @@
         "contact": "112",
         "report_number_required": true
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": null,
       "status_label": "대응중"
     },
     {
-      "id": "89c14cd1ff634e62abd0e7ae9cb4633d",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "1eca712ffa2d4eff97625137cc1241a3",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "delegation",
       "title": "은행A (주거래·송금 은행) — 피해구제 신청 접수",
       "status": "filed",
@@ -153,19 +153,19 @@
         "capability": "file_relief_claim",
         "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
         "wave": 0,
-        "receipt_number": "BANKA-20260902-0001",
+        "receipt_number": "BANKA-20260905-0001",
         "elapsed_ms": 14,
         "result_type": "filing"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": "filing",
       "status_label": "접수됨"
     },
     {
-      "id": "78428adcb5a34357b473991228f3f813",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "20b137d21c8446a1bb3d5b15f94d2ba8",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "delegation",
       "title": "금융감독원 피해구제 — 피해구제 신청 초안 작성",
       "status": "filed",
@@ -177,18 +177,18 @@
         "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
         "wave": 0,
         "receipt_number": null,
-        "elapsed_ms": 14,
+        "elapsed_ms": 15,
         "result_type": "draft_received"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": "draft_received",
       "status_label": "초안 수령"
     },
     {
-      "id": "36080bec073c476092642c5cdedbeec9",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "7edc5829a8754e92832882e79f038bd1",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "delegation",
       "title": "명의보호 통합 창구 (데모용 가상 기관) — 명의도용 차단 등록",
       "status": "awaiting_input",
@@ -206,24 +206,24 @@
           "purpose": "차단 등록 결과와 해제 절차를 등기로 통지한다 — 이동전화 회선이 이미 도용됐을 수 있어 문자로만 통지할 수 없다"
         }
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": null,
       "status_label": "추가 확인 대기"
     },
     {
-      "id": "32612a738d6c46d1b5f9cd2dab71b12e",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "60ab586fc9954c62aee4120ab60740f0",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "deadline",
       "title": "피해구제 서면 서류 제출",
       "status": "in_progress",
       "agent_id": null,
-      "due_at": "2026-09-07",
+      "due_at": "2026-09-09",
       "detail": {
         "spec_id": "T1",
         "basis": "피해구제를 신청한 날",
-        "basis_date": "2026-09-02",
+        "basis_date": "2026-09-05",
         "days": 3,
         "unit": "business_days",
         "legal_basis": "시행령 제3조제2항 후단",
@@ -231,15 +231,15 @@
         "holidays_considered": false,
         "source_agent_id": "bank-a"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": null,
       "result_type": null,
       "status_label": "대응중"
     },
     {
-      "id": "4cf25def9e6e44a9a42a9bdedbdd155e",
-      "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+      "id": "8be6a6dbfe81498a8eb36039937e9559",
+      "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
       "kind": "delegation",
       "title": "은행B (입금·사기이용계좌 은행) — 사기계좌 지급정지 요청",
       "status": "filed",
@@ -250,12 +250,12 @@
         "capability": "suspend_fraud_account",
         "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
         "wave": 1,
-        "receipt_number": "BANKB-20260902-0001",
+        "receipt_number": "BANKB-20260905-0001",
         "elapsed_ms": 2,
         "result_type": "filing"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:30+09:00",
+      "updated_at": "2026-09-05T02:42:30+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": "filing",
       "status_label": "접수됨"

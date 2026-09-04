@@ -5,6 +5,7 @@
 """
 
 import json
+from copy import deepcopy
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -25,9 +26,18 @@ RECEIPT_PREFIX = "BANKB"
 _DATA = json.loads(
     (Path(__file__).parent / "data" / "suspect_accounts.json").read_text(encoding="utf-8")
 )
-_TRANSFER = json.loads(
+# 계좌이동으로 넘겨받은 자동이체는 이 은행이 **실제로 갖게 되는** 상태다 — 등록을 접수만 하고
+# 아무것도 만들지 않으면 "옮겨졌다"는 말의 근거가 없다. 원본은 두고 사본을 고친다.
+_TRANSFER_ORIGIN = json.loads(
     (Path(__file__).parent / "data" / "transfer_customers.json").read_text(encoding="utf-8")
 )
+_TRANSFER = deepcopy(_TRANSFER_ORIGIN)
+
+
+def reset_demo_state() -> None:
+    """데모 세션이 시작될 때 이 은행이 넘겨받은 자동이체를 지운다 (은행A 와 같은 이유)."""
+    global _TRANSFER
+    _TRANSFER = deepcopy(_TRANSFER_ORIGIN)
 
 # 요청이 성립하기 위한 최소 항목 — requester_institution 이 없으면 요청 주체가 금융회사가 아니다
 REQUIRED_REQUEST_FIELDS = ("requester_institution", "target_account", "request_reason")
@@ -279,6 +289,17 @@ class BankBExecutor(BatonAgentExecutor):
         summary = payload["autopay_summary"]
         registration = _TRANSFER["registration"]
         received_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        # 접수와 동시에 등록한다. 개별 자동이체 내역은 넘어오지 않으므로(ADR-004) 이 은행이
+        # 갖는 것은 요청 주체·접수번호와 건수·합계다 — 실제 계좌이동에서도 그 이상은 오지 않는다
+        customer.setdefault("inbound_autopay", []).append(
+            {
+                "from_institution": payload["requester_institution"],
+                "from_receipt_number": payload["requester_receipt_number"],
+                "count": summary["count"],
+                "monthly_total_krw": summary["monthly_total_krw"],
+                "registered_at": received_at,
+            }
+        )
         return {
             "accepted": True,
             "receipt_number": self._issue_receipt_number(),
@@ -297,6 +318,8 @@ class BankBExecutor(BatonAgentExecutor):
             },
             "registered_count": summary["count"],
             "monthly_total_krw": summary["monthly_total_krw"],
+            # 이 계좌가 지금 보유한 자동이체 총 건수 — 등록이 실제로 남았음을 대조할 수 있다
+            "autopay_total": len(customer["inbound_autopay"]),
             "effective_from": (
                 date.today() + timedelta(days=registration["lead_days"])
             ).isoformat(),

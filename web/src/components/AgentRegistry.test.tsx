@@ -1,17 +1,18 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import journeyFixture from "@/fixtures/events.json";
 import registrationRejectedFixture from "@/fixtures/registration-rejected.json";
+import networkAfterFixture from "@/fixtures/network-after-registration.json";
 import registryFixture from "@/fixtures/registry.json";
-import { registerAgent } from "@/lib/api";
-import type { AuditEvent, RegisteredAgent } from "@/types/api";
+import { getNetwork, registerAgent } from "@/lib/api";
+import type { AuditEvent, Network, RegisteredAgent } from "@/types/api";
 
 import AgentRegistry from "./AgentRegistry";
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
-  return { ...actual, registerAgent: vi.fn() };
+  return { ...actual, getNetwork: vi.fn(), registerAgent: vi.fn() };
 });
 
 // step 0 이 서버에서 캡처한 레지스트리·등록 거부 응답과 감사 이벤트다
@@ -21,6 +22,9 @@ const seeded = agents.find((agent) => agent.scope === "global")!;
 const registered = agents.find((agent) => agent.scope === "session")!;
 const rejection = registrationRejectedFixture as { accepted: false; reason_code: string; reason: string };
 const rejectedEvent = journey.find((event) => event.type === "agent_registration_rejected")!;
+// 명의보호가 등록된 뒤의 네트워크 — 등록이 어떤 업무를 성립시키는지가 여기 있다
+const networkAfter = networkAfterFixture as unknown as Network;
+const joined = networkAfter.agents.find((agent) => agent.id === "credit-guard")!;
 
 function renderRegistry(events: AuditEvent[] = [], onRegistered = vi.fn()) {
   render(
@@ -36,6 +40,22 @@ function renderRegistry(events: AuditEvent[] = [], onRegistered = vi.fn()) {
 
 describe("AgentRegistry", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("등록에 성공하면 그 기관이 참여하게 된 업무를 알려준다", async () => {
+    vi.mocked(registerAgent).mockResolvedValue({ accepted: true, agent: { ...registered, id: joined.id, name: joined.name } });
+    vi.mocked(getNetwork).mockResolvedValue(networkAfter);
+    renderRegistry();
+
+    fireEvent.change(screen.getByLabelText(/Agent Card URL/), {
+      target: { value: "https://baton.test/agents/credit-guard" },
+    });
+    fireEvent.submit(screen.getByRole("button", { name: "에이전트 등록" }));
+
+    const status = await screen.findByRole("status");
+    expect(within(status).getByText("보이스피싱 긴급 대응")).toBeVisible();
+    expect(within(status).getByText("명의도용 차단 등록")).toBeVisible();
+    expect(within(status).getByText("이 업무가 실행 가능해졌습니다")).toBeVisible();
+  });
 
   it("등록된 에이전트 정보와 범위 배지를 표시한다", () => {
     renderRegistry();

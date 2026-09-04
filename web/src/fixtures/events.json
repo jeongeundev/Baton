@@ -1,8 +1,8 @@
 [
   {
     "id": 4,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "mydata_received",
     "work_id": null,
@@ -12,8 +12,8 @@
       "account_count": 2,
       "transaction_count": 26,
       "period": {
-        "from_date": "20260604",
-        "to_date": "20260902"
+        "from_date": "20260607",
+        "to_date": "20260905"
       },
       "received_fields": {
         "holder": [
@@ -47,8 +47,8 @@
   },
   {
     "id": 5,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "session_started",
     "work_id": null,
@@ -95,11 +95,11 @@
   },
   {
     "id": 6,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "f2851dc57c78407099d74cb8d922fa93",
+    "work_id": "d759c75535164f3eab043d31d0a29af7",
     "detail": {
       "kind": "diagnosis",
       "title": "자동이체 출금계좌를 옮길 수 있다",
@@ -108,11 +108,11 @@
   },
   {
     "id": 7,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "diagnosed",
-    "work_id": "f2851dc57c78407099d74cb8d922fa93",
+    "work_id": "d759c75535164f3eab043d31d0a29af7",
     "detail": {
       "workflow_id": "account_transfer",
       "title": "자동이체 출금계좌를 옮길 수 있다",
@@ -122,11 +122,11 @@
   },
   {
     "id": 8,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "941dffa3d9fd4c5a82540f0d6a9f3535",
+    "work_id": "e34d9bcdf9284a3aa199003f49d8fd2d",
     "detail": {
       "kind": "diagnosis",
       "title": "⚠ 이상거래 의심",
@@ -135,11 +135,11 @@
   },
   {
     "id": 9,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "diagnosed",
-    "work_id": "941dffa3d9fd4c5a82540f0d6a9f3535",
+    "work_id": "e34d9bcdf9284a3aa199003f49d8fd2d",
     "detail": {
       "workflow_id": "fraud_emergency",
       "title": "⚠ 이상거래 의심",
@@ -149,8 +149,8 @@
   },
   {
     "id": 10,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,
@@ -194,8 +194,8 @@
   },
   {
     "id": 11,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "discovery_pending",
     "work_id": null,
@@ -208,8 +208,8 @@
   },
   {
     "id": 12,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "corp",
     "type": "agent_registration_rejected",
     "work_id": null,
@@ -223,8 +223,8 @@
   },
   {
     "id": 13,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "corp",
     "type": "agent_registered",
     "work_id": null,
@@ -242,8 +242,8 @@
   },
   {
     "id": 14,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,
@@ -288,8 +288,8 @@
   },
   {
     "id": 15,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "discovery_pending",
     "work_id": null,
@@ -302,8 +302,8 @@
   },
   {
     "id": 16,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,
@@ -348,8 +348,8 @@
   },
   {
     "id": 17,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "discovery_pending",
     "work_id": null,
@@ -362,13 +362,13 @@
   },
   {
     "id": 18,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "user",
     "type": "consent_granted",
     "work_id": null,
     "detail": {
-      "consent_id": "a6437c6d-c56c-4eac-97d1-45e1f9c264fd",
+      "consent_id": "a4f40901-b756-451e-b580-178e067f27a4",
       "workflow_id": "fraud_emergency",
       "steps": [
         "relief_claim",
@@ -434,11 +434,11 @@
   },
   {
     "id": 19,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "3583d7d1be7a494285021639c9c9706b",
+    "work_id": "36b1598f58e04299b06522f3fcac7555",
     "detail": {
       "kind": "police_report",
       "title": "경찰 신고(112) — 접수번호 입력 필요",
@@ -447,26 +447,26 @@
   },
   {
     "id": 20,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "user",
     "type": "mandate_issued",
     "work_id": null,
     "detail": {
-      "mandate_id": "4e27300d-4f39-409e-8a10-2d9a22c87f81",
+      "mandate_id": "6b9e77cd-66af-4dcf-97d0-6396935d6eda",
       "grants": {
         "relief_claim": "file_relief_claim",
         "relief_draft": "draft_relief_application",
         "identity_block": "register_identity_theft_block",
         "suspend": "suspend_fraud_account"
       },
-      "expires_at": "2026-09-02T23:55:28+09:00"
+      "expires_at": "2026-09-05T03:12:30+09:00"
     }
   },
   {
     "id": 21,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,
@@ -511,8 +511,8 @@
   },
   {
     "id": 22,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "discovery_pending",
     "work_id": null,
@@ -525,11 +525,11 @@
   },
   {
     "id": 23,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "89c14cd1ff634e62abd0e7ae9cb4633d",
+    "work_id": "1eca712ffa2d4eff97625137cc1241a3",
     "detail": {
       "kind": "delegation",
       "title": "은행A (주거래·송금 은행) — 피해구제 신청 접수",
@@ -538,11 +538,11 @@
   },
   {
     "id": 24,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_started",
-    "work_id": "89c14cd1ff634e62abd0e7ae9cb4633d",
+    "work_id": "1eca712ffa2d4eff97625137cc1241a3",
     "detail": {
       "step_id": "relief_claim",
       "agent_id": "bank-a",
@@ -563,11 +563,11 @@
   },
   {
     "id": 25,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "78428adcb5a34357b473991228f3f813",
+    "work_id": "20b137d21c8446a1bb3d5b15f94d2ba8",
     "detail": {
       "kind": "delegation",
       "title": "금융감독원 피해구제 — 피해구제 신청 초안 작성",
@@ -576,11 +576,11 @@
   },
   {
     "id": 26,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_started",
-    "work_id": "78428adcb5a34357b473991228f3f813",
+    "work_id": "20b137d21c8446a1bb3d5b15f94d2ba8",
     "detail": {
       "step_id": "relief_draft",
       "agent_id": "fss-relief",
@@ -609,8 +609,8 @@
   },
   {
     "id": 27,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "field_blocked",
     "work_id": null,
@@ -624,11 +624,11 @@
   },
   {
     "id": 28,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "kind": "delegation",
       "title": "명의보호 통합 창구 (데모용 가상 기관) — 명의도용 차단 등록",
@@ -637,11 +637,11 @@
   },
   {
     "id": 29,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_started",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "step_id": "identity_block",
       "agent_id": "credit-guard",
@@ -658,25 +658,25 @@
   },
   {
     "id": 30,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "task_state_changed",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "step_id": "identity_block",
       "agent_id": "credit-guard",
-      "a2a_task_id": "7d7afd9c-5912-4edf-9edc-36624f787d8f",
+      "a2a_task_id": "add45198-2128-4de7-a9a8-7a0e7e10ec97",
       "state": "TASK_STATE_INPUT_REQUIRED"
     }
   },
   {
     "id": 31,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_updated",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "from": "in_progress",
       "to": "awaiting_input"
@@ -684,15 +684,15 @@
   },
   {
     "id": 32,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "input_requested",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "step_id": "identity_block",
       "agent_id": "credit-guard",
-      "a2a_task_id": "7d7afd9c-5912-4edf-9edc-36624f787d8f",
+      "a2a_task_id": "add45198-2128-4de7-a9a8-7a0e7e10ec97",
       "fields": [
         "address"
       ],
@@ -701,25 +701,25 @@
   },
   {
     "id": 33,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "task_state_changed",
-    "work_id": "89c14cd1ff634e62abd0e7ae9cb4633d",
+    "work_id": "1eca712ffa2d4eff97625137cc1241a3",
     "detail": {
       "step_id": "relief_claim",
       "agent_id": "bank-a",
-      "a2a_task_id": "75d1a3dd-26c5-412a-a613-43cb955bdfc4",
+      "a2a_task_id": "7749e18a-360d-49d8-819d-fdbcba5f98a8",
       "state": "TASK_STATE_COMPLETED"
     }
   },
   {
     "id": 34,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_updated",
-    "work_id": "89c14cd1ff634e62abd0e7ae9cb4633d",
+    "work_id": "1eca712ffa2d4eff97625137cc1241a3",
     "detail": {
       "from": "in_progress",
       "to": "filed"
@@ -727,26 +727,26 @@
   },
   {
     "id": 35,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_succeeded",
-    "work_id": "89c14cd1ff634e62abd0e7ae9cb4633d",
+    "work_id": "1eca712ffa2d4eff97625137cc1241a3",
     "detail": {
       "step_id": "relief_claim",
       "agent_id": "bank-a",
       "capability": "file_relief_claim",
-      "receipt_number": "BANKA-20260902-0001",
+      "receipt_number": "BANKA-20260905-0001",
       "elapsed_ms": 14
     }
   },
   {
     "id": 36,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "32612a738d6c46d1b5f9cd2dab71b12e",
+    "work_id": "60ab586fc9954c62aee4120ab60740f0",
     "detail": {
       "kind": "deadline",
       "title": "피해구제 서면 서류 제출",
@@ -755,25 +755,25 @@
   },
   {
     "id": 37,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "task_state_changed",
-    "work_id": "78428adcb5a34357b473991228f3f813",
+    "work_id": "20b137d21c8446a1bb3d5b15f94d2ba8",
     "detail": {
       "step_id": "relief_draft",
       "agent_id": "fss-relief",
-      "a2a_task_id": "a5026855-774a-40b6-b517-50276ff53d4d",
+      "a2a_task_id": "af195c06-07d5-4564-9601-96147d389187",
       "state": "TASK_STATE_COMPLETED"
     }
   },
   {
     "id": 38,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_updated",
-    "work_id": "78428adcb5a34357b473991228f3f813",
+    "work_id": "20b137d21c8446a1bb3d5b15f94d2ba8",
     "detail": {
       "from": "in_progress",
       "to": "filed"
@@ -781,23 +781,23 @@
   },
   {
     "id": 39,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_succeeded",
-    "work_id": "78428adcb5a34357b473991228f3f813",
+    "work_id": "20b137d21c8446a1bb3d5b15f94d2ba8",
     "detail": {
       "step_id": "relief_draft",
       "agent_id": "fss-relief",
       "capability": "draft_relief_application",
       "receipt_number": null,
-      "elapsed_ms": 14
+      "elapsed_ms": 15
     }
   },
   {
     "id": 40,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "agent_discovered",
     "work_id": null,
@@ -812,8 +812,8 @@
   },
   {
     "id": 41,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,
@@ -859,8 +859,8 @@
   },
   {
     "id": 42,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "relay_started",
     "work_id": null,
@@ -878,11 +878,11 @@
   },
   {
     "id": 43,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_created",
-    "work_id": "4cf25def9e6e44a9a42a9bdedbdd155e",
+    "work_id": "8be6a6dbfe81498a8eb36039937e9559",
     "detail": {
       "kind": "delegation",
       "title": "은행B (입금·사기이용계좌 은행) — 사기계좌 지급정지 요청",
@@ -891,11 +891,11 @@
   },
   {
     "id": 44,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_started",
-    "work_id": "4cf25def9e6e44a9a42a9bdedbdd155e",
+    "work_id": "8be6a6dbfe81498a8eb36039937e9559",
     "detail": {
       "step_id": "suspend",
       "agent_id": "bank-b",
@@ -918,25 +918,25 @@
   },
   {
     "id": 45,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "task_state_changed",
-    "work_id": "4cf25def9e6e44a9a42a9bdedbdd155e",
+    "work_id": "8be6a6dbfe81498a8eb36039937e9559",
     "detail": {
       "step_id": "suspend",
       "agent_id": "bank-b",
-      "a2a_task_id": "5749ede1-95f7-4707-a2f8-961fe60311af",
+      "a2a_task_id": "eb392f09-fe5c-4e87-a7c4-f6f035da0449",
       "state": "TASK_STATE_COMPLETED"
     }
   },
   {
     "id": 46,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_updated",
-    "work_id": "4cf25def9e6e44a9a42a9bdedbdd155e",
+    "work_id": "8be6a6dbfe81498a8eb36039937e9559",
     "detail": {
       "from": "in_progress",
       "to": "filed"
@@ -944,23 +944,23 @@
   },
   {
     "id": 47,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_succeeded",
-    "work_id": "4cf25def9e6e44a9a42a9bdedbdd155e",
+    "work_id": "8be6a6dbfe81498a8eb36039937e9559",
     "detail": {
       "step_id": "suspend",
       "agent_id": "bank-b",
       "capability": "suspend_fraud_account",
-      "receipt_number": "BANKB-20260902-0001",
+      "receipt_number": "BANKB-20260905-0001",
       "elapsed_ms": 2
     }
   },
   {
     "id": 48,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "agent_discovered",
     "work_id": null,
@@ -975,8 +975,8 @@
   },
   {
     "id": 49,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,
@@ -1022,13 +1022,13 @@
   },
   {
     "id": 50,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "user",
     "type": "consent_extended",
     "work_id": null,
     "detail": {
-      "consent_id": "a6437c6d-c56c-4eac-97d1-45e1f9c264fd",
+      "consent_id": "a4f40901-b756-451e-b580-178e067f27a4",
       "step_id": "identity_block",
       "agent_id": "credit-guard",
       "added_fields": [
@@ -1039,8 +1039,8 @@
   },
   {
     "id": 51,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "field_blocked",
     "work_id": null,
@@ -1057,15 +1057,15 @@
   },
   {
     "id": 52,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "task_resumed",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "step_id": "identity_block",
       "agent_id": "credit-guard",
-      "a2a_task_id": "7d7afd9c-5912-4edf-9edc-36624f787d8f",
+      "a2a_task_id": "add45198-2128-4de7-a9a8-7a0e7e10ec97",
       "fields": [
         "address"
       ]
@@ -1073,11 +1073,11 @@
   },
   {
     "id": 53,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "work_updated",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "from": "awaiting_input",
       "to": "filed"
@@ -1085,11 +1085,11 @@
   },
   {
     "id": 54,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "delegation_succeeded",
-    "work_id": "36080bec073c476092642c5cdedbeec9",
+    "work_id": "7edc5829a8754e92832882e79f038bd1",
     "detail": {
       "step_id": "identity_block",
       "agent_id": "credit-guard",
@@ -1098,8 +1098,8 @@
   },
   {
     "id": 55,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "agent_discovered",
     "work_id": null,
@@ -1114,8 +1114,8 @@
   },
   {
     "id": 56,
-    "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
-    "occurred_at": "2026-09-02T23:25:28+09:00",
+    "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
+    "occurred_at": "2026-09-05T02:42:30+09:00",
     "actor": "hub",
     "type": "routed",
     "work_id": null,

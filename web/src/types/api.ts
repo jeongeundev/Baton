@@ -254,6 +254,56 @@ export interface Meta {
 }
 
 // server/orchestrator/main.py _agent
+// server/orchestrator/main.py network — 세션 없이 보는 네트워크 개요
+export interface NetworkCapabilityRef {
+  id: string;
+  name: string;
+}
+
+export interface NetworkAgentRef {
+  id: string;
+  name: string;
+}
+
+export interface NetworkAgent {
+  id: string;
+  name: string;
+  institution: string | null;
+  registered_by: string;
+  capabilities: NetworkCapabilityRef[];
+}
+
+export interface NetworkCapability {
+  id: string;
+  name: string;
+  agents: NetworkAgentRef[];
+}
+
+export interface NetworkStep {
+  step_id: string;
+  capability: string;
+  capability_name: string;
+  reason: string;
+  bind: "profile_institution" | "from_reply" | "any";
+  depends_on: string | null;
+  covered: boolean;
+  agents: NetworkAgentRef[];
+}
+
+export interface NetworkWorkflow {
+  id: string;
+  title: string;
+  steps: NetworkStep[];
+  missing: Array<{ capability: string; capability_name: string }>;
+  executable: boolean;
+}
+
+export interface Network {
+  agents: NetworkAgent[];
+  capabilities: NetworkCapability[];
+  workflows: NetworkWorkflow[];
+}
+
 export interface RegisteredAgent {
   id: string;
   name: string;

@@ -1,0 +1,230 @@
+{
+  "agents": [
+    {
+      "id": "bank-a",
+      "name": "은행A (주거래·송금 은행)",
+      "institution": "은행A",
+      "registered_by": "seed",
+      "capabilities": [
+        {
+          "id": "file_relief_claim",
+          "name": "피해구제 신청 접수"
+        },
+        {
+          "id": "transfer_out_autopay",
+          "name": "자동이체 출금계좌 해지"
+        }
+      ]
+    },
+    {
+      "id": "bank-b",
+      "name": "은행B (입금·사기이용계좌 은행)",
+      "institution": "은행B",
+      "registered_by": "seed",
+      "capabilities": [
+        {
+          "id": "suspend_fraud_account",
+          "name": "사기계좌 지급정지 요청"
+        },
+        {
+          "id": "transfer_in_autopay",
+          "name": "자동이체 출금계좌 등록"
+        }
+      ]
+    },
+    {
+      "id": "credit-guard",
+      "name": "명의보호 통합 창구 (데모용 가상 기관)",
+      "institution": "명의보호(금감원 개인정보 노출자 사고예방시스템 + KAIT 명의도용방지서비스)",
+      "registered_by": "corp",
+      "capabilities": [
+        {
+          "id": "register_identity_theft_block",
+          "name": "명의도용 차단 등록"
+        }
+      ]
+    },
+    {
+      "id": "fss-relief",
+      "name": "금융감독원 피해구제",
+      "institution": "금융감독원",
+      "registered_by": "seed",
+      "capabilities": [
+        {
+          "id": "draft_relief_application",
+          "name": "피해구제 신청 초안 작성"
+        }
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "file_relief_claim",
+      "name": "피해구제 신청 접수",
+      "agents": [
+        {
+          "id": "bank-a",
+          "name": "은행A (주거래·송금 은행)"
+        }
+      ]
+    },
+    {
+      "id": "suspend_fraud_account",
+      "name": "사기계좌 지급정지 요청",
+      "agents": [
+        {
+          "id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)"
+        }
+      ]
+    },
+    {
+      "id": "draft_relief_application",
+      "name": "피해구제 신청 초안 작성",
+      "agents": [
+        {
+          "id": "fss-relief",
+          "name": "금융감독원 피해구제"
+        }
+      ]
+    },
+    {
+      "id": "transfer_out_autopay",
+      "name": "자동이체 출금계좌 해지",
+      "agents": [
+        {
+          "id": "bank-a",
+          "name": "은행A (주거래·송금 은행)"
+        }
+      ]
+    },
+    {
+      "id": "transfer_in_autopay",
+      "name": "자동이체 출금계좌 등록",
+      "agents": [
+        {
+          "id": "bank-b",
+          "name": "은행B (입금·사기이용계좌 은행)"
+        }
+      ]
+    },
+    {
+      "id": "register_identity_theft_block",
+      "name": "명의도용 차단 등록",
+      "agents": [
+        {
+          "id": "credit-guard",
+          "name": "명의보호 통합 창구 (데모용 가상 기관)"
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "account_transfer",
+      "title": "자동이체 출금계좌 이동",
+      "steps": [
+        {
+          "step_id": "terminate",
+          "capability": "transfer_out_autopay",
+          "capability_name": "자동이체 출금계좌 해지",
+          "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
+          "bind": "profile_institution",
+          "depends_on": null,
+          "covered": true,
+          "agents": [
+            {
+              "id": "bank-a",
+              "name": "은행A (주거래·송금 은행)"
+            }
+          ]
+        },
+        {
+          "step_id": "register",
+          "capability": "transfer_in_autopay",
+          "capability_name": "자동이체 출금계좌 등록",
+          "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
+          "bind": "any",
+          "depends_on": "terminate",
+          "covered": true,
+          "agents": [
+            {
+              "id": "bank-b",
+              "name": "은행B (입금·사기이용계좌 은행)"
+            }
+          ]
+        }
+      ],
+      "missing": [],
+      "executable": true
+    },
+    {
+      "id": "fraud_emergency",
+      "title": "보이스피싱 긴급 대응",
+      "steps": [
+        {
+          "step_id": "relief_claim",
+          "capability": "file_relief_claim",
+          "capability_name": "피해구제 신청 접수",
+          "reason": "피해금이 빠져나간 송금은행이자 피해구제 신청의 법정 접수처다 (법 제3조제1항·제4조제1항)",
+          "bind": "profile_institution",
+          "depends_on": null,
+          "covered": true,
+          "agents": [
+            {
+              "id": "bank-a",
+              "name": "은행A (주거래·송금 은행)"
+            }
+          ]
+        },
+        {
+          "step_id": "relief_draft",
+          "capability": "draft_relief_application",
+          "capability_name": "피해구제 신청 초안 작성",
+          "reason": "피해구제 신청서(별지 제1호서식) 초안과 법정 시한을 제공한다 — 접수는 금융회사 소관이다 (법 제5·9·10조)",
+          "bind": "any",
+          "depends_on": null,
+          "covered": true,
+          "agents": [
+            {
+              "id": "fss-relief",
+              "name": "금융감독원 피해구제"
+            }
+          ]
+        },
+        {
+          "step_id": "identity_block",
+          "capability": "register_identity_theft_block",
+          "capability_name": "명의도용 차단 등록",
+          "reason": "유출된 개인정보로 인한 추가 명의도용을 차단한다",
+          "bind": "any",
+          "depends_on": null,
+          "covered": true,
+          "agents": [
+            {
+              "id": "credit-guard",
+              "name": "명의보호 통합 창구 (데모용 가상 기관)"
+            }
+          ]
+        },
+        {
+          "step_id": "suspend",
+          "capability": "suspend_fraud_account",
+          "capability_name": "사기계좌 지급정지 요청",
+          "reason": "사기이용계좌를 관리하는 입금은행이다. 요청 주체는 피해자가 아니라 송금은행이므로 은행A 접수번호를 받아 요청한다 (법 제3조제4항)",
+          "bind": "from_reply",
+          "depends_on": "relief_claim",
+          "covered": true,
+          "agents": [
+            {
+              "id": "bank-b",
+              "name": "은행B (입금·사기이용계좌 은행)"
+            }
+          ]
+        }
+      ],
+      "missing": [],
+      "executable": true
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Render Blueprint — 서버 컨테이너 1개 (ADR-007).
+#
+# 무료 플랜에는 영구 디스크가 없어 SQLite 는 컨테이너 파일시스템에 남는다. 재배포·재기동 때
+# 세션·Work·감사 로그는 사라지지만 에이전트 3종은 run.py 의 lifespan 이 매 부팅마다 다시
+# 시딩하므로(credit-guard 는 원래 심사자가 기업 콘솔에서 직접 등록한다) 데모 여정은 그대로
+# 성립한다 — 심사자는 항상 새 세션으로 시작한다.
+#
+# 무료 플랜은 15분 무활동 시 sleep 하고 다음 요청에서 30~60초 걸려 깨어난다. 심사 기간에는
+# 외부 uptime 모니터로 /health 를 5분 간격으로 호출해 sleep 을 막거나, 유료 플랜으로 올린다.
+services:
+  - type: web
+    name: baton
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    # 코드 프리즈 후에는 "off" 로 바꿔 심사 중 의도치 않은 재배포를 막는다.
+    autoDeployTrigger: commit
+    envVars:
+      # sync: false 는 저장소에 값을 두지 않고 Render 대시보드에서 입력한다는 뜻이다.
+      # 실제 값과 누락 시 증상은 docs/DEPLOY.md 의 환경변수 표를 따른다.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: BATON_ENCRYPTION_KEY
+        sync: false
+      - key: BATON_MANDATE_SECRET
+        sync: false
+      # 아래 둘은 도메인이 확정된 뒤에 채운다. BATON_BASE_URL 이 실제 서비스 URL 과 다르면
+      # Agent Card 의 절대 URL 이 틀려 A2A 호출이 실패한다.
+      - key: BATON_BASE_URL
+        sync: false
+      - key: BATON_WEB_ORIGINS
+        sync: false
+    # PORT 는 Render 가 주입한다. run.py 가 그대로 읽으므로 여기서 지정하지 않는다.

@@ -117,7 +117,7 @@ async def _delegate(session_id, workflow, resolved, mandate_id, http_client, wav
     receipt = _receipt(reply, capability.receipt_key)
     success = reply.status == a2a_client.OK and reply.data.get("accepted") is not False and (capability.receipt_key is None or receipt is not None)
     if success:
-        closed = work.transition(opened.id, WorkStatus.FILED, detail_patch={"receipt_number": receipt, "elapsed_ms": reply.elapsed_ms, "result_type": capability.result_type})
+        closed = work.transition(opened.id, WorkStatus.FILED, detail_patch={"receipt_number": receipt, "elapsed_ms": reply.elapsed_ms, "result_type": capability.result_type, **_outcome(capability, reply)})
         audit.record(session_id=session_id, actor="hub", type=audit.DELEGATION_SUCCEEDED, work_id=closed.id, detail={"step_id": step.id, "agent_id": agent.id, "capability": step.capability, "receipt_number": receipt, "elapsed_ms": reply.elapsed_ms})
         state = "completed"
         if step.deadline_spec:
@@ -259,7 +259,7 @@ async def resume(*, session_id: str, work_id: str, workflow: WorkflowDef, mandat
     success = reply.status == a2a_client.OK and (
         capability.receipt_key is None or receipt is not None
     )
-    closed = work.transition(work_id, WorkStatus.FILED if success else WorkStatus.FAILED, detail_patch={"result_type": capability.result_type, "receipt_number": receipt, "elapsed_ms": reply.elapsed_ms} if success else _failure(reply))
+    closed = work.transition(work_id, WorkStatus.FILED if success else WorkStatus.FAILED, detail_patch={"result_type": capability.result_type, "receipt_number": receipt, "elapsed_ms": reply.elapsed_ms, **_outcome(capability, reply)} if success else _failure(reply))
     _update_delegation(session_id, workflow.id, step.id, "completed" if success else "failed", reply)
     audit.record(session_id=session_id, actor="hub", type=audit.DELEGATION_SUCCEEDED if success else audit.DELEGATION_FAILED, work_id=work_id, detail={"step_id": step.id, "agent_id": agent.id, "capability": step.capability})
     return await advance(session_id=session_id, workflow=workflow, mandate_id=mandate_id, http_client=http_client)
@@ -288,6 +288,20 @@ def _restore(session_id, workflow_id):
             status = _RESTORED_STATUS.get(row["state"], a2a_client.FAILED)
             replies[row["step_id"]] = AgentReply(row["agent_id"], row["capability_id"], status, json.loads(row["reply"]), 0, task_id=row["a2a_task_id"], context_id=row["a2a_context_id"], task_state=row["state"])
     return replies, states
+
+
+def _outcome(capability: capabilities.Capability, reply: a2a_client.AgentReply) -> dict:
+    """기관이 응답에 담아 준 "무엇이 바뀌었는가"를 Work 에 남긴다.
+
+    라벨까지 서버가 준다 — web 이 응답 키를 문장으로 재조립하면 기관이 실제로 말한 것과
+    화면이 갈라진다. 기관이 그 키를 주지 않았으면 아무것도 남기지 않는다.
+    """
+    items = [
+        {"label": label, "value": reply.data[key]}
+        for key, label in capability.outcome
+        if key in reply.data
+    ]
+    return {"outcome": items} if items else {}
 
 
 def _receipt(reply, key):

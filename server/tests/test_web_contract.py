@@ -113,6 +113,9 @@ async def _poll(client, session_id: str, done):
 
 
 async def test_web_fixtures_match_server_responses(client):
+    # 네트워크 개요는 세션보다 먼저다 — 심사자가 세션 없이 보는 첫 화면이기 때문이다
+    check("network.json", (await client.get("/network")).json())
+
     started = await client.post("/sessions")
     assert started.status_code == 201
     session_id = started.json()["session_id"]
@@ -138,6 +141,10 @@ async def test_web_fixtures_match_server_responses(client):
         f"/sessions/{session_id}/registry", json={"card_url": f"{BASE_URL}/agents/credit-guard"}
     )
     assert registered.status_code == 201
+    check(
+        "network-after-registration.json",
+        (await client.get(f"/network?session_id={session_id}")).json(),
+    )
     check("registry.json", (await client.get(f"/sessions/{session_id}/registry")).json())
 
     consent_card = await client.get(f"/sessions/{session_id}/consent-card?workflow_id=fraud_emergency")
