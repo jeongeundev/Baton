@@ -1,5 +1,5 @@
 {
-  "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+  "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
   "profile": {
     "institution_name": "은행A",
     "holder": {
@@ -22,10 +22,10 @@
     ],
     "transaction_count": 26,
     "period": {
-      "from_date": "20260604",
-      "to_date": "20260902"
+      "from_date": "20260607",
+      "to_date": "20260905"
     },
-    "fetched_at": "2026-09-02T23:25:28+09:00"
+    "fetched_at": "2026-09-05T02:42:30+09:00"
   },
   "demo_notice": "데모 서비스 — 실제 피해 시 112·1332"
 }

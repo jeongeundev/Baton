@@ -1,6 +1,6 @@
 {
-  "id": "a6437c6d-c56c-4eac-97d1-45e1f9c264fd",
-  "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+  "id": "a4f40901-b756-451e-b580-178e067f27a4",
+  "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
   "scope": {
     "workflow_id": "fraud_emergency",
     "steps": [
@@ -99,7 +99,7 @@
     ],
     "choice": "prosecutor_impersonation"
   },
-  "granted_at": "2026-09-02T23:25:28+09:00",
+  "granted_at": "2026-09-05T02:42:30+09:00",
   "revoked_at": null,
   "choice": "prosecutor_impersonation"
 }

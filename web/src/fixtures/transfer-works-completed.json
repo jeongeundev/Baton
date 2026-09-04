@@ -1,8 +1,8 @@
 {
   "items": [
     {
-      "id": "9a62b618d85d4c28bf73efc39c1016d4",
-      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+      "id": "4249025c0b524008916b9f06f78e1281",
+      "session_id": "18e1459775a64eaaa9239db9c886504a",
       "kind": "diagnosis",
       "title": "자동이체 출금계좌를 옮길 수 있다",
       "status": "diagnosed",
@@ -19,19 +19,19 @@
             "name": "월세",
             "amount_krw": 650000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-26T07:30:00"
+            "last_withdrawn_at": "2026-08-29T07:30:00"
           },
           {
             "name": "카드대금",
             "amount_krw": 340000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-19T08:10:00"
+            "last_withdrawn_at": "2026-08-22T08:10:00"
           },
           {
             "name": "통신요금",
             "amount_krw": 128000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-21T07:35:00"
+            "last_withdrawn_at": "2026-08-24T07:35:00"
           }
         ],
         "source_account": {
@@ -40,20 +40,20 @@
           "account_masked": "110******8901"
         },
         "period": {
-          "from_date": "20260604",
-          "to_date": "20260902"
+          "from_date": "20260607",
+          "to_date": "20260905"
         },
         "workflow_id": "account_transfer"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:31+09:00",
+      "updated_at": "2026-09-05T02:42:31+09:00",
       "workflow_id": "account_transfer",
       "result_type": null,
       "status_label": "진단됨"
     },
     {
-      "id": "00eb5cf86aa34b1eb9e0863a1b3be0a2",
-      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+      "id": "44cf4a88ee284bb7ae157e2c5b72bb3b",
+      "session_id": "18e1459775a64eaaa9239db9c886504a",
       "kind": "diagnosis",
       "title": "⚠ 이상거래 의심",
       "status": "diagnosed",
@@ -65,7 +65,7 @@
         "actionable": true,
         "suspicious": true,
         "transaction": {
-          "occurred_at": "2026-09-02T14:02:00",
+          "occurred_at": "2026-09-05T14:02:00",
           "amount_krw": 4980000,
           "channel": "인터넷뱅킹",
           "counterparty_masked": "박*훈"
@@ -84,8 +84,8 @@
             "label": "조회 기간에 처음 나타난 이체 상대",
             "evidence": {
               "period": {
-                "from_date": "20260604",
-                "to_date": "20260902"
+                "from_date": "20260607",
+                "to_date": "20260905"
               }
             }
           },
@@ -100,7 +100,7 @@
             "id": "same_day",
             "label": "오늘 발생",
             "evidence": {
-              "occurred_at": "2026-09-02T14:02:00"
+              "occurred_at": "2026-09-05T14:02:00"
             }
           }
         ],
@@ -109,22 +109,22 @@
           "withdrawal_median_krw": 180000,
           "reviewed_count": 23,
           "period": {
-            "from_date": "20260604",
-            "to_date": "20260902"
+            "from_date": "20260607",
+            "to_date": "20260905"
           }
         },
         "confidence": "high",
         "workflow_id": "fraud_emergency"
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:31+09:00",
+      "updated_at": "2026-09-05T02:42:31+09:00",
       "workflow_id": "fraud_emergency",
       "result_type": null,
       "status_label": "진단됨"
     },
     {
-      "id": "18ec0e1417fa424fa6bef3c1e5c19ff8",
-      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+      "id": "a424d164b8364551ab3ff95ecee4a8b2",
+      "session_id": "18e1459775a64eaaa9239db9c886504a",
       "kind": "delegation",
       "title": "은행A (주거래·송금 은행) — 자동이체 출금계좌 해지",
       "status": "filed",
@@ -135,19 +135,25 @@
         "capability": "transfer_out_autopay",
         "reason": "자동이체가 등록된 출금계좌를 관리하는 은행이다 — 그 계좌의 자동이체 해지는 이 은행만 할 수 있다",
         "wave": 0,
-        "receipt_number": "BANKA-20260902-0001",
-        "elapsed_ms": 1,
-        "result_type": "filing"
+        "receipt_number": "BANKA-20260905-0001",
+        "elapsed_ms": 2,
+        "result_type": "filing",
+        "outcome": [
+          {
+            "label": "해지 후 이 계좌에 남은 자동이체",
+            "value": 0.0
+          }
+        ]
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:31+09:00",
+      "updated_at": "2026-09-05T02:42:31+09:00",
       "workflow_id": "account_transfer",
       "result_type": "filing",
       "status_label": "접수됨"
     },
     {
-      "id": "cd7e8be763594101b85c548f76c22b5d",
-      "session_id": "479ebf94170540a7afb20f33a7a2fc91",
+      "id": "4c7f4839949c4ed59aa6e36f3f2797a9",
+      "session_id": "18e1459775a64eaaa9239db9c886504a",
       "kind": "delegation",
       "title": "은행B (입금·사기이용계좌 은행) — 자동이체 출금계좌 등록",
       "status": "filed",
@@ -158,12 +164,22 @@
         "capability": "transfer_in_autopay",
         "reason": "자동이체 출금계좌 등록 능력을 광고하는 인증 기관이다. 등록의 근거는 해지 은행의 접수이므로 그 접수번호와 자동이체 요약을 받아 요청한다",
         "wave": 1,
-        "receipt_number": "BANKB-20260902-0001",
+        "receipt_number": "BANKB-20260905-0001",
         "elapsed_ms": 2,
-        "result_type": "registration"
+        "result_type": "registration",
+        "outcome": [
+          {
+            "label": "넘겨받아 등록한 자동이체",
+            "value": 3.0
+          },
+          {
+            "label": "이 은행이 보유하게 된 자동이체",
+            "value": 1.0
+          }
+        ]
       },
-      "created_at": "2026-09-02T23:25:28+09:00",
-      "updated_at": "2026-09-02T23:25:28+09:00",
+      "created_at": "2026-09-05T02:42:31+09:00",
+      "updated_at": "2026-09-05T02:42:31+09:00",
       "workflow_id": "account_transfer",
       "result_type": "registration",
       "status_label": "등록 완료"

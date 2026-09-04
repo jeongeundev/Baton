@@ -184,3 +184,26 @@ async def test_a2a_client_talks_to_a_mounted_agent_over_real_http(live_base_url)
     assert envelope["status"] == "ok"
     assert envelope["skill_id"] == CREDIT_GUARD_REQUEST["skill_id"]
     assert envelope["data"]["registration_number"].startswith("CGUARD-")
+
+
+def test_reset_agent_demo_state_restores_terminated_autopays():
+    """세션이 새로 시작되면 앞 심사자가 옮겨 놓은 자동이체가 되돌아온다."""
+    import asyncio
+
+    from server.agents import bank_a
+    from server.run import reset_agent_demo_state
+
+    executor = bank_a.EXECUTOR_CLASS()
+    payload = {
+        "applicant_name": "김도현",
+        "applicant_birth_date": "1991-04-17",
+        "applicant_contact": "010-2345-6789",
+        "source_account": {"bank": "은행A", "account_number": "110-2345-678901"},
+    }
+    first = asyncio.run(executor.handle("transfer_out_autopay", payload))
+    assert first["accepted"] is True
+    assert asyncio.run(executor.handle("transfer_out_autopay", payload))["accepted"] is False
+
+    reset_agent_demo_state()
+
+    assert asyncio.run(executor.handle("transfer_out_autopay", payload))["accepted"] is True

@@ -16,6 +16,18 @@ def temp_db(tmp_path, monkeypatch):
     init_db()
 
 
+@pytest.fixture(autouse=True)
+def reset_agent_demo_state():
+    """에이전트가 실제로 바꾸는 상태(자동이체 등)를 테스트마다 처음으로 되돌린다.
+
+    상태는 프로세스 전역이라 리셋하지 않으면 앞 테스트의 해지 결과를 다음 테스트가 본다.
+    """
+    from server.agents import bank_a, bank_b
+
+    bank_a.reset_demo_state()
+    bank_b.reset_demo_state()
+
+
 def pytest_configure(config):
     """루트 pyproject.toml 과 같은 live 마커를 등록한다.
 

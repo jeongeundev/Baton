@@ -12,19 +12,19 @@
             "name": "월세",
             "amount_krw": 650000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-26T07:30:00"
+            "last_withdrawn_at": "2026-08-29T07:30:00"
           },
           {
             "name": "카드대금",
             "amount_krw": 340000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-19T08:10:00"
+            "last_withdrawn_at": "2026-08-22T08:10:00"
           },
           {
             "name": "통신요금",
             "amount_krw": 128000,
             "occurrences": 3,
-            "last_withdrawn_at": "2026-08-21T07:35:00"
+            "last_withdrawn_at": "2026-08-24T07:35:00"
           }
         ],
         "source_account": {
@@ -33,14 +33,14 @@
           "account_masked": "110******8901"
         },
         "period": {
-          "from_date": "20260604",
-          "to_date": "20260902"
+          "from_date": "20260607",
+          "to_date": "20260905"
         },
         "workflow_id": "account_transfer"
       },
       "work": {
-        "id": "f2851dc57c78407099d74cb8d922fa93",
-        "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+        "id": "d759c75535164f3eab043d31d0a29af7",
+        "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
         "kind": "diagnosis",
         "title": "자동이체 출금계좌를 옮길 수 있다",
         "status": "diagnosed",
@@ -57,19 +57,19 @@
               "name": "월세",
               "amount_krw": 650000,
               "occurrences": 3,
-              "last_withdrawn_at": "2026-08-26T07:30:00"
+              "last_withdrawn_at": "2026-08-29T07:30:00"
             },
             {
               "name": "카드대금",
               "amount_krw": 340000,
               "occurrences": 3,
-              "last_withdrawn_at": "2026-08-19T08:10:00"
+              "last_withdrawn_at": "2026-08-22T08:10:00"
             },
             {
               "name": "통신요금",
               "amount_krw": 128000,
               "occurrences": 3,
-              "last_withdrawn_at": "2026-08-21T07:35:00"
+              "last_withdrawn_at": "2026-08-24T07:35:00"
             }
           ],
           "source_account": {
@@ -78,13 +78,13 @@
             "account_masked": "110******8901"
           },
           "period": {
-            "from_date": "20260604",
-            "to_date": "20260902"
+            "from_date": "20260607",
+            "to_date": "20260905"
           },
           "workflow_id": "account_transfer"
         },
-        "created_at": "2026-09-02T23:25:28+09:00",
-        "updated_at": "2026-09-02T23:25:28+09:00",
+        "created_at": "2026-09-05T02:42:30+09:00",
+        "updated_at": "2026-09-05T02:42:30+09:00",
         "workflow_id": "account_transfer",
         "result_type": null,
         "status_label": "진단됨"
@@ -97,7 +97,7 @@
         "actionable": true,
         "suspicious": true,
         "transaction": {
-          "occurred_at": "2026-09-02T14:02:00",
+          "occurred_at": "2026-09-05T14:02:00",
           "amount_krw": 4980000,
           "channel": "인터넷뱅킹",
           "counterparty_masked": "박*훈"
@@ -116,8 +116,8 @@
             "label": "조회 기간에 처음 나타난 이체 상대",
             "evidence": {
               "period": {
-                "from_date": "20260604",
-                "to_date": "20260902"
+                "from_date": "20260607",
+                "to_date": "20260905"
               }
             }
           },
@@ -132,7 +132,7 @@
             "id": "same_day",
             "label": "오늘 발생",
             "evidence": {
-              "occurred_at": "2026-09-02T14:02:00"
+              "occurred_at": "2026-09-05T14:02:00"
             }
           }
         ],
@@ -141,16 +141,16 @@
           "withdrawal_median_krw": 180000,
           "reviewed_count": 23,
           "period": {
-            "from_date": "20260604",
-            "to_date": "20260902"
+            "from_date": "20260607",
+            "to_date": "20260905"
           }
         },
         "confidence": "high",
         "workflow_id": "fraud_emergency"
       },
       "work": {
-        "id": "941dffa3d9fd4c5a82540f0d6a9f3535",
-        "session_id": "1b7f5b451a6d4a02b1c62f5d18213d8f",
+        "id": "e34d9bcdf9284a3aa199003f49d8fd2d",
+        "session_id": "032ded75d0d64285b9109e5b8e14f1bc",
         "kind": "diagnosis",
         "title": "⚠ 이상거래 의심",
         "status": "diagnosed",
@@ -162,7 +162,7 @@
           "actionable": true,
           "suspicious": true,
           "transaction": {
-            "occurred_at": "2026-09-02T14:02:00",
+            "occurred_at": "2026-09-05T14:02:00",
             "amount_krw": 4980000,
             "channel": "인터넷뱅킹",
             "counterparty_masked": "박*훈"
@@ -181,8 +181,8 @@
               "label": "조회 기간에 처음 나타난 이체 상대",
               "evidence": {
                 "period": {
-                  "from_date": "20260604",
-                  "to_date": "20260902"
+                  "from_date": "20260607",
+                  "to_date": "20260905"
                 }
               }
             },
@@ -197,7 +197,7 @@
               "id": "same_day",
               "label": "오늘 발생",
               "evidence": {
-                "occurred_at": "2026-09-02T14:02:00"
+                "occurred_at": "2026-09-05T14:02:00"
               }
             }
           ],
@@ -206,15 +206,15 @@
             "withdrawal_median_krw": 180000,
             "reviewed_count": 23,
             "period": {
-              "from_date": "20260604",
-              "to_date": "20260902"
+              "from_date": "20260607",
+              "to_date": "20260905"
             }
           },
           "confidence": "high",
           "workflow_id": "fraud_emergency"
         },
-        "created_at": "2026-09-02T23:25:28+09:00",
-        "updated_at": "2026-09-02T23:25:28+09:00",
+        "created_at": "2026-09-05T02:42:30+09:00",
+        "updated_at": "2026-09-05T02:42:30+09:00",
         "workflow_id": "fraud_emergency",
         "result_type": null,
         "status_label": "진단됨"

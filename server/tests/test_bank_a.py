@@ -204,12 +204,30 @@ async def test_transfer_out_rejects_an_account_that_is_not_the_applicants(execut
 
 async def test_transfer_out_receipt_number_is_issued_by_code(executor):
     first = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+    # 해지가 실제로 일어나므로 같은 계좌를 두 번 해지할 수 없다 — 접수번호 채번만 다시 본다
+    bank_a.reset_demo_state()
     second = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
 
     assert first["accepted"] is True
     assert re.fullmatch(r"BANKA-\d{8}-\d{4}", first["receipt_number"])
     assert first["receipt_number"] != second["receipt_number"]
     assert "LLM" not in first["receipt_number"]
+
+
+async def test_transfer_out_actually_terminates_the_autopays(executor):
+    """해지는 접수로 끝나지 않는다 — 이 은행이 실제로 자동이체를 지운다."""
+    first = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+
+    assert first["accepted"] is True
+    assert first["autopay_summary"]["count"] == 3
+    assert first["remaining_count"] == 0
+
+    second = await executor.handle("transfer_out_autopay", FULL_TRANSFER_OUT)
+
+    assert second["accepted"] is False
+    assert second["account_found"] is True
+    assert "해지할 자동이체가 없다" in second["rejected_reason"]
+    assert "receipt_number" not in second
 
 
 async def test_transfer_out_reports_count_and_monthly_total_with_termination_date(executor):

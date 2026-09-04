@@ -199,6 +199,21 @@ async def test_account_transfer_journey_opens_and_completes_a2a_tasks(client):
         == replies["terminate"]["autopay_summary"]["count"]
     )
 
+    # 접수로 끝나지 않는다 — 은행A 에서 실제로 사라지고 은행B 가 실제로 갖게 된다.
+    # 이 두 줄이 "에이전트가 일을 했다"와 "했다고 답했다"를 가른다.
+    assert replies["terminate"]["remaining_count"] == 0
+    assert replies["register"]["autopay_total"] == 1
+
+    # 그 사실이 Work 에 남아 화면까지 간다 — 라벨도 서버가 준다
+    works = (await client.get(f"/sessions/{session_id}/works")).json()["items"]
+    outcomes = {
+        item["agent_id"]: item["detail"].get("outcome")
+        for item in works
+        if item["kind"] == "delegation"
+    }
+    assert {"label": "해지 후 이 계좌에 남은 자동이체", "value": 0} in outcomes["bank-a"]
+    assert {"label": "이 은행이 보유하게 된 자동이체", "value": 1} in outcomes["bank-b"]
+
     # 자동이체 개별 상세(수취인·수취계좌·납부자번호)는 은행A 안에 남는다 — 은행B 로 나간 것은
     # 신청인 확인 항목과 스칼라 요약뿐이다
     sent = set(json.loads(rows["register"]["sent_fields"]))

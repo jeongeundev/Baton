@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from server.orchestrator import (
     audit,
     brain,
+    capabilities,
     consent,
     diagnosis,
     dispatch,
@@ -78,6 +79,47 @@ def _agent(item: registry.RegisteredAgent) -> dict:
     return {
         **asdict(item),
         "scope": "global" if item.owner_session_id is None else "session",
+    }
+
+
+def _network_agent(item: registry.RegisteredAgent) -> dict:
+    """네트워크 화면이 기관을 가리키는 데 필요한 최소값."""
+    return {"id": item.id, "name": item.name}
+
+
+def _network_workflow(
+    workflow: workflows.WorkflowDef,
+    covering: dict[str, list[registry.RegisteredAgent]],
+) -> dict:
+    """업무 하나가 지금 네트워크로 성립하는지와, 비어 있다면 어느 능력이 비었는지.
+
+    세션 프로필에 따라 달라지는 bind 는 여기서 풀지 않는다 — 네트워크 개요가 답하는 것은
+    "이 능력을 가진 인증 기관이 하나라도 있는가"이지 "누가 맡는가"가 아니다.
+    """
+    steps = [
+        {
+            "step_id": step.id,
+            "capability": step.capability,
+            "capability_name": capabilities.get(step.capability).name,
+            "reason": step.reason,
+            "bind": step.bind.kind.value,
+            "depends_on": step.depends_on,
+            "covered": bool(covering.get(step.capability)),
+            "agents": [_network_agent(agent) for agent in covering.get(step.capability, [])],
+        }
+        for step in workflow.steps
+    ]
+    missing = [
+        {"capability": step["capability"], "capability_name": step["capability_name"]}
+        for step in steps
+        if not step["covered"]
+    ]
+    return {
+        "id": workflow.id,
+        "title": workflow.title,
+        "steps": steps,
+        "missing": missing,
+        "executable": not missing,
     }
 
 
@@ -204,6 +246,12 @@ def create_orchestrator_app() -> FastAPI:
 
     @app.post("/sessions", status_code=201)
     async def start_user_session(request: Request):
+        # 데모 세션은 늘 같은 시작점에서 출발해야 한다 — 앞 심사자가 옮겨 놓은 자동이체가
+        # 남아 있으면 다음 심사자는 할 일이 없는 화면을 본다. 훅은 run.py 가 주입한다.
+        reset_agents = getattr(request.app.state, "reset_agent_demo_state", None)
+        if reset_agents is not None:
+            reset_agents()
+
         started = await session.start_session(
             base_url=os.environ.get(BASE_URL_ENV, "http://localhost:8000"),
             http_client=request.app.state.http_client,
@@ -581,6 +629,48 @@ def create_orchestrator_app() -> FastAPI:
                 detail_patch={"report_number": body.report_number.strip()},
             )
         )
+
+    @app.get("/network")
+    async def network(session_id: str | None = Query(default=None)):
+        """세션 없이 보는 네트워크 개요 — 등록 기관·능력과, 업무마다 비어 있는 자리.
+
+        판정은 discovery 와 같은 기준(registry.find_by_capability)을 쓴다. 화면이 자기
+        기준으로 다시 세면 "능력이 없어 실행할 수 없다"는 서버의 말과 어긋날 수 있다.
+        """
+        covering = {
+            capability_id: registry.find_by_capability(capability_id, session_id=session_id)
+            for capability_id in capabilities.CAPABILITIES
+        }
+        by_agent: dict[str, list[dict]] = {}
+        for capability_id, agents in covering.items():
+            for agent in agents:
+                by_agent.setdefault(agent.id, []).append(
+                    {"id": capability_id, "name": capabilities.get(capability_id).name}
+                )
+
+        return {
+            "agents": [
+                {
+                    "id": item.id,
+                    "name": item.name,
+                    "institution": item.institution,
+                    "registered_by": item.registered_by,
+                    "capabilities": by_agent.get(item.id, []),
+                }
+                for item in registry.list_agents(session_id=session_id)
+            ],
+            "capabilities": [
+                {
+                    "id": capability_id,
+                    "name": capabilities.get(capability_id).name,
+                    "agents": [_network_agent(agent) for agent in agents],
+                }
+                for capability_id, agents in covering.items()
+            ],
+            "workflows": [
+                _network_workflow(item, covering) for item in workflows.all_workflows()
+            ],
+        }
 
     @app.get("/meta")
     async def meta():

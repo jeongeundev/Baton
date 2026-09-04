@@ -35,6 +35,14 @@ DEFAULT_PORT = 8000
 AGENT_MODULES = (bank_a, bank_b, fss_relief, credit_guard)
 
 
+def reset_agent_demo_state() -> None:
+    """실제 상태를 바꾸는 에이전트를 초기 상태로 되돌린다 (데모 전용)."""
+    for module in AGENT_MODULES:
+        reset = getattr(module, "reset_demo_state", None)
+        if reset is not None:
+            reset()
+
+
 def runtime_port() -> int:
     return int(os.environ.get(PORT_ENV, DEFAULT_PORT))
 
@@ -54,6 +62,9 @@ def create_root_app() -> FastAPI:
             ) as http_client:
                 # 같은 컨테이너 안에서도 카드 해석과 A2A 호출은 HTTP 인터페이스를 지난다.
                 orchestrator.state.http_client = http_client
+                # 에이전트의 가변 데모 상태를 되돌리는 유일한 경로다. 오케스트레이터가
+                # 에이전트를 직접 import 하면 A2A 경계가 깨지므로 조립 지점인 여기서 넘긴다.
+                orchestrator.state.reset_agent_demo_state = reset_agent_demo_state
                 await registry.seed_registry(base_url=base_url, http_client=http_client)
                 yield
 

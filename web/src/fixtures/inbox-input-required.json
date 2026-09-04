@@ -2,12 +2,12 @@
   "items": [
     {
       "type": "police_report",
-      "work_id": "3583d7d1be7a494285021639c9c9706b",
+      "work_id": "36b1598f58e04299b06522f3fcac7555",
       "title": "경찰 신고(112) — 접수번호 입력 필요"
     },
     {
       "type": "input_required",
-      "work_id": "36080bec073c476092642c5cdedbeec9",
+      "work_id": "7edc5829a8754e92832882e79f038bd1",
       "title": "명의보호 통합 창구 (데모용 가상 기관) — 명의도용 차단 등록",
       "agent_id": "credit-guard",
       "agent_name": "명의보호 통합 창구 (데모용 가상 기관)",
@@ -21,9 +21,9 @@
     },
     {
       "type": "deadline",
-      "work_id": "32612a738d6c46d1b5f9cd2dab71b12e",
+      "work_id": "60ab586fc9954c62aee4120ab60740f0",
       "title": "피해구제 서면 서류 제출",
-      "due_at": "2026-09-07"
+      "due_at": "2026-09-09"
     }
   ]
 }
