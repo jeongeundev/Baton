@@ -52,7 +52,7 @@ function SessionGuide({ onStart, busy, error }: GuideProps): ReactElement {
         >
           {busy ? "여는 중…" : "콘솔 열기"}
         </button>
-        <Link href="/" className="ml-4 text-sm text-blue-400 hover:text-blue-300">
+        <Link href="/directory" className="ml-4 text-sm text-blue-400 hover:text-blue-300">
           Agent 디렉토리 보기 →
         </Link>
       </section>

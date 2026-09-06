@@ -32,7 +32,7 @@ describe("CorpConsole", () => {
     render(<CorpConsole />);
 
     expect(screen.getByRole("button", { name: "콘솔 열기" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Agent 디렉토리 보기 →" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Agent 디렉토리 보기 →" })).toHaveAttribute("href", "/directory");
     expect(startSession).not.toHaveBeenCalled();
   });
 
