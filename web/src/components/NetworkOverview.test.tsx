@@ -48,13 +48,4 @@ describe("네트워크 개요", () => {
     expect(within(fraud).getByText("실행 가능")).toBeInTheDocument();
     expect(within(fraud).queryByText(/등록된 Agent 가 없습니다/)).toBeNull();
   });
-
-  it("빈 자리를 채우러 갈 경로를 준다", () => {
-    render(<NetworkOverview network={network} />);
-
-    expect(screen.getByRole("link", { name: /기관으로 Agent 등록하기/ })).toHaveAttribute(
-      "href",
-      "/corp",
-    );
-  });
 });

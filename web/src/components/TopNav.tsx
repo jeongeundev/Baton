@@ -15,13 +15,12 @@ export default function TopNav() {
   return (
     <nav
       aria-label="주요 화면"
-      className="border-b border-neutral-800 bg-[#0a0a0a]"
+      className="border-b border-neutral-200 bg-white"
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-3 text-sm">
-        <Link href="/" className="font-medium text-white">Baton</Link>
-        <Link href="/directory" className="text-neutral-400 hover:text-neutral-200">Agent 디렉토리</Link>
-        <Link href={workspace} className="text-neutral-400 hover:text-neutral-200">Workspace</Link>
-        <Link href="/corp" className="text-neutral-400 hover:text-neutral-200">기관 콘솔</Link>
+        <Link href="/" className="font-medium text-neutral-900">Baton</Link>
+        <Link href={workspace} className="text-neutral-600 hover:text-neutral-800">Workspace</Link>
+        <Link href="/corp" className="text-neutral-600 hover:text-neutral-800">기관 콘솔</Link>
       </div>
     </nav>
   );

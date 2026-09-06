@@ -8,11 +8,10 @@ import TopNav from "./TopNav";
 describe("TopNav", () => {
   beforeEach(() => localStorage.clear());
 
-  it("네 화면으로 가는 길을 늘 보여준다", () => {
+  it("세 화면으로 가는 길을 늘 보여준다", () => {
     render(<TopNav />);
 
     expect(screen.getByRole("link", { name: "Baton" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Agent 디렉토리" })).toHaveAttribute("href", "/directory");
     expect(screen.getByRole("link", { name: "기관 콘솔" })).toHaveAttribute("href", "/corp");
     expect(screen.getByRole("link", { name: "Workspace" })).toBeInTheDocument();
   });
