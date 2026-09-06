@@ -27,19 +27,22 @@ function RoleChain({ roles }: { roles: Role[] }) {
     <ol aria-label="Agent 와 역할" className="space-y-2">
       {roles.map(({ step, mine }) => (
         <li key={step.step_id} className="border-l-2 border-neutral-800 pl-3">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* 긴 기관명이 줄바꿈되면 화살표와 역할이 흩어진다 — 칩과 역할을 각자 한 줄로 둔다 */}
+          <div>
             {mine === null ? (
-              <span className="rounded-md border border-dashed border-amber-800 px-2 py-1 text-xs text-amber-300">
+              <span className="inline-block rounded-md border border-dashed border-amber-800 px-2 py-1 text-xs text-amber-300">
                 맡을 Agent 없음
               </span>
             ) : (
-              <span className="rounded-md border border-blue-800 bg-blue-950 px-2 py-1 text-xs text-blue-200">
+              <span className="inline-block rounded-md border border-blue-800 bg-blue-950 px-2 py-1 text-xs text-blue-200">
                 {mine.name}
               </span>
             )}
+          </div>
+          <p className="mt-1 flex items-baseline gap-2">
             <span aria-hidden="true" className="text-neutral-600">→</span>
             <span className="text-sm text-neutral-200">{step.capability_name}</span>
-          </div>
+          </p>
           {handoff(step) !== null && (
             <p className="mt-1 text-xs text-blue-400">{`↳ ${handoff(step)}`}</p>
           )}
@@ -78,7 +81,7 @@ export default function CollaborationCatalog({ workflows, cards, selected, onPre
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4">
         {workflows.map((workflow) => {
           const roles = rolesOf(workflow, chosen);
           const missing = roles.filter((role) => role.mine === null);
