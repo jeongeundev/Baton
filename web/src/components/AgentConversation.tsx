@@ -88,9 +88,9 @@ function turnsOf(events: AuditEvent[]): Turn[] {
 function Speaker({ from, to }: { from: string; to: string }): ReactElement {
   return (
     <p className="text-xs text-neutral-500">
-      <span className="text-neutral-300">{from}</span>
+      <span className="text-neutral-700">{from}</span>
       <span aria-hidden="true"> → </span>
-      <span className="text-neutral-300">{to}</span>
+      <span className="text-neutral-700">{to}</span>
     </p>
   );
 }
@@ -98,16 +98,16 @@ function Speaker({ from, to }: { from: string; to: string }): ReactElement {
 function TurnItem({ turn }: { turn: Turn }): ReactElement {
   if (turn.kind === "request") {
     return (
-      <li className="border-l-2 border-neutral-700 pl-4">
+      <li className="border-l-2 border-neutral-300 pl-4">
         <Speaker from="허브" to={agentName(turn.agentId)} />
-        <p className="mt-1 text-sm text-neutral-200">{turn.task}을(를) 요청했습니다</p>
+        <p className="mt-1 text-sm text-neutral-800">{turn.task}을(를) 요청했습니다</p>
         {turn.reason !== null && (
           <p className="mt-1 text-xs leading-relaxed text-neutral-500">
             이 기관을 고른 이유 — {turn.reason}
           </p>
         )}
         {turn.blocked.length > 0 && (
-          <p className="mt-1 text-xs text-amber-300">
+          <p className="mt-1 text-xs text-amber-700">
             넘기지 않은 항목 {turn.blocked.length}개 — {turn.blocked.join(", ")}
           </p>
         )}
@@ -117,9 +117,9 @@ function TurnItem({ turn }: { turn: Turn }): ReactElement {
 
   if (turn.kind === "reply") {
     return (
-      <li className="border-l-2 border-emerald-800 pl-4">
+      <li className="border-l-2 border-emerald-300 pl-4">
         <Speaker from={agentName(turn.agentId)} to="허브" />
-        <p className="mt-1 text-sm text-neutral-200">
+        <p className="mt-1 text-sm text-neutral-800">
           처리했습니다{turn.receipt === null ? "" : ` — 접수번호 ${turn.receipt}`}
         </p>
       </li>
@@ -128,9 +128,9 @@ function TurnItem({ turn }: { turn: Turn }): ReactElement {
 
   if (turn.kind === "input") {
     return (
-      <li className="border-l-2 border-amber-800 pl-4">
+      <li className="border-l-2 border-amber-300 pl-4">
         <Speaker from={agentName(turn.agentId)} to="사용자" />
-        <p className="mt-1 text-sm text-neutral-200">
+        <p className="mt-1 text-sm text-neutral-800">
           {turn.fields.join(", ")}이(가) 추가로 필요하다고 알려왔습니다
         </p>
       </li>
@@ -142,8 +142,8 @@ function TurnItem({ turn }: { turn: Turn }): ReactElement {
   return (
     <li aria-label="기관 간 전달" className="border-l-2 border-blue-600 pl-4">
       <Speaker from={turn.from === null ? "앞 기관" : agentName(turn.from)} to={turn.to === null ? "다음 기관" : agentName(turn.to)} />
-      <p className="mt-1 text-sm text-blue-300">기관끼리 직접 넘겼습니다</p>
-      <p className="mt-1 text-xs leading-relaxed text-neutral-400">
+      <p className="mt-1 text-sm text-blue-700">기관끼리 직접 넘겼습니다</p>
+      <p className="mt-1 text-xs leading-relaxed text-neutral-600">
         넘긴 항목 {turn.carried.length}개 — {turn.carried.join(", ")}
       </p>
     </li>
@@ -154,8 +154,8 @@ export default function AgentConversation({ events }: { events: AuditEvent[] }):
   const turns = turnsOf(events);
 
   return (
-    <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6" aria-label="에이전트 대화">
-      <h2 className="text-sm font-medium text-neutral-400">에이전트끼리 주고받은 내용</h2>
+    <section className="rounded-lg border border-neutral-200 bg-white p-6" aria-label="에이전트 대화">
+      <h2 className="text-sm font-medium text-neutral-600">에이전트끼리 주고받은 내용</h2>
       {turns.length === 0 ? (
         <p className="mt-4 text-sm text-neutral-500">아직 오간 요청이 없습니다.</p>
       ) : (

@@ -15,7 +15,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
-      <body className="min-h-screen bg-[#0a0a0a] text-neutral-300">
+      <body className="min-h-screen bg-[#f5f6f8] text-neutral-700">
         <DemoNoticeBanner />
         <TopNav />
         {children}

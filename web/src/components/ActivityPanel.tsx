@@ -149,9 +149,9 @@ export function ActivityPanel({ sessionId, events, connected }: { sessionId: str
   // 중계는 step 사이에서 일어난다 — 출발 기관은 그 step 을 맡은 위임 행에서만 알 수 있다
   const agentOfStep = new Map(rows.flatMap((row) => (row.stepId === null ? [] : [[row.stepId, row.agentId] as const])));
   return (
-    <aside className="rounded-lg border border-neutral-800 bg-[#141414] p-6" aria-label="활동 패널">
+    <aside className="rounded-lg border border-neutral-200 bg-white p-6" aria-label="활동 패널">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-neutral-400">활동 패널</h2>
+        <h2 className="text-sm font-medium text-neutral-600">활동 패널</h2>
         {!connected && <span className="text-xs text-neutral-500">연결 끊김 — 재연결 중</span>}
       </div>
       <section className="mt-5" aria-labelledby="delegation-progress">
@@ -166,27 +166,27 @@ export function ActivityPanel({ sessionId, events, connected }: { sessionId: str
               .map((event) => agentOfStep.get(readString(event.detail, "from_step") ?? ""))
               .find((from) => from !== undefined);
             return <div key={row.key}>
-              {relayFrom && <p className="mb-3 border-l border-blue-500 pl-3 text-xs text-blue-400">{agentName(relayFrom)} → {agentName(row.agentId)} 접수번호 중계</p>}
-              <div className="border-l-2 border-neutral-700 pl-3 text-sm">
+              {relayFrom && <p className="mb-3 border-l border-blue-500 pl-3 text-xs text-blue-600">{agentName(relayFrom)} → {agentName(row.agentId)} 접수번호 중계</p>}
+              <div className="border-l-2 border-neutral-300 pl-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium text-neutral-200">{agentName(row.agentId)}</span>
+                  <span className="font-medium text-neutral-800">{agentName(row.agentId)}</span>
                   {row.wave !== null && <span className="text-xs text-neutral-500">웨이브 {row.wave}</span>}
-                  <span className={row.status === "실패" ? "text-red-400" : row.status === "완료" ? "text-green-400" : "text-blue-400"}>{row.status}</span>
+                  <span className={row.status === "실패" ? "text-red-600" : row.status === "완료" ? "text-green-600" : "text-blue-600"}>{row.status}</span>
                   {row.status === "진행 중" && <Spinner />}
-                  {elapsed !== null && <span className="tabular-nums text-neutral-400">{(elapsed / 1000).toFixed(1)}초</span>}
+                  {elapsed !== null && <span className="tabular-nums text-neutral-600">{(elapsed / 1000).toFixed(1)}초</span>}
                 </div>
-                {row.receipt && <p className="mt-1 text-xs text-neutral-400">접수번호 <span className="text-neutral-200">{row.receipt}</span></p>}
-                {row.code && <p className="mt-1 text-xs text-red-400">{row.code}</p>}
-                {row.message && <p className="mt-1 text-xs leading-relaxed text-red-300">{row.message}</p>}
+                {row.receipt && <p className="mt-1 text-xs text-neutral-600">접수번호 <span className="text-neutral-800">{row.receipt}</span></p>}
+                {row.code && <p className="mt-1 text-xs text-red-600">{row.code}</p>}
+                {row.message && <p className="mt-1 text-xs leading-relaxed text-red-700">{row.message}</p>}
               </div>
             </div>;
           })}
         </div>
       </section>
-      <section className="mt-7 border-t border-neutral-800 pt-5" aria-labelledby="event-timeline">
+      <section className="mt-7 border-t border-neutral-200 pt-5" aria-labelledby="event-timeline">
         <h3 id="event-timeline" className="text-xs font-medium text-neutral-500">이벤트 타임라인</h3>
         <ol className="mt-3 space-y-3">{events.map((event) => <li key={event.id} className="animate-[fade-in_0.3s_ease-out] text-xs">
-          <div className="flex items-baseline gap-2"><time className="tabular-nums text-neutral-500">{timeOfDay(event.occurred_at)}</time><span className="text-neutral-400">{actorLabel(event.actor)}</span><span className="text-neutral-200">{eventLabel(event)}</span></div>
+          <div className="flex items-baseline gap-2"><time className="tabular-nums text-neutral-500">{timeOfDay(event.occurred_at)}</time><span className="text-neutral-600">{actorLabel(event.actor)}</span><span className="text-neutral-800">{eventLabel(event)}</span></div>
           <p className="mt-1 pl-[4.5rem] leading-relaxed text-neutral-500">{detailSummary(event)}</p>
         </li>)}</ol>
       </section>

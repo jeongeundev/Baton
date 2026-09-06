@@ -40,20 +40,20 @@ export default function ResponsePlan({
   };
 
   return (
-    <section aria-labelledby="response-plan-title" className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-      <h2 id="response-plan-title" className="text-sm font-medium text-neutral-400">대응 플랜</h2>
+    <section aria-labelledby="response-plan-title" className="rounded-lg border border-neutral-200 bg-white p-6">
+      <h2 id="response-plan-title" className="text-sm font-medium text-neutral-600">대응 플랜</h2>
       {plan === null ? <button
         type="button"
         onClick={load}
         disabled={loading || remaining === 0}
-        className="mt-4 rounded-lg bg-white px-4 py-2 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700"
+        className="mt-4 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-200"
       >
         {loading ? "종합 중…" : "대응 플랜 보기"}
-      </button> : <div className="mt-4 space-y-2 text-sm text-neutral-300">
+      </button> : <div className="mt-4 space-y-2 text-sm text-neutral-700">
         {plan.split(/\r?\n/).map((line, index) => <p key={`${index}-${line}`}>{line || "\u00a0"}</p>)}
       </div>}
-      {resultRemaining !== null && <p className="mt-4 text-xs tabular-nums text-neutral-400">남은 LLM 호출 {resultRemaining}회</p>}
-      {error && <p className="mt-3 text-sm text-red-400" role="alert">{error}</p>}
+      {resultRemaining !== null && <p className="mt-4 text-xs tabular-nums text-neutral-600">남은 LLM 호출 {resultRemaining}회</p>}
+      {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
     </section>
   );
 }

@@ -98,29 +98,29 @@ export default function MandateCard({ sessionId, steps, hasMandate, dispatched, 
   }
 
   return (
-    <article className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+    <article className="rounded-lg border border-neutral-200 bg-white p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-neutral-400">실행 권한 · 위임장</h2>
-        {(running || finished) && <span className="text-xs text-blue-400">{finished ? "실행 완료" : "실행 중"}</span>}
+        <h2 className="text-sm font-medium text-neutral-600">실행 권한 · 위임장</h2>
+        {(running || finished) && <span className="text-xs text-blue-600">{finished ? "실행 완료" : "실행 중"}</span>}
       </div>
       <div className="mt-5 space-y-5">
         <section>
           <h3 className="text-xs font-medium text-neutral-500">위임 범위</h3>
-          <ul className="mt-2 space-y-2">{(issued === null ? steps.map((step) => [step.step_id, step.capability] as const) : Object.entries(issued.grants)).map(([stepId, capability]) => <li key={stepId} className="text-sm text-neutral-300">{grantSentence(stepId, capability, steps)}</li>)}</ul>
+          <ul className="mt-2 space-y-2">{(issued === null ? steps.map((step) => [step.step_id, step.capability] as const) : Object.entries(issued.grants)).map(([stepId, capability]) => <li key={stepId} className="text-sm text-neutral-700">{grantSentence(stepId, capability, steps)}</li>)}</ul>
         </section>
-        {activeExpiresAt && <p className="text-sm text-neutral-400">만료 <time className="text-neutral-200">{activeExpiresAt}</time> · <span className="tabular-nums">{remaining(activeExpiresAt, now)}</span></p>}
+        {activeExpiresAt && <p className="text-sm text-neutral-600">만료 <time className="text-neutral-800">{activeExpiresAt}</time> · <span className="tabular-nums">{remaining(activeExpiresAt, now)}</span></p>}
         {!activeMandate && <p className="text-sm text-neutral-500">승인 시 서버가 만료 시각을 발급합니다.</p>}
-        <div className="space-y-1 text-sm text-neutral-400">
+        <div className="space-y-1 text-sm text-neutral-600">
           <p>위임장은 언제든 철회할 수 있습니다.</p>
-          <p className="text-neutral-200">위임장 없이는 어떤 신청도 나가지 않습니다.</p>
+          <p className="text-neutral-800">위임장 없이는 어떤 신청도 나가지 않습니다.</p>
         </div>
-        {!activeMandate && !running && !finished && <button type="button" onClick={() => { void approveAndDispatch(); }} disabled={busy} className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-50">위임장 승인하고 신청 제출</button>}
-        {activeMandate && <button type="button" onClick={() => { void revoke(); }} disabled={busy} className="block text-sm text-neutral-500 hover:text-neutral-300 disabled:opacity-50">위임장 철회</button>}
-        {revoked && <p className="text-sm text-neutral-400">위임장이 철회되었습니다.</p>}
-        {alreadyRunning && <p className="text-sm text-blue-400">이미 실행 중</p>}
-        {running && !alreadyRunning && !finished && <p className="text-sm text-blue-400">선별된 기관에 신청을 제출하고 있습니다.</p>}
+        {!activeMandate && !running && !finished && <button type="button" onClick={() => { void approveAndDispatch(); }} disabled={busy} className="rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50">위임장 승인하고 신청 제출</button>}
+        {activeMandate && <button type="button" onClick={() => { void revoke(); }} disabled={busy} className="block text-sm text-neutral-500 hover:text-neutral-700 disabled:opacity-50">위임장 철회</button>}
+        {revoked && <p className="text-sm text-neutral-600">위임장이 철회되었습니다.</p>}
+        {alreadyRunning && <p className="text-sm text-blue-600">이미 실행 중</p>}
+        {running && !alreadyRunning && !finished && <p className="text-sm text-blue-600">선별된 기관에 신청을 제출하고 있습니다.</p>}
       </div>
-      {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
     </article>
   );
 }

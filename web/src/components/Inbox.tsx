@@ -33,19 +33,19 @@ export default function Inbox({
   };
 
   return (
-    <section aria-labelledby="inbox-title" className="border-b border-neutral-800 pb-4">
+    <section aria-labelledby="inbox-title" className="border-b border-neutral-200 pb-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="inbox-title" className="text-sm font-medium text-white">인박스</h2>
+        <h2 id="inbox-title" className="text-sm font-medium text-neutral-900">인박스</h2>
         {items.length === 0 ? <p className="text-sm text-neutral-500">지금 필요한 판단이 없다</p> : items.map((item, index) => (
           <button
             key={`${item.type}-${"work_id" in item ? item.work_id : index}`}
             type="button"
             onClick={() => open(item)}
-            className={`rounded-lg border bg-[#141414] px-3 py-2 text-left text-xs text-neutral-300 hover:border-neutral-700 ${item.type === "input_required" ? "border-blue-900/70" : "border-neutral-800"}`}
+            className={`rounded-lg border bg-white px-3 py-2 text-left text-xs text-neutral-700 hover:border-neutral-300 ${item.type === "input_required" ? "border-blue-900/70" : "border-neutral-200"}`}
           >
-            {item.type === "input_required" && <span className="mr-2 text-blue-400">추가 확인 요청</span>}
+            {item.type === "input_required" && <span className="mr-2 text-blue-600">추가 확인 요청</span>}
             {item.title}
-            {item.type === "deadline" && item.due_at && <span className="ml-2 tabular-nums text-red-400">{item.due_at} · {remainingLabel(item.due_at)}</span>}
+            {item.type === "deadline" && item.due_at && <span className="ml-2 tabular-nums text-red-600">{item.due_at} · {remainingLabel(item.due_at)}</span>}
           </button>
         ))}
       </div>

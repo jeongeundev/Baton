@@ -86,75 +86,75 @@ export default function AgentRegistry({
 
   return (
     <div className="space-y-8">
-      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h2 className="text-sm font-medium text-neutral-400">Agent Card 등록</h2>
+      <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <h2 className="text-sm font-medium text-neutral-600">Agent Card 등록</h2>
         {!agents.some((agent) => agent.id === CANDIDATE_ID) && (
-          <div className="mt-3 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
-            <p className="text-sm text-neutral-300">
+          <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+            <p className="text-sm text-neutral-700">
               아직 등록되지 않은 인증 기관이 하나 있습니다. 눌러서 주소를 채우고 등록해 보세요.
             </p>
             <button
               type="button"
               onClick={() => setCardUrl(`${apiBase()}${CANDIDATE_PATH}`)}
-              className="mt-2 font-mono text-xs text-blue-400 hover:text-blue-300"
+              className="mt-2 font-mono text-xs text-blue-600 hover:text-blue-700"
             >
               {apiBase()}{CANDIDATE_PATH}
             </button>
           </div>
         )}
         <form onSubmit={submit} className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <label className="flex-1 text-sm text-neutral-400">
+          <label className="flex-1 text-sm text-neutral-600">
             <span className="sr-only">Agent Card URL</span>
             <input
               type="text"
               value={cardUrl}
               onChange={(event) => setCardUrl(event.target.value)}
               placeholder="Agent Card URL"
-              className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-3 text-neutral-300 placeholder:text-neutral-600"
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3 text-neutral-700 placeholder:text-neutral-400"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
+            className="rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-600"
           >
             Agent 등록
           </button>
         </form>
         {success && <div role="status" className="mt-4 space-y-2">
-          <p className="text-sm text-green-400">{success}</p>
+          <p className="text-sm text-green-600">{success}</p>
           {joined.length > 0 && <ul className="space-y-1">
-            {joined.map((item) => <li key={`${item.workflow}-${item.capability}`} className="text-sm text-neutral-300">
-              이제 <span className="text-white">{item.workflow}</span>의{" "}
-              <span className="text-white">{item.capability}</span> 자리를 맡습니다
-              {item.executable && <span className="ml-2 rounded-md border border-emerald-900 bg-emerald-950 px-2 py-0.5 text-xs text-emerald-300">이 업무가 실행 가능해졌습니다</span>}
+            {joined.map((item) => <li key={`${item.workflow}-${item.capability}`} className="text-sm text-neutral-700">
+              이제 <span className="text-neutral-900">{item.workflow}</span>의{" "}
+              <span className="text-neutral-900">{item.capability}</span> 자리를 맡습니다
+              {item.executable && <span className="ml-2 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">이 업무가 실행 가능해졌습니다</span>}
             </li>)}
           </ul>}
         </div>}
-        {error && <div role="alert" className="mt-4 text-sm text-red-400">
+        {error && <div role="alert" className="mt-4 text-sm text-red-600">
           {error.code && <p className="font-mono">{error.code}</p>}
           <p className="mt-1">{error.reason}</p>
         </div>}
       </section>
 
-      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h2 className="text-sm font-medium text-neutral-400">등록된 Agent</h2>
+      <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <h2 className="text-sm font-medium text-neutral-600">등록된 Agent</h2>
         {agents.length === 0
           ? <p className="mt-4 text-sm text-neutral-500">등록된 Agent가 없습니다.</p>
-          : <ul className="mt-4 divide-y divide-neutral-800">{agents.map((agent) => (
+          : <ul className="mt-4 divide-y divide-neutral-200">{agents.map((agent) => (
             <li key={agent.id} className="py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-start gap-2">
                 <div>
-                  <p className="text-sm font-medium text-white">{agent.name}</p>
-                  <p className="mt-1 text-sm text-neutral-400">{agent.institution}</p>
+                  <p className="text-sm font-medium text-neutral-900">{agent.name}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{agent.institution}</p>
                 </div>
-                <span className="ml-auto rounded border border-neutral-700 px-2 py-1 text-xs text-neutral-300">
+                <span className="ml-auto rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-700">
                   {agent.scope === "global" ? "기본 등록" : "이 세션에서 등록"}
                 </span>
               </div>
               <p className="mt-3 font-mono text-xs text-neutral-500">{agent.id}</p>
               <ul className="mt-2 flex flex-wrap gap-2">{agent.skills.map((skill) => (
-                <li key={skill.id} className="rounded border border-neutral-800 px-2 py-1 text-xs text-neutral-300">
+                <li key={skill.id} className="rounded border border-neutral-200 px-2 py-1 text-xs text-neutral-700">
                   {skill.name}
                 </li>
               ))}</ul>
@@ -165,8 +165,8 @@ export default function AgentRegistry({
           ))}</ul>}
       </section>
 
-      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h2 className="text-sm font-medium text-neutral-400">최근 등록 시도</h2>
+      <section className="rounded-lg border border-neutral-200 bg-white p-6">
+        <h2 className="text-sm font-medium text-neutral-600">최근 등록 시도</h2>
         {registrationEvents.length === 0
           ? <p className="mt-4 text-sm text-neutral-500">등록 시도 이력이 없습니다.</p>
           : <ol className="mt-4 space-y-3">{registrationEvents.map((event) => {
@@ -175,9 +175,9 @@ export default function AgentRegistry({
             const reasonCode = readString(event.detail, "reason_code");
             const reason = readString(event.detail, "reason");
             return (
-              <li key={event.id} className="border-l-2 border-neutral-700 pl-3 text-sm">
+              <li key={event.id} className="border-l-2 border-neutral-300 pl-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={rejected ? "text-red-400" : "text-green-400"}>
+                  <span className={rejected ? "text-red-600" : "text-green-600"}>
                     {eventLabel(event)}
                   </span>
                   <time dateTime={event.occurred_at} className="text-xs text-neutral-500">
@@ -185,9 +185,9 @@ export default function AgentRegistry({
                   </time>
                 </div>
                 {rejected ? <>
-                  {reasonCode && <p className="mt-1 font-mono text-xs text-neutral-300">{reasonCode}</p>}
-                  {reason && <p className="mt-1 text-neutral-400">{reason}</p>}
-                </> : name && <p className="mt-1 text-neutral-300">{name}</p>}
+                  {reasonCode && <p className="mt-1 font-mono text-xs text-neutral-700">{reasonCode}</p>}
+                  {reason && <p className="mt-1 text-neutral-600">{reason}</p>}
+                </> : name && <p className="mt-1 text-neutral-700">{name}</p>}
               </li>
             );
           })}</ol>}

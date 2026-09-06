@@ -67,23 +67,23 @@ export default function CorpWorkflow({
 
   return (
     <section aria-labelledby="corp-workflow-title">
-      <h2 id="corp-workflow-title" className="mb-3 text-sm font-medium text-neutral-400">기관 업무 흐름</h2>
+      <h2 id="corp-workflow-title" className="mb-3 text-sm font-medium text-neutral-600">기관 업무 흐름</h2>
       <ol className="grid gap-3 md:grid-cols-4">
         {steps.map(({ tab, ...step }) => {
           const content = <>
             <div className="flex items-start justify-between gap-2">
-              <span className="text-sm font-medium text-white">{step.number} {step.title}</span>
-              <span className={step.status === "완료" ? "text-xs text-green-400" : step.status === "지금 할 일" ? "text-xs text-blue-400" : "text-xs text-neutral-500"}>
+              <span className="text-sm font-medium text-neutral-900">{step.number} {step.title}</span>
+              <span className={step.status === "완료" ? "text-xs text-green-600" : step.status === "지금 할 일" ? "text-xs text-blue-600" : "text-xs text-neutral-500"}>
                 {step.status}
               </span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-neutral-400">{step.detail}</p>
+            <p className="mt-2 text-xs leading-relaxed text-neutral-600">{step.detail}</p>
           </>;
-          const className = `w-full rounded-lg border bg-[#141414] p-6 text-left ${step.status === "지금 할 일" ? "border-blue-500" : "border-neutral-800"}`;
+          const className = `w-full rounded-lg border bg-white p-6 text-left ${step.status === "지금 할 일" ? "border-blue-500" : "border-neutral-200"}`;
           return (
             <li key={step.number}>
               {tab
-                ? <button type="button" className={`${className} hover:border-neutral-600`} onClick={() => onOpenTab(tab)}>{content}</button>
+                ? <button type="button" className={`${className} hover:border-neutral-400`} onClick={() => onOpenTab(tab)}>{content}</button>
                 : <div className={className}>{content}</div>}
             </li>
           );

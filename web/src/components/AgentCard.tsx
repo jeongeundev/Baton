@@ -14,17 +14,17 @@ export default function AgentCard({ agent, selected = false, onToggle }: Props) 
   return (
     <article
       aria-label={agent.name}
-      className={`rounded-lg border bg-[#141414] p-4 ${selected ? "border-blue-600" : "border-neutral-800"}`}
+      className={`rounded-lg border bg-white p-4 ${selected ? "border-blue-600" : "border-neutral-200"}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-white">{agent.name}</p>
+          <p className="text-sm font-medium text-neutral-900">{agent.name}</p>
           {agent.institution !== null && (
             <p className="mt-1 text-xs text-neutral-500">인증 기관 · {agent.institution}</p>
           )}
         </div>
         {agent.registered_by !== "seed" && (
-          <span className="shrink-0 rounded-md border border-blue-900 bg-blue-950 px-2 py-1 text-xs text-blue-300">
+          <span className="shrink-0 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs text-blue-700">
             {SESSION_REGISTERED}
           </span>
         )}
@@ -33,7 +33,7 @@ export default function AgentCard({ agent, selected = false, onToggle }: Props) 
       <p className="mt-3 text-xs text-neutral-500">이 Agent 가 등록한 능력</p>
       <ul className="mt-1 space-y-1">
         {agent.capabilities.map((capability) => (
-          <li key={capability.id} className="text-xs text-neutral-300">
+          <li key={capability.id} className="text-xs text-neutral-700">
             {capability.name}
           </li>
         ))}
@@ -45,8 +45,8 @@ export default function AgentCard({ agent, selected = false, onToggle }: Props) 
           onClick={() => onToggle(agent.id)}
           className={
             selected
-              ? "mt-4 w-full rounded-lg border border-neutral-700 px-3 py-2 text-sm text-neutral-300 hover:border-neutral-500"
-              : "mt-4 w-full rounded-lg bg-white px-3 py-2 text-sm font-medium text-black hover:bg-neutral-200"
+              ? "mt-4 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-700 hover:border-neutral-400"
+              : "mt-4 w-full rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-700"
           }
         >
           {selected ? "선택 해제" : "내 Workspace 에 추가"}

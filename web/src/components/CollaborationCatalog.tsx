@@ -26,28 +26,28 @@ function RoleChain({ roles }: { roles: Role[] }) {
   return (
     <ol aria-label="Agent 와 역할" className="space-y-2">
       {roles.map(({ step, mine }) => (
-        <li key={step.step_id} className="border-l-2 border-neutral-800 pl-3">
+        <li key={step.step_id} className="border-l-2 border-neutral-200 pl-3">
           {/* 긴 기관명이 줄바꿈되면 화살표와 역할이 흩어진다 — 칩과 역할을 각자 한 줄로 둔다 */}
           <div>
             {mine === null ? (
-              <span className="inline-block rounded-md border border-dashed border-amber-800 px-2 py-1 text-xs text-amber-300">
+              <span className="inline-block rounded-md border border-dashed border-amber-300 px-2 py-1 text-xs text-amber-700">
                 맡을 Agent 없음
               </span>
             ) : (
-              <span className="inline-block rounded-md border border-blue-800 bg-blue-950 px-2 py-1 text-xs text-blue-200">
+              <span className="inline-block rounded-md border border-blue-300 bg-blue-50 px-2 py-1 text-xs text-blue-800">
                 {mine.name}
               </span>
             )}
           </div>
           <p className="mt-1 flex items-baseline gap-2">
-            <span aria-hidden="true" className="text-neutral-600">→</span>
-            <span className="text-sm text-neutral-200">{step.capability_name}</span>
+            <span aria-hidden="true" className="text-neutral-400">→</span>
+            <span className="text-sm text-neutral-800">{step.capability_name}</span>
           </p>
           {handoff(step) !== null && (
-            <p className="mt-1 text-xs text-blue-400">{`↳ ${handoff(step)}`}</p>
+            <p className="mt-1 text-xs text-blue-600">{`↳ ${handoff(step)}`}</p>
           )}
           {mine === null && (
-            <p className="mt-1 text-xs text-amber-300">
+            <p className="mt-1 text-xs text-amber-700">
               {step.agents.length === 0
                 ? `«${step.capability_name}» 역할을 맡도록 등록된 Agent 가 없습니다 — 기관이 이 능력을 등록하면 채워집니다`
                 : `${step.agents.map((agent) => agent.name).join(" · ")} 를 내 Workspace 에 추가하면 이 역할이 채워집니다`}
@@ -73,8 +73,8 @@ export default function CollaborationCatalog({ workflows, cards, selected, onPre
   return (
     <section aria-label="가능한 협업" className="space-y-4">
       <div>
-        <h2 className="text-sm font-medium text-white">내 Agent 조합으로 성립하는 협업</h2>
-        <p className="mt-1 text-sm leading-relaxed text-neutral-400">
+        <h2 className="text-sm font-medium text-neutral-900">내 Agent 조합으로 성립하는 협업</h2>
+        <p className="mt-1 text-sm leading-relaxed text-neutral-600">
           {selected.length === 0
             ? "Agent 를 고르면 그 조합으로 어떤 협업이 성립하는지 여기에 나타납니다."
             : "협업은 능력 어휘로 기술된 정의에서 파생됩니다. 다른 Agent 조합이면 다른 협업이 성립합니다."}
@@ -92,13 +92,13 @@ export default function CollaborationCatalog({ workflows, cards, selected, onPre
             <article
               key={workflow.id}
               aria-label={workflow.title}
-              className="rounded-lg border border-neutral-800 bg-[#141414] p-5"
+              className="rounded-lg border border-neutral-200 bg-white p-5"
             >
               {/* 주인공은 "내가 고른 Agent 가 무슨 역할을 맡아 어떻게 넘기는가"다.
                   업무 제목을 먼저 두면 고정된 금융 업무 목록으로 읽힌다. */}
               <RoleChain roles={roles} />
 
-              <p className="mt-4 border-t border-neutral-800 pt-3 text-xs text-neutral-500">
+              <p className="mt-4 border-t border-neutral-200 pt-3 text-xs text-neutral-500">
                 이 조합이 수행하는 업무 · {workflow.title}
               </p>
 
@@ -120,7 +120,7 @@ export default function CollaborationCatalog({ workflows, cards, selected, onPre
                 <button
                   type="button"
                   onClick={() => onPreview(workflow.id)}
-                  className="mt-4 rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200"
+                  className="mt-4 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-medium text-white hover:bg-neutral-700"
                 >
                   협업 미리보기
                 </button>

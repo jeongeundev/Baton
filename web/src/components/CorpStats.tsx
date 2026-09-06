@@ -55,11 +55,11 @@ export default function CorpStats({
 
   return (
     <section aria-labelledby="corp-stats-title" className="space-y-4">
-      <h2 id="corp-stats-title" className="text-sm font-medium text-neutral-400">기관 현황</h2>
-      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-      <div className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <p className="text-sm text-neutral-400">이 허브를 통해 접수한 요청</p>
-        <p className="mt-2 text-lg font-semibold tabular-nums text-white">{stats ? stats.total : "—"}</p>
+      <h2 id="corp-stats-title" className="text-sm font-medium text-neutral-600">기관 현황</h2>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      <div className="rounded-lg border border-neutral-200 bg-white p-6">
+        <p className="text-sm text-neutral-600">이 허브를 통해 접수한 요청</p>
+        <p className="mt-2 text-lg font-semibold tabular-nums text-neutral-900">{stats ? stats.total : "—"}</p>
         {stats?.total === 0 && (
           <p className="mt-3 text-sm text-neutral-500">아직 접수한 요청이 없습니다.</p>
         )}
@@ -67,9 +67,9 @@ export default function CorpStats({
       {stats && Object.entries(stats.by_status).length > 0 && (
         <dl className="grid gap-3 sm:grid-cols-2">
           {Object.entries(stats.by_status).map(([status, count]) => (
-            <div key={status} className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-              <dt className="text-sm text-neutral-400">{statusLabels[status] ?? status}</dt>
-              <dd className="mt-2 text-lg font-semibold tabular-nums text-white">{count}</dd>
+            <div key={status} className="rounded-lg border border-neutral-200 bg-white p-6">
+              <dt className="text-sm text-neutral-600">{statusLabels[status] ?? status}</dt>
+              <dd className="mt-2 text-lg font-semibold tabular-nums text-neutral-900">{count}</dd>
             </div>
           ))}
         </dl>

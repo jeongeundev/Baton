@@ -13,7 +13,7 @@ const GROUPS: Array<{ kind: WorkKind; label: string }> = [
 export default function WorkBoard({ works }: { works: Work[] }) {
   return (
     <section aria-labelledby="work-board-title" className="space-y-4">
-      <h2 id="work-board-title" className="text-sm font-medium text-neutral-400">Work 보드</h2>
+      <h2 id="work-board-title" className="text-sm font-medium text-neutral-600">Work 보드</h2>
       {GROUPS.map(({ kind, label }) => {
         const items = works.filter((item) => item.kind === kind);
         if (items.length === 0) return null;
@@ -30,26 +30,26 @@ export default function WorkBoard({ works }: { works: Work[] }) {
               // 추가 확인 대기는 사용자의 판단을 기다리는 상태라 포인트 색으로 구분한다
               const awaitingInput = item.status === "awaiting_input";
               return (
-                <article key={item.id} id={`work-${item.id}`} tabIndex={-1} className={`rounded-lg border bg-[#141414] p-6 ${item.kind === "deadline" ? "border-red-900/70" : awaitingInput ? "border-blue-900/70" : "border-neutral-800"}`}>
+                <article key={item.id} id={`work-${item.id}`} tabIndex={-1} className={`rounded-lg border bg-white p-6 ${item.kind === "deadline" ? "border-red-200" : awaitingInput ? "border-blue-900/70" : "border-neutral-200"}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-medium text-white">{item.title}</p>
-                      {item.agent_id && <p className="mt-1 text-xs text-neutral-400">{agentName(item.agent_id)}</p>}
+                      <p className="text-sm font-medium text-neutral-900">{item.title}</p>
+                      {item.agent_id && <p className="mt-1 text-xs text-neutral-600">{agentName(item.agent_id)}</p>}
                     </div>
-                    <span className={`text-xs ${awaitingInput ? "text-blue-400" : "text-neutral-300"}`}>{item.status_label}</span>
+                    <span className={`text-xs ${awaitingInput ? "text-blue-600" : "text-neutral-700"}`}>{item.status_label}</span>
                   </div>
-                  {(wave !== null || receiptNumber) && <p className="mt-3 text-xs text-neutral-400">
+                  {(wave !== null || receiptNumber) && <p className="mt-3 text-xs text-neutral-600">
                     {wave !== null && <span>웨이브 {wave}</span>}
                     {wave !== null && receiptNumber && <span aria-hidden="true"> · </span>}
                     {receiptNumber && <span>{receiptNumber}</span>}
                   </p>}
-                  {item.kind === "deadline" && item.due_at && <div className="mt-3 space-y-1 text-xs text-neutral-300">
-                    <p><time dateTime={item.due_at}>{item.due_at}</time> <span className="ml-2 font-semibold tabular-nums text-red-400">{remainingLabel(item.due_at)}</span></p>
+                  {item.kind === "deadline" && item.due_at && <div className="mt-3 space-y-1 text-xs text-neutral-700">
+                    <p><time dateTime={item.due_at}>{item.due_at}</time> <span className="ml-2 font-semibold tabular-nums text-red-600">{remainingLabel(item.due_at)}</span></p>
                     {legalBasis && <p>법적 근거: <span>{legalBasis}</span></p>}
                     {attachment && <p>필수 첨부: <span>{attachment}</span></p>}
-                    {item.detail.holidays_considered === false && <p className="text-neutral-400">공휴일은 반영하지 않은 근사치</p>}
+                    {item.detail.holidays_considered === false && <p className="text-neutral-600">공휴일은 반영하지 않은 근사치</p>}
                   </div>}
-                  {item.status === "failed" && (code || message) && <div className="mt-3 space-y-1 text-xs text-red-400">
+                  {item.status === "failed" && (code || message) && <div className="mt-3 space-y-1 text-xs text-red-600">
                     {code && <p>{code}</p>}
                     {message && <p>{message}</p>}
                   </div>}

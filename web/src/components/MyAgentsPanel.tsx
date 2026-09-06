@@ -13,8 +13,8 @@ export default function MyAgentsPanel({ agents, selected, locked, onRemove }: Pr
   const chosen = selected.map((id) => byId.get(id)).filter((agent): agent is NetworkAgent => agent !== undefined);
 
   return (
-    <section aria-label="내 Workspace 의 Agent" className="rounded-lg border border-neutral-800 bg-[#141414] p-4">
-      <h2 className="text-sm font-medium text-neutral-400">
+    <section aria-label="내 Workspace 의 Agent" className="rounded-lg border border-neutral-200 bg-white p-4">
+      <h2 className="text-sm font-medium text-neutral-600">
         내 Workspace 의 Agent <span className="tabular-nums text-neutral-500">{chosen.length}</span>
       </h2>
 
@@ -26,13 +26,13 @@ export default function MyAgentsPanel({ agents, selected, locked, onRemove }: Pr
         <ul className="mt-3 space-y-2">
           {chosen.map((agent) => (
             <li key={agent.id} className="flex items-center justify-between gap-2">
-              <span className="text-xs text-neutral-200">{agent.name}</span>
+              <span className="text-xs text-neutral-800">{agent.name}</span>
               {!locked && (
                 <button
                   type="button"
                   aria-label={`${agent.name} 선택 해제`}
                   onClick={() => onRemove(agent.id)}
-                  className="shrink-0 text-xs text-neutral-500 hover:text-neutral-300"
+                  className="shrink-0 text-xs text-neutral-500 hover:text-neutral-700"
                 >
                   빼기
                 </button>
