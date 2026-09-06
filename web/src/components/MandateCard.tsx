@@ -100,7 +100,7 @@ export default function MandateCard({ sessionId, steps, hasMandate, dispatched, 
   return (
     <article className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium text-neutral-400">승인 ② · 신청 제출 위임장</h2>
+        <h2 className="text-sm font-medium text-neutral-400">실행 권한 · 위임장</h2>
         {(running || finished) && <span className="text-xs text-blue-400">{finished ? "실행 완료" : "실행 중"}</span>}
       </div>
       <div className="mt-5 space-y-5">

@@ -49,7 +49,7 @@ describe("착수 동의 카드", () => {
     render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
     expect(
-      await screen.findByRole("heading", { name: `승인 ① · ${card.title} 착수 동의` }),
+      await screen.findByRole("heading", { name: `협업 미리보기 · ${card.title}` }),
     ).toBeVisible();
   });
 
@@ -84,7 +84,7 @@ describe("착수 동의 카드", () => {
     vi.mocked(grantConsent).mockResolvedValue({ ...granted, choice: null });
     render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
-    const button = await screen.findByRole("button", { name: "동의하고 대응 시작" });
+    const button = await screen.findByRole("button", { name: "이 구성으로 동의" });
     expect(button).toBeEnabled();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     fireEvent.submit(button.closest("form")!);
@@ -96,11 +96,11 @@ describe("착수 동의 카드", () => {
     vi.mocked(grantConsent).mockResolvedValue(granted);
     render(<ConsentCard sessionId="session-1" workflowId="fraud_emergency" approved={false} />);
 
-    const button = await screen.findByRole("button", { name: "동의하고 대응 시작" });
+    const button = await screen.findByRole("button", { name: "이 구성으로 동의" });
     expect(button).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: /검찰·수사기관 사칭/ }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "동의하고 대응 시작" })).toBeEnabled());
-    fireEvent.submit(screen.getByRole("button", { name: "동의하고 대응 시작" }).closest("form")!);
+    await waitFor(() => expect(screen.getByRole("button", { name: "이 구성으로 동의" })).toBeEnabled());
+    fireEvent.submit(screen.getByRole("button", { name: "이 구성으로 동의" }).closest("form")!);
 
     await waitFor(() => expect(grantConsent).toHaveBeenCalledWith("session-1", "fraud_emergency", "prosecutor_impersonation"));
   });

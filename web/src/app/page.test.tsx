@@ -17,8 +17,8 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return { ...actual, getNetwork: vi.fn(), startSession: vi.fn() };
 });
 
-const START_LABEL = "마이데이터 연결하고 확인하기";
-const REGISTER_LABEL = "기관으로 에이전트 등록해보기";
+const START_LABEL = "마이데이터 연결하고 Workspace 열기";
+const REGISTER_LABEL = "기관으로 Agent 등록하기";
 
 describe("랜딩", () => {
   beforeEach(() => {
@@ -111,7 +111,7 @@ describe("랜딩", () => {
     render(<Page />);
 
     await waitFor(() => expect(vi.mocked(getNetwork)).toHaveBeenCalledWith("session-9"));
-    expect(screen.getByRole("link", { name: "진행 중인 업무 이어보기" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "진행 중인 Workspace 열기" })).toHaveAttribute(
       "href",
       "/session/session-9",
     );
