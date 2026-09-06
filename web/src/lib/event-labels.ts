@@ -1,10 +1,10 @@
 import type { AuditEvent } from "@/types/api";
 
 const EVENT_LABELS: Record<string, string> = {
-  session_started: "세션 시작", mydata_received: "마이데이터 수신", diagnosed: "이상거래 진단",
-  work_created: "Work 생성", work_updated: "Work 상태 갱신", agent_registered: "에이전트 등록",
-  agent_registration_rejected: "에이전트 등록 거부", routed: "대응할 기관 선별",
-  agent_discovered: "인증 기관 발견", discovery_pending: "실행 중 확정될 역할",
+  session_started: "세션 시작", mydata_received: "마이데이터 수신", diagnosed: "업무 진단",
+  work_created: "Work 생성", work_updated: "Work 상태 갱신", agent_registered: "Agent 등록",
+  agent_registration_rejected: "Agent 등록 거부", routed: "협업할 Agent 선별",
+  agent_discovered: "Agent 발견", discovery_pending: "실행 중 확정될 역할",
   policy_blocked: "재공유 정책 차단", task_state_changed: "A2A Task 상태 변경",
   input_requested: "추가 정보 요구", input_rejected: "정책 밖 요구 거절",
   consent_extended: "추가 동의 승인", task_resumed: "A2A Task 재개",
@@ -12,7 +12,7 @@ const EVENT_LABELS: Record<string, string> = {
   field_blocked: "동의 범위 밖 필드 차단", mandate_issued: "위임장 발급", mandate_revoked: "위임장 철회",
   mandate_rejected: "위임장 거부", delegation_started: "위임 시작", delegation_succeeded: "접수 완료",
   delegation_failed: "위임 실패", relay_started: "접수번호 중계(바통)",
-  deadline_basis_unreadable: "시한 기준 확인 실패", flow_failed: "대응 흐름 실패",
+  deadline_basis_unreadable: "시한 기준 확인 실패", flow_failed: "협업 흐름 실패",
 };
 
 const AGENT_NAMES: Record<string, string> = {

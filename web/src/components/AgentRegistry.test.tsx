@@ -112,7 +112,7 @@ describe("AgentRegistry", () => {
   it("최근 등록 거부 이벤트의 사유를 표시한다", () => {
     renderRegistry([rejectedEvent]);
 
-    expect(screen.getByText("에이전트 등록 거부")).toBeVisible();
+    expect(screen.getByText("Agent 등록 거부")).toBeVisible();
     expect(screen.getAllByText(String(rejectedEvent.detail.reason_code)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(String(rejectedEvent.detail.reason)).length).toBeGreaterThan(0);
   });

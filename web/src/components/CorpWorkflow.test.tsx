@@ -18,7 +18,7 @@ describe("CorpWorkflow", () => {
     const onOpenTab = vi.fn();
     render(<CorpWorkflow agents={[globalAgent]} requests={[]} onOpenTab={onOpenTab} />);
 
-    const registration = screen.getByRole("button", { name: /① 에이전트 등록/ });
+    const registration = screen.getByRole("button", { name: /① Agent 등록/ });
     expect(registration).toHaveTextContent("지금 할 일");
     fireEvent.click(registration);
 
@@ -32,7 +32,7 @@ describe("CorpWorkflow", () => {
       onOpenTab={vi.fn()}
     />);
 
-    const registration = screen.getByRole("button", { name: /① 에이전트 등록/ });
+    const registration = screen.getByRole("button", { name: /① Agent 등록/ });
     expect(registration).toHaveTextContent("완료");
     expect(registration).toHaveTextContent(sessionAgent.name);
     expect(registration).not.toHaveTextContent(globalAgent.name);

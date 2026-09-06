@@ -37,10 +37,10 @@ export default function CorpWorkflow({
   const steps: Step[] = [
     {
       number: "①",
-      title: "에이전트 등록",
+      title: "Agent 등록",
       detail: registrationComplete
         ? sessionAgents.map((agent) => agent.name).join(", ")
-        : "기관 에이전트를 허브에 등록",
+        : "우리 기관 Agent 를 허브에 등록",
       status: registrationComplete ? "완료" : currentHumanStep === "registry" ? "지금 할 일" : "대기",
       tab: "registry",
     },
@@ -67,7 +67,7 @@ export default function CorpWorkflow({
 
   return (
     <section aria-labelledby="corp-workflow-title">
-      <h2 id="corp-workflow-title" className="mb-3 text-sm font-medium text-neutral-400">기업 업무 흐름</h2>
+      <h2 id="corp-workflow-title" className="mb-3 text-sm font-medium text-neutral-400">기관 업무 흐름</h2>
       <ol className="grid gap-3 md:grid-cols-4">
         {steps.map(({ tab, ...step }) => {
           const content = <>
