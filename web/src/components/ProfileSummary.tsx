@@ -35,7 +35,8 @@ export default function ProfileSummary({ profile }: { profile: MaskedProfile }) 
         </div>
       </dl>
       <p className="border-t border-neutral-800 pt-3 text-xs leading-relaxed text-neutral-500">
-        허브가 보관하는 것은 이 요약뿐이고 거래 상세는 각 기관에 남습니다.
+        마이데이터 표준 규격의 합성 데이터입니다 — 실제 계좌를 연결하지 않습니다. 허브가 보관하는
+        것은 이 요약뿐이고 거래 상세는 각 기관에 남습니다.
       </p>
     </section>
   );

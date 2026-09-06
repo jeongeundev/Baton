@@ -8,25 +8,26 @@ import TopNav from "./TopNav";
 describe("TopNav", () => {
   beforeEach(() => localStorage.clear());
 
-  it("세 화면으로 가는 길을 늘 보여준다", () => {
+  it("네 화면으로 가는 길을 늘 보여준다", () => {
     render(<TopNav />);
 
-    expect(screen.getByRole("link", { name: "Agent 디렉토리" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Baton" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Agent 디렉토리" })).toHaveAttribute("href", "/directory");
     expect(screen.getByRole("link", { name: "기관 콘솔" })).toHaveAttribute("href", "/corp");
-    expect(screen.getByRole("link", { name: "내 Workspace" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Workspace" })).toBeInTheDocument();
   });
 
-  it("세션이 없으면 Workspace 링크가 시작 지점을 가리킨다", () => {
+  it("세션이 없으면 Workspace 링크가 Home 을 가리킨다", () => {
     render(<TopNav />);
 
-    expect(screen.getByRole("link", { name: "내 Workspace" })).toHaveAttribute("href", "/#start");
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("href", "/");
   });
 
   it("세션이 있으면 그 Workspace 로 바로 간다", () => {
     saveSessionId("session-7");
     render(<TopNav />);
 
-    expect(screen.getByRole("link", { name: "내 Workspace" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute(
       "href",
       "/session/session-7",
     );

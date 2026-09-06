@@ -10,7 +10,7 @@ export default function TopNav() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => setSessionId(loadSessionId()), []);
 
-  const workspace = sessionId === null ? "/#start" : `/session/${sessionId}`;
+  const workspace = sessionId === null ? "/" : `/session/${sessionId}`;
 
   return (
     <nav
@@ -18,9 +18,9 @@ export default function TopNav() {
       className="border-b border-neutral-800 bg-[#0a0a0a]"
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-3 text-sm">
-        <span className="font-medium text-white">Baton</span>
-        <Link href="/" className="text-neutral-400 hover:text-neutral-200">Agent 디렉토리</Link>
-        <Link href={workspace} className="text-neutral-400 hover:text-neutral-200">내 Workspace</Link>
+        <Link href="/" className="font-medium text-white">Baton</Link>
+        <Link href="/directory" className="text-neutral-400 hover:text-neutral-200">Agent 디렉토리</Link>
+        <Link href={workspace} className="text-neutral-400 hover:text-neutral-200">Workspace</Link>
         <Link href="/corp" className="text-neutral-400 hover:text-neutral-200">기관 콘솔</Link>
       </div>
     </nav>

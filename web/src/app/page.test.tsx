@@ -1,14 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import networkFixture from "@/fixtures/network.json";
 import { ApiError, getNetwork, startSession } from "@/lib/api";
-import type { Network } from "@/types/api";
 
 import Page from "./page";
 
 const push = vi.fn();
-const network = networkFixture as unknown as Network;
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
@@ -17,46 +14,98 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return { ...actual, getNetwork: vi.fn(), startSession: vi.fn() };
 });
 
-const START_LABEL = "데모 프로필로 Workspace 열기";
-const REGISTER_LABEL = "기관으로 Agent 등록하기";
+const CREATE_LABEL = "Workspace 만들기";
+const OPEN_LABEL = "진행 중인 Workspace 열기";
 
-describe("랜딩", () => {
+function started(sessionId: string) {
+  return {
+    session_id: sessionId,
+    profile: {} as never,
+    demo_notice: "데모 서비스 — 실제 피해 시 112·1332",
+  };
+}
+
+describe("Home", () => {
   beforeEach(() => {
     localStorage.clear();
     push.mockReset();
     vi.mocked(startSession).mockReset();
-    vi.mocked(getNetwork).mockReset().mockResolvedValue(network);
+    vi.mocked(getNetwork).mockReset();
   });
 
-  it("세션 없이 네트워크를 먼저 보여준다", async () => {
+  it("한 문장과 Workspace 를 만드는 동작을 둔다", () => {
     render(<Page />);
 
-    expect(await screen.findByRole("article", { name: "자동이체 출금계좌 이동" })).toBeInTheDocument();
-    expect(vi.mocked(getNetwork)).toHaveBeenCalledWith(null);
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: CREATE_LABEL })).toBeEnabled();
   });
 
-  it("누르기 전에 무엇이 들어오는지와 합성 데이터임을 알린다", () => {
+  // Home 은 다른 화면의 내용을 요약하지 않는다 — 네트워크를 읽을 이유 자체가 없다
+  it("네트워크를 읽지 않는다", async () => {
     render(<Page />);
 
-    // 실제 마이데이터 연동으로 읽히면 안 된다 — 데모 진입이라는 사실을 화면이 말한다
-    expect(screen.getByText(/실제 계좌를 연결하지 않으며/)).toBeInTheDocument();
-    expect(screen.getByText(/은행A · 계좌 2개 · 최근 거래 26건/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: START_LABEL })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: CREATE_LABEL })).toBeEnabled());
+    expect(getNetwork).not.toHaveBeenCalled();
   });
 
-  it("누르면 세션을 시작하고 해당 세션으로 이동한다", async () => {
-    vi.mocked(startSession).mockResolvedValue({
-      session_id: "session-1",
-      profile: {} as never,
-      demo_notice: "데모 서비스 — 실제 피해 시 112·1332",
-    });
+  it("Agent·능력·협업·합성 데이터 안내는 본문에 두지 않는다", () => {
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
+    expect(screen.queryByText(/등록된 Agent/)).toBeNull();
+    expect(screen.queryByText(/빈 역할/)).toBeNull();
+    expect(screen.queryByText(/자동이체/)).toBeNull();
+    expect(screen.queryByText(/합성 데이터/)).toBeNull();
+  });
+
+  it("보조 진입은 디렉토리와 기관 콘솔 둘뿐이다", () => {
+    render(<Page />);
+
+    expect(screen.getByRole("link", { name: "Agent 디렉토리 보기 →" })).toHaveAttribute(
+      "href",
+      "/directory",
+    );
+    expect(screen.getByRole("link", { name: "기관 콘솔 →" })).toHaveAttribute("href", "/corp");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("진행 중인 Workspace 가 없으면 여는 길도 두지 않는다", () => {
+    render(<Page />);
+
+    expect(screen.queryByRole("link", { name: OPEN_LABEL })).toBeNull();
+  });
+
+  it("진행 중인 Workspace 가 있으면 만들기 옆에서 이어갈 수 있다", () => {
+    localStorage.setItem("baton.session_id", "session-9");
+    render(<Page />);
+
+    expect(screen.getByRole("link", { name: OPEN_LABEL })).toHaveAttribute(
+      "href",
+      "/session/session-9",
+    );
+    expect(screen.getByRole("button", { name: CREATE_LABEL })).toBeEnabled();
+  });
+
+  it("만들면 새 세션을 열고 그 Workspace 로 이동한다", async () => {
+    vi.mocked(startSession).mockResolvedValue(started("session-1"));
+    render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: CREATE_LABEL }));
 
     await waitFor(() => expect(startSession).toHaveBeenCalledOnce());
     expect(localStorage.getItem("baton.session_id")).toBe("session-1");
     expect(push).toHaveBeenCalledWith("/session/session-1");
+  });
+
+  // 이어가기는 옆의 링크가 맡는다 — "만들기"가 기존 세션으로 보내면 라벨이 거짓말이 된다
+  it("진행 중인 Workspace 가 있어도 만들기는 새로 만든다", async () => {
+    localStorage.setItem("baton.session_id", "session-9");
+    vi.mocked(startSession).mockResolvedValue(started("session-10"));
+    render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: CREATE_LABEL }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/session/session-10"));
+    expect(localStorage.getItem("baton.session_id")).toBe("session-10");
   });
 
   it("API 실패 사유를 표시하고 다시 시도할 수 있게 한다", async () => {
@@ -65,55 +114,9 @@ describe("랜딩", () => {
     );
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
+    fireEvent.click(screen.getByRole("button", { name: CREATE_LABEL }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("마이데이터 연결에 실패했습니다");
-    expect(screen.getByRole("button", { name: START_LABEL })).toBeEnabled();
-  });
-
-  // 콘솔에서 먼저 등록하고 오면 그 등록은 그 세션 소유다 — 여기서 세션을 새로 만들면 등록이 사라진다
-  it("세션이 이미 있으면 새로 만들지 않고 그 세션으로 들어간다", async () => {
-    localStorage.setItem("baton.session_id", "session-9");
-    render(<Page />);
-
-    fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/session/session-9"));
-    expect(startSession).not.toHaveBeenCalled();
-  });
-
-  it("등록하러 갈 때도 같은 세션을 쓴다", async () => {
-    localStorage.setItem("baton.session_id", "session-9");
-    render(<Page />);
-
-    fireEvent.click(screen.getByRole("button", { name: REGISTER_LABEL }));
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/corp"));
-    expect(startSession).not.toHaveBeenCalled();
-  });
-
-  it("세션이 없으면 등록하러 갈 때 세션을 만들어 준다", async () => {
-    vi.mocked(startSession).mockResolvedValue({
-      session_id: "session-2",
-      profile: {} as never,
-      demo_notice: "데모 서비스 — 실제 피해 시 112·1332",
-    });
-    render(<Page />);
-
-    fireEvent.click(screen.getByRole("button", { name: REGISTER_LABEL }));
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/corp"));
-    expect(localStorage.getItem("baton.session_id")).toBe("session-2");
-  });
-
-  it("세션이 있으면 그 세션이 등록한 기관까지 포함해 네트워크를 읽는다", async () => {
-    localStorage.setItem("baton.session_id", "session-9");
-    render(<Page />);
-
-    await waitFor(() => expect(vi.mocked(getNetwork)).toHaveBeenCalledWith("session-9"));
-    expect(screen.getByRole("link", { name: "진행 중인 Workspace 열기" })).toHaveAttribute(
-      "href",
-      "/session/session-9",
-    );
+    expect(screen.getByRole("button", { name: CREATE_LABEL })).toBeEnabled();
   });
 });

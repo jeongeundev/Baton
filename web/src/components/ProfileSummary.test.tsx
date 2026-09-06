@@ -22,3 +22,11 @@ it("서버가 마스킹한 프로필 문자열을 그대로 표시한다", () =>
   expect(screen.getByText(`${transactionCount}건`)).toBeVisible();
   expect(screen.getByText(/허브가 보관하는 것은 이 요약뿐/)).toBeVisible();
 });
+
+// 합성 데이터라는 사실은 그 데이터를 실제로 쓰는 이 화면에서 알린다 — Home 은 진입만 맡는다
+it("보고 있는 프로필이 합성 데이터임을 함께 알린다", () => {
+  render(<ProfileSummary profile={profile} />);
+
+  expect(screen.getByText(/마이데이터 표준 규격의 합성 데이터/)).toBeVisible();
+  expect(screen.getByText(/실제 계좌를 연결하지 않습니다/)).toBeVisible();
+});
