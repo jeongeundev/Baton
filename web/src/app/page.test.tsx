@@ -17,7 +17,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return { ...actual, getNetwork: vi.fn(), startSession: vi.fn() };
 });
 
-const START_LABEL = "마이데이터 연결하고 Workspace 열기";
+const START_LABEL = "데모 프로필로 Workspace 열기";
 const REGISTER_LABEL = "기관으로 Agent 등록하기";
 
 describe("랜딩", () => {
@@ -35,13 +35,16 @@ describe("랜딩", () => {
     expect(vi.mocked(getNetwork)).toHaveBeenCalledWith(null);
   });
 
-  it("동의 전에는 마이데이터 연결 버튼을 비활성화한다", () => {
+  it("누르기 전에 무엇이 들어오는지와 합성 데이터임을 알린다", () => {
     render(<Page />);
 
-    expect(screen.getByRole("button", { name: START_LABEL })).toBeDisabled();
+    // 실제 마이데이터 연동으로 읽히면 안 된다 — 데모 진입이라는 사실을 화면이 말한다
+    expect(screen.getByText(/실제 계좌를 연결하지 않으며/)).toBeInTheDocument();
+    expect(screen.getByText(/은행A · 계좌 2개 · 최근 거래 26건/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: START_LABEL })).toBeEnabled();
   });
 
-  it("동의 후 세션을 시작하고 해당 세션으로 이동한다", async () => {
+  it("누르면 세션을 시작하고 해당 세션으로 이동한다", async () => {
     vi.mocked(startSession).mockResolvedValue({
       session_id: "session-1",
       profile: {} as never,
@@ -49,7 +52,6 @@ describe("랜딩", () => {
     });
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
 
     await waitFor(() => expect(startSession).toHaveBeenCalledOnce());
@@ -63,7 +65,6 @@ describe("랜딩", () => {
     );
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("마이데이터 연결에 실패했습니다");
@@ -75,7 +76,6 @@ describe("랜딩", () => {
     localStorage.setItem("baton.session_id", "session-9");
     render(<Page />);
 
-    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/session/session-9"));

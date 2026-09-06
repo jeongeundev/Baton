@@ -10,10 +10,16 @@ import { ApiError, getNetwork, startSession } from "@/lib/api";
 import { clearSessionId, loadSessionId, saveSessionId } from "@/lib/session-storage";
 import type { Network } from "@/types/api";
 
+// server/mydata 의 합성 데이터는 고정이다. 무엇이 들어오는지 누르기 전에 알리려고 여기에 적는다 —
+// 실제 값은 세션을 연 뒤 프로필 요약과 진단 카드가 서버 응답으로 다시 보여준다.
+const DEMO_PROFILE = [
+  "은행A · 계좌 2개 · 최근 거래 26건",
+  "자동이체 3건 · 월 1,118,000원",
+] as const;
+
 export default function Page() {
   const router = useRouter();
   const [network, setNetwork] = useState<Network | null>(null);
-  const [agreed, setAgreed] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existingSessionId, setExistingSessionId] = useState<string | null>(null);
@@ -92,29 +98,26 @@ export default function Page() {
       <section id="start" className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
         <h2 className="text-lg font-semibold text-white">내 Workspace 시작하기</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-400">
-          마이데이터로 계좌를 연결하면 내 Workspace 가 열리고, 등록된 Agent 중 필요한 것을 골라
-          협업을 만들 수 있습니다.
+          데모 프로필 하나를 불러옵니다. 실제 계좌를 연결하지 않으며, 마이데이터 표준 API 규격을
+          따르는 합성 데이터입니다. 이 프로필을 근거로 어떤 협업이 성립하는지 확인할 수 있습니다.
         </p>
 
-        <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)}
-            className="mt-0.5 size-4 accent-blue-500"
-          />
-          마이데이터 전송요구(계좌 목록 · 거래내역 · 계좌주 정보)와 이용 목적에 동의합니다.
-        </label>
+        <dl className="mt-5 max-w-md rounded-lg border border-neutral-800 bg-neutral-900 p-4 text-sm">
+          <dt className="text-xs text-neutral-500">불러올 데이터</dt>
+          <dd className="mt-2 space-y-1 text-neutral-300">
+            {DEMO_PROFILE.map((line) => <p key={line}>{line}</p>)}
+          </dd>
+        </dl>
 
         {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
 
         <button
           type="button"
-          disabled={!agreed || starting}
+          disabled={starting}
           onClick={() => void go((sessionId) => `/session/${sessionId}`)}
           className="mt-5 rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
         >
-          {starting ? "마이데이터 연결 중…" : "마이데이터 연결하고 Workspace 열기"}
+          {starting ? "데모 프로필 불러오는 중…" : "데모 프로필로 Workspace 열기"}
         </button>
       </section>
 
