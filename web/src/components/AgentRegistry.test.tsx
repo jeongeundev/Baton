@@ -52,6 +52,31 @@ describe("AgentRegistry", () => {
     ]);
   });
 
+  // 심사자는 어떤 URL 을 넣어야 하는지 모른다 — 아직 등록되지 않은 인증 기관을 눌러 채우게 한다
+  it("아직 등록되지 않은 인증 기관을 눌러 URL 을 채운다", () => {
+    render(
+      <AgentRegistry
+        sessionId="session-1"
+        agents={agents.filter((agent) => agent.id !== "credit-guard")}
+        events={[]}
+        onRegistered={vi.fn()}
+      />,
+    );
+
+    const candidate = screen.getByRole("button", { name: /agents\/credit-guard/ });
+    fireEvent.click(candidate);
+
+    expect(screen.getByLabelText(/Agent Card URL/)).toHaveValue(
+      "http://localhost:8000/agents/credit-guard",
+    );
+  });
+
+  it("이미 등록된 기관은 후보로 내놓지 않는다", () => {
+    renderRegistry();
+
+    expect(screen.queryByRole("button", { name: /agents\/credit-guard/ })).toBeNull();
+  });
+
   it("등록에 성공하면 그 기관이 참여하게 된 업무를 알려준다", async () => {
     vi.mocked(registerAgent).mockResolvedValue({ accepted: true, agent: { ...registered, id: joined.id, name: joined.name } });
     vi.mocked(getNetwork).mockResolvedValue(networkAfter);

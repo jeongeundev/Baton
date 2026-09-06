@@ -18,6 +18,11 @@ type Props = {
 // 등록 시도는 최근 것만 짧게 — 전체 이력은 사용자 보드의 활동 패널이 갖는다
 const HISTORY_LIMIT = 5;
 
+// 인증 기관 목록(server registry.ALLOWED_AGENT_PATHS)에 등재됐지만 seed 등록에서 빠진 하나다.
+// 등록해야 채워지는 자리가 있다는 것을 심사자가 알 방법이 없어서 여기서 내놓는다.
+const CANDIDATE_ID = "credit-guard";
+const CANDIDATE_PATH = "/agents/credit-guard";
+
 /** 방금 등록한 기관이 채운 자리를 서버 판정에서 읽는다 — 화면이 능력을 스스로 대조하지 않는다. */
 async function joinedWorkflows(sessionId: string, agentId: string) {
   let network: Network;
@@ -83,9 +88,20 @@ export default function AgentRegistry({
     <div className="space-y-8">
       <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
         <h2 className="text-sm font-medium text-neutral-400">Agent Card 등록</h2>
-        <p className="mt-2 text-sm text-neutral-500">
-          예시: <code className="font-mono text-neutral-300">{apiBase()}/agents/credit-guard</code>
-        </p>
+        {!agents.some((agent) => agent.id === CANDIDATE_ID) && (
+          <div className="mt-3 rounded-lg border border-neutral-800 bg-neutral-900 p-4">
+            <p className="text-sm text-neutral-300">
+              아직 등록되지 않은 인증 기관이 하나 있습니다. 눌러서 주소를 채우고 등록해 보세요.
+            </p>
+            <button
+              type="button"
+              onClick={() => setCardUrl(`${apiBase()}${CANDIDATE_PATH}`)}
+              className="mt-2 font-mono text-xs text-blue-400 hover:text-blue-300"
+            >
+              {apiBase()}{CANDIDATE_PATH}
+            </button>
+          </div>
+        )}
         <form onSubmit={submit} className="mt-4 flex flex-col gap-3 sm:flex-row">
           <label className="flex-1 text-sm text-neutral-400">
             <span className="sr-only">Agent Card URL</span>
