@@ -5,6 +5,7 @@ import consentCardFixture from "@/fixtures/consent-card.json";
 import diagnosisFixture from "@/fixtures/diagnosis.json";
 import dispatchStartedFixture from "@/fixtures/dispatch-started.json";
 import journeyFixture from "@/fixtures/events.json";
+import networkFixture from "@/fixtures/network-after-registration.json";
 import grantedConsentFixture from "@/fixtures/granted-consent.json";
 import inboxCompletedFixture from "@/fixtures/inbox-completed.json";
 import inboxConsentFixture from "@/fixtures/inbox-consent.json";
@@ -20,9 +21,9 @@ import transferIssuedMandateFixture from "@/fixtures/transfer-issued-mandate.jso
 import transferWorksCompletedFixture from "@/fixtures/transfer-works-completed.json";
 import worksAwaitingInputFixture from "@/fixtures/works-awaiting-input.json";
 import worksCompletedFixture from "@/fixtures/works-completed.json";
-import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getSession, grantConsent, issueMandate, listWorks, resumeWork, runDiagnosis, startDispatch } from "@/lib/api";
+import { ApiError, askBrain, getConsentCard, getDiagnosis, getInbox, getNetwork, getSession, grantConsent, issueMandate, listWorks, resumeWork, runDiagnosis, startDispatch } from "@/lib/api";
 import { clearSessionId, saveSessionId } from "@/lib/session-storage";
-import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, FraudDiagnosisCard, GrantedConsent, InboxItem, InputRequiredInboxItem, IssuedMandate, SessionInfo, Work } from "@/types/api";
+import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, FraudDiagnosisCard, GrantedConsent, InboxItem, InputRequiredInboxItem, IssuedMandate, Network, SessionInfo, Work } from "@/types/api";
 
 import SessionWorkspace from "./SessionWorkspace";
 
@@ -35,6 +36,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
   return {
     ...actual,
     getSession: vi.fn(),
+    getNetwork: vi.fn(),
     getDiagnosis: vi.fn(),
     runDiagnosis: vi.fn(),
     getConsentCard: vi.fn(),
@@ -98,14 +100,50 @@ const transferWorks = transferWorksCompletedFixture.items as unknown as Work[];
 // 계좌이동은 사용자가 직접 할 일(경찰 신고)을 선언하지 않는다 — 서버 인박스에서 그 항목이 빠진 모습이다
 const transferInboxMandate = inboxMandate.filter((item) => item.type === "mandate");
 
+// credit-guard 까지 등록된 네트워크다 — 두 협업 모두 맡을 Agent 가 있는 상태에서 여정을 돈다
+const network = networkFixture as unknown as Network;
+const agentNames = new Map(network.agents.map((agent) => [agent.id, agent.name]));
+const FRAUD_AGENTS = ["bank-a", "fss-relief", "credit-guard", "bank-b"];
+const TRANSFER_AGENTS = ["bank-a", "bank-b"];
+
+// ① Agent 선택 — 협업은 내가 고른 조합 위에서만 성립한다
+async function pickAgents(agentIds: string[]): Promise<void> {
+  for (const agentId of agentIds) {
+    const card = await screen.findByRole("article", { name: agentNames.get(agentId)! });
+    fireEvent.click(within(card).getByRole("button", { name: "내 Workspace 에 추가" }));
+  }
+}
+
+// ② 가능한 협업 — 조합이 모든 역할을 채운 협업만 미리보기로 넘어간다
+async function openPreview(workflowTitle: string): Promise<void> {
+  const card = await screen.findByRole("article", { name: workflowTitle });
+  fireEvent.click(within(card).getByRole("button", { name: "협업 미리보기" }));
+}
+
+// ①에서 ②로 넘어가는 것은 사용자의 클릭이다 — 하나 고를 때마다 화면이 튀지 않는다
+async function seeCollaborations(): Promise<void> {
+  fireEvent.click(await screen.findByRole("button", { name: "가능한 협업 보기" }));
+}
+
+async function enterPreview(agentIds: string[], workflowTitle: string): Promise<void> {
+  await pickAgents(agentIds);
+  await seeCollaborations();
+  await openPreview(workflowTitle);
+}
+
+const FRAUD_COLLABORATION = "보이스피싱 긴급 대응";
+const TRANSFER_COLLABORATION = "자동이체 출금계좌 이동";
+
 const indexOfType = (type: string) => journey.findIndex((event) => event.type === type);
 const through = (type: string) => journey.slice(0, indexOfType(type) + 1);
 const before = (type: string) => journey.slice(0, indexOfType(type));
 
 describe("세션 작업 공간", () => {
   beforeEach(() => {
+    localStorage.clear();
     streamedEvents = [];
     push.mockReset();
+    vi.mocked(getNetwork).mockReset().mockResolvedValue(network);
     vi.mocked(getSession).mockReset().mockResolvedValue(session);
     vi.mocked(getDiagnosis).mockReset();
     vi.mocked(runDiagnosis).mockReset();
@@ -128,6 +166,8 @@ describe("세션 작업 공간", () => {
     vi.mocked(runDiagnosis).mockResolvedValue(diagnosis);
 
     render(<SessionWorkspace sessionId={sessionId} />);
+    await pickAgents(FRAUD_AGENTS);
+    await seeCollaborations();
 
     expect(await screen.findByRole("heading", { name: fraud.card.title })).toBeVisible();
     expect(runDiagnosis).toHaveBeenCalledOnce();
@@ -136,51 +176,59 @@ describe("세션 작업 공간", () => {
     await waitFor(() => expect(getSession).toHaveBeenCalledOnce());
   });
 
-  it("카드가 한 장이면 고르는 단계 없이 그 workflow 의 동의 흐름으로 잇는다", async () => {
+  it("Agent 를 고르기 전에는 협업도 동의 범위도 부르지 않는다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
     vi.mocked(getInbox).mockResolvedValue(inboxConsent);
 
     render(<SessionWorkspace sessionId={sessionId} />);
 
-    expect(await screen.findByRole("button", { name: "동의하고 대응 시작" })).toBeVisible();
-    expect(getConsentCard).toHaveBeenCalledWith(sessionId, fraud.card.workflow_id);
-    expect(screen.queryByRole("button", { name: `${fraud.card.title} 대응 시작` })).not.toBeInTheDocument();
+    // 첫 화면은 "내 Workspace 에 넣을 Agent" 다 — 업무 목록이 아니다
+    expect(await screen.findByRole("region", { name: "Agent 선택" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "가능한 협업" })).not.toBeInTheDocument();
+    expect(getConsentCard).not.toHaveBeenCalled();
   });
 
-  it("카드가 여러 장이면 목록에서 고른 업무의 동의 범위를 불러온다", async () => {
-    // 두 번째 workflow 는 아직 없다 — 서버가 보장하는 공통 계약만으로 카드를 만든다
-    const another = {
-      card: {
-        workflow_id: "another_workflow",
-        title: "다른 업무",
-        summary: "같은 프로필에서 함께 성립했다",
-        actionable: true,
-      },
-      work: null,
-    };
-    vi.mocked(getDiagnosis).mockResolvedValue({ cards: [fraud, another] });
+  it("고른 조합이 모든 역할을 채우면 그 협업의 동의 범위를 불러온다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    vi.mocked(getInbox).mockResolvedValue(inboxConsent);
 
     render(<SessionWorkspace sessionId={sessionId} />);
+    await enterPreview(FRAUD_AGENTS, FRAUD_COLLABORATION);
 
-    expect(await screen.findByRole("heading", { name: "다른 업무" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: fraud.card.title })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "이 구성으로 동의" })).toBeVisible();
+    expect(getConsentCard).toHaveBeenCalledWith(sessionId, fraud.card.workflow_id);
+  });
+
+  it("한 조합으로 두 협업이 성립하면 고른 협업의 동의 범위만 불러온다", async () => {
+    vi.mocked(getDiagnosis).mockResolvedValue(transferDiagnosis);
+    vi.mocked(getConsentCard).mockResolvedValue(transferConsentCard);
+
+    render(<SessionWorkspace sessionId={sessionId} />);
+    await pickAgents(FRAUD_AGENTS);
+    await seeCollaborations();
+
+    expect(await screen.findByRole("article", { name: TRANSFER_COLLABORATION })).toBeVisible();
+    expect(screen.getByRole("article", { name: FRAUD_COLLABORATION })).toBeVisible();
     expect(getConsentCard).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "다른 업무 대응 시작" }));
+    await openPreview(TRANSFER_COLLABORATION);
 
-    await waitFor(() => expect(getConsentCard).toHaveBeenCalledWith(sessionId, "another_workflow"));
+    await waitFor(() => expect(getConsentCard).toHaveBeenCalledWith(sessionId, "account_transfer"));
     // 동의 범위를 아는 곳은 한 군데다 — 부모와 카드가 각자 부르면 같은 요청이 두 번 나간다
     expect(getConsentCard).toHaveBeenCalledOnce();
   });
 
-  it("성립한 업무가 없으면 처리할 일이 없다고 알린다", async () => {
+  it("고른 조합으로 지금 성립하는 협업이 없으면 그렇게 알린다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue({ cards: [] });
 
     render(<SessionWorkspace sessionId={sessionId} />);
+    await pickAgents(TRANSFER_AGENTS);
+    await seeCollaborations();
 
-    expect(await screen.findByRole("heading", { name: "지금 처리할 업무가 없습니다" })).toBeVisible();
+    const card = await screen.findByRole("article", { name: TRANSFER_COLLABORATION });
+    expect(within(card).getByText(/지금 이 계좌에서는 해당하는 건이 없습니다/)).toBeVisible();
+    expect(within(card).queryByRole("button", { name: "협업 미리보기" })).not.toBeInTheDocument();
     expect(getConsentCard).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "동의하고 대응 시작" })).not.toBeInTheDocument();
   });
 
   it("서버에 없는 세션이면 저장값을 지우고 랜딩으로 이동한다", async () => {
@@ -213,14 +261,17 @@ describe("세션 작업 공간", () => {
     expect(saveSessionId).toHaveBeenLastCalledWith("session-2");
   });
 
-  it("서버 inbox와 delegation Work로 새로고침 후 승인 단계를 복구한다", async () => {
+  it("서버 inbox와 감사 기록으로 새로고침 후 승인 단계를 복구한다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
     vi.mocked(getInbox).mockResolvedValue(inboxMandate);
+    // 무엇에 동의했는지는 화면 상태가 아니라 서버가 남긴 동의 기록이 안다
+    streamedEvents = through("consent_granted");
 
     render(<SessionWorkspace sessionId={sessionId} />);
 
+    // 위임장 카드는 동의 카드가 범위를 올려준 다음 렌더에 뜬다 — 기다렸다 찾는다
     expect(await screen.findByText("승인됨")).toBeVisible();
-    expect(screen.getByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
   });
 
   it("카드가 여러 장인 세션을 새로고침해도 진행 중이던 업무를 감사 이벤트에서 되찾는다", async () => {
@@ -236,13 +287,12 @@ describe("세션 작업 공간", () => {
     expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
     expect(screen.getByText("승인됨")).toBeVisible();
     expect(getConsentCard).toHaveBeenCalledWith(sessionId, transfer.card.workflow_id);
-    expect(
-      screen.queryByRole("button", { name: `${transfer.card.title} 대응 시작` }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "가능한 협업" })).not.toBeInTheDocument();
   });
 
   it("활성 위임장 직후 inbox가 비어도 동의 승인 상태를 유지한다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
+    streamedEvents = through("mandate_issued");
 
     render(<SessionWorkspace sessionId={sessionId} />);
 
@@ -283,23 +333,26 @@ describe("세션 작업 공간", () => {
     vi.mocked(grantConsent).mockResolvedValue(grantedConsent);
 
     render(<SessionWorkspace sessionId={sessionId} />);
+    await enterPreview(FRAUD_AGENTS, FRAUD_COLLABORATION);
     fireEvent.click(await screen.findByRole("radio", { name: /검찰·수사기관 사칭/ }));
 
     vi.mocked(getInbox).mockResolvedValue(inboxMandate);
-    fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 구성으로 동의" }));
 
     await waitFor(() => expect(getInbox).toHaveBeenCalledTimes(2));
     expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
   });
 
-  it("위임이 끝나기 전에도 대응 플랜과 질문 입력을 쓸 수 있다", async () => {
+  it("위임이 끝나기 전에는 결과 단계를 열지 않는다", async () => {
     vi.mocked(getDiagnosis).mockResolvedValue(diagnosis);
 
     render(<SessionWorkspace sessionId={sessionId} />);
+    await pickAgents(FRAUD_AGENTS);
+    await seeCollaborations();
 
-    expect(await screen.findByRole("button", { name: "대응 플랜 보기" })).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "허브에 질문" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: /긴급 대응 실행/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "가능한 협업" })).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "허브에 질문" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "기관 위임 완료" })).not.toBeInTheDocument();
   });
 
   it("추가 확인 인박스 항목을 누르면 입력 없는 승인 카드를 열고 승인은 같은 task 재개로 보낸다", async () => {
@@ -335,6 +388,14 @@ describe("세션 작업 공간", () => {
 
     const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
 
+    // ⓪ Agent 선택 — 협업은 고정된 업무 목록이 아니라 내가 고른 조합에서 나온다
+    await pickAgents(FRAUD_AGENTS);
+    await seeCollaborations();
+    const collaboration = await screen.findByRole("article", { name: FRAUD_COLLABORATION });
+    for (const step of consentCard.steps) {
+      expect(within(collaboration).getByText(step.capability_name)).toBeVisible();
+    }
+
     // ① 진단 — 묻기 전에 발견한 이상거래가 요약과 함께 열린다
     expect(await screen.findByRole("heading", { name: fraud.card.title })).toBeVisible();
     expect(screen.getByText(fraud.card.summary)).toBeVisible();
@@ -342,18 +403,18 @@ describe("세션 작업 공간", () => {
     expect(screen.getByText(fraudCard.signals[0].label)).toBeVisible();
 
     // ② 역할 기반 동의 — 실행 중 확정되는 step 은 기관명이 아니라 역할로만 올라온다
+    await openPreview(FRAUD_COLLABORATION);
     const suspend = consentCard.steps.find((step) => step.binding === "pending")!;
+    await screen.findByRole("button", { name: "이 구성으로 동의" });
     for (const step of consentCard.steps) expect(screen.getByText(step.capability_name)).toBeVisible();
     expect(screen.getByText(suspend.role!)).toBeVisible();
     expect(screen.getByText("실행 중 인증 기관 자동 확정")).toBeVisible();
-    expect(screen.queryByText(/^은행B/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /긴급 대응 착수 동의/ })).toBeVisible();
 
     // ③ 동의 승인 (승인 ①) — 화면은 문구를 만들지 않고 서버 인박스를 다시 읽는다
     fireEvent.click(screen.getByRole("radio", { name: /검찰·수사기관 사칭/ }));
     vi.mocked(getInbox).mockResolvedValue(inboxMandate);
     vi.mocked(listWorks).mockResolvedValue(worksBeforeDispatch);
-    fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 구성으로 동의" }));
 
     expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();
     expect(grantConsent).toHaveBeenCalledWith(sessionId, fraud.card.workflow_id, grantedConsent.choice);
@@ -442,6 +503,8 @@ describe("세션 작업 공간", () => {
     vi.mocked(startDispatch).mockResolvedValue(transferDispatchStartedFixture);
 
     const { rerender } = render(<SessionWorkspace sessionId={sessionId} />);
+    await pickAgents(TRANSFER_AGENTS);
+    await seeCollaborations();
 
     // ① 진단 — 프로필 하나에서 성립한 업무가 두 장 모두 열리고, 고르기 전에는 동의를 부르지 않는다
     expect(await screen.findByRole("heading", { name: transfer.card.title })).toBeVisible();
@@ -452,21 +515,27 @@ describe("세션 작업 공간", () => {
     // 사기 전용 상세(신호·기준선·거래)는 그 workflow 의 카드에만 있다
     const transferArticle = screen.getByRole("heading", { name: transfer.card.title }).closest("article")!;
     const fraudArticle = screen.getByRole("heading", { name: fraud.card.title }).closest("article")!;
+    expect(transferArticle).not.toBe(fraudArticle);
     expect(within(fraudArticle).getByText("감지 신호")).toBeVisible();
     expect(within(transferArticle).queryByText("감지 신호")).not.toBeInTheDocument();
     expect(within(transferArticle).queryByText("평소 패턴 근거")).not.toBeInTheDocument();
     expect(within(transferArticle).queryByText(fraudCard.signals[0].label)).not.toBeInTheDocument();
 
-    // ② 선택 — 고른 업무의 동의 범위만 불러온다
-    fireEvent.click(screen.getByRole("button", { name: `${transfer.card.title} 대응 시작` }));
+    // ② 선택 — 고른 협업의 동의 범위만 불러온다. 은행A·은행B 만 고른 조합은 사기 협업의
+    // 「명의도용 차단 등록」 역할을 채우지 못하므로 그쪽은 미리보기 버튼이 없다
+    expect(
+      within(screen.getByRole("article", { name: FRAUD_COLLABORATION }))
+        .queryByRole("button", { name: "협업 미리보기" }),
+    ).not.toBeInTheDocument();
+    await openPreview(TRANSFER_COLLABORATION);
 
-    expect(await screen.findByRole("button", { name: "동의하고 대응 시작" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "이 구성으로 동의" })).toBeVisible();
     expect(getConsentCard).toHaveBeenCalledWith(sessionId, transfer.card.workflow_id);
 
     // ③ 선택지 없는 동의 — 물을 것을 선언하지 않은 workflow 라 라디오가 없고 바로 승인할 수 있다
     expect(transferConsentCard.choice).toBeNull();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "동의하고 대응 시작" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "이 구성으로 동의" })).toBeEnabled();
     for (const step of transferConsentCard.steps) {
       expect(screen.getByText(step.capability_name)).toBeVisible();
       expect(screen.getAllByText(step.agent_name!).length).toBeGreaterThan(0);
@@ -481,7 +550,7 @@ describe("세션 작업 공간", () => {
     expect(within(basis).getByText(register.reason)).toBeVisible();
 
     vi.mocked(getInbox).mockResolvedValue(transferInboxMandate);
-    fireEvent.click(screen.getByRole("button", { name: "동의하고 대응 시작" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 구성으로 동의" }));
 
     // ④ 위임장 — 범위 문장이 계좌이동 step 두 개로 만들어진다
     expect(await screen.findByRole("button", { name: "위임장 승인하고 신청 제출" })).toBeVisible();

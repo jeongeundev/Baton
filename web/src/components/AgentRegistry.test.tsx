@@ -41,6 +41,17 @@ function renderRegistry(events: AuditEvent[] = [], onRegistered = vi.fn()) {
 describe("AgentRegistry", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("등록 폼을 목록보다 먼저 보여준다", () => {
+    renderRegistry();
+
+    // 등록하러 온 기관이 스크롤 없이 바로 폼을 만나야 한다
+    expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Agent Card 등록",
+      "등록된 Agent",
+      "최근 등록 시도",
+    ]);
+  });
+
   it("등록에 성공하면 그 기관이 참여하게 된 업무를 알려준다", async () => {
     vi.mocked(registerAgent).mockResolvedValue({ accepted: true, agent: { ...registered, id: joined.id, name: joined.name } });
     vi.mocked(getNetwork).mockResolvedValue(networkAfter);
@@ -49,7 +60,7 @@ describe("AgentRegistry", () => {
     fireEvent.change(screen.getByLabelText(/Agent Card URL/), {
       target: { value: "https://baton.test/agents/credit-guard" },
     });
-    fireEvent.submit(screen.getByRole("button", { name: "에이전트 등록" }));
+    fireEvent.submit(screen.getByRole("button", { name: "Agent 등록" }));
 
     const status = await screen.findByRole("status");
     expect(within(status).getByText("보이스피싱 긴급 대응")).toBeVisible();
@@ -57,7 +68,7 @@ describe("AgentRegistry", () => {
     expect(within(status).getByText("이 업무가 실행 가능해졌습니다")).toBeVisible();
   });
 
-  it("등록된 에이전트 정보와 범위 배지를 표시한다", () => {
+  it("등록된 Agent 정보와 범위 배지를 표시한다", () => {
     renderRegistry();
 
     expect(screen.getByText(seeded.name)).toBeVisible();
@@ -77,7 +88,7 @@ describe("AgentRegistry", () => {
     fireEvent.change(screen.getByLabelText("Agent Card URL"), {
       target: { value: registered.card_url },
     });
-    fireEvent.click(screen.getByRole("button", { name: "에이전트 등록" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agent 등록" }));
 
     await waitFor(() => expect(onRegistered).toHaveBeenCalledOnce());
     expect(screen.getByText(`${registered.name} 등록 완료`)).toBeVisible();
@@ -91,7 +102,7 @@ describe("AgentRegistry", () => {
     fireEvent.change(screen.getByLabelText("Agent Card URL"), {
       target: { value: "https://untrusted.example/agent" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "에이전트 등록" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agent 등록" }));
 
     expect(await screen.findByText(rejection.reason_code)).toBeVisible();
     expect(screen.getByText(rejection.reason)).toBeVisible();
@@ -101,7 +112,7 @@ describe("AgentRegistry", () => {
   it("최근 등록 거부 이벤트의 사유를 표시한다", () => {
     renderRegistry([rejectedEvent]);
 
-    expect(screen.getByText("에이전트 등록 거부")).toBeVisible();
+    expect(screen.getByText("Agent 등록 거부")).toBeVisible();
     expect(screen.getAllByText(String(rejectedEvent.detail.reason_code)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(String(rejectedEvent.detail.reason)).length).toBeGreaterThan(0);
   });
@@ -120,7 +131,7 @@ describe("AgentRegistry", () => {
     expect(input).not.toHaveAttribute("type", "url");
 
     fireEvent.change(input, { target: { value: "not-a-url" } });
-    fireEvent.click(screen.getByRole("button", { name: "에이전트 등록" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agent 등록" }));
 
     await waitFor(() => expect(registerAgent).toHaveBeenCalledWith("session-1", "not-a-url"));
   });

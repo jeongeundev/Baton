@@ -29,14 +29,22 @@ export default function Page() {
       });
   }, []);
 
-  async function handleStart() {
-    if (!agreed || starting) return;
+  // 등록은 그 세션 소유다. 콘솔과 사용자 화면이 서로 다른 세션을 쓰면 콘솔에서 등록한 기관이
+  // 사용자 화면에서 사라지므로, 어느 쪽으로 먼저 들어가든 세션 하나를 함께 쓴다.
+  async function ensureSession(): Promise<string> {
+    const stored = loadSessionId();
+    if (stored !== null) return stored;
+    const started = await startSession();
+    saveSessionId(started.session_id);
+    return started.session_id;
+  }
+
+  async function go(destination: (sessionId: string) => string): Promise<void> {
+    if (starting) return;
     setStarting(true);
     setError(null);
     try {
-      const started = await startSession();
-      saveSessionId(started.session_id);
-      router.push(`/session/${started.session_id}`);
+      router.push(destination(await ensureSession()));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.reason : "세션을 시작하지 못했습니다");
       setStarting(false);
@@ -44,14 +52,14 @@ export default function Page() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
+    <main className="mx-auto max-w-6xl space-y-12 px-6 py-10">
       {existingSessionId && (
         <section className="flex flex-wrap items-center gap-3 border-b border-neutral-800 pb-6">
           <Link
             href={`/session/${existingSessionId}`}
             className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-black hover:bg-neutral-200"
           >
-            진행 중인 업무 이어보기
+            진행 중인 Workspace 열기
           </Link>
           <button
             type="button"
@@ -66,6 +74,12 @@ export default function Page() {
         </section>
       )}
 
+      {/* 디렉토리가 첫 화면이다 — 설명 문단 대신 한 줄만 두고 등록된 Agent 를 바로 보여준다 */}
+      <p className="max-w-3xl text-sm leading-relaxed text-neutral-400">
+        인증 기관의 Agent 가 능력을 등록하고, 필요한 데이터만 정해진 Agent 에게 전달하며,
+        전달 내역을 기록합니다.
+      </p>
+
       {network === null ? (
         <div className="flex items-center gap-3 text-sm text-neutral-400">
           <Spinner />
@@ -75,40 +89,11 @@ export default function Page() {
         <NetworkOverview network={network} />
       )}
 
-      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h2 className="text-sm font-medium text-neutral-400">아무나 등록되지 않습니다</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-300">
-          에이전트를 하나의 AI에 연결해 데이터를 넘기는 방식(MCP)과 달리, 이 네트워크에서
-          기관은 자기 데이터를 열지 않습니다. 각 기관은 자신이 수행할 능력만 광고하고,
-          요청받은 항목만 받고, 결과만 돌려줍니다.
-        </p>
-        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-neutral-500">등록</dt>
-            <dd className="mt-1 text-neutral-300">인증된 기관만 — 카드 검증을 통과해야 합니다</dd>
-          </div>
-          <div>
-            <dt className="text-neutral-500">능력</dt>
-            <dd className="mt-1 text-neutral-300">공개 어휘로 선언한 능력만 위임됩니다</dd>
-          </div>
-          <div>
-            <dt className="text-neutral-500">정보</dt>
-            <dd className="mt-1 text-neutral-300">
-              기관이 요구한 항목만 전달되고 나머지는 마스킹됩니다
-            </dd>
-          </div>
-          <div>
-            <dt className="text-neutral-500">기록</dt>
-            <dd className="mt-1 text-neutral-300">누가 어떤 정보를 받았는지 모두 남습니다</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h2 className="text-lg font-semibold text-white">사용자 입장에서 확인해 보기</h2>
+      <section id="start" className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <h2 className="text-lg font-semibold text-white">내 Workspace 시작하기</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-400">
-          마이데이터로 계좌를 연결하면, 위 네트워크가 어떤 업무를 대신 처리할 수 있는지
-          실제 데이터로 판단합니다. 연결한 정보는 요약만 저장하고 상세 거래는 보관하지 않습니다.
+          마이데이터로 계좌를 연결하면 내 Workspace 가 열리고, 등록된 Agent 중 필요한 것을 골라
+          협업을 만들 수 있습니다.
         </p>
 
         <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-neutral-300">
@@ -126,10 +111,25 @@ export default function Page() {
         <button
           type="button"
           disabled={!agreed || starting}
-          onClick={handleStart}
+          onClick={() => void go((sessionId) => `/session/${sessionId}`)}
           className="mt-5 rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
         >
-          {starting ? "마이데이터 연결 중…" : "마이데이터 연결하고 확인하기"}
+          {starting ? "마이데이터 연결 중…" : "마이데이터 연결하고 Workspace 열기"}
+        </button>
+      </section>
+
+      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <h2 className="text-lg font-semibold text-white">기관이신가요?</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-400">
+          Agent Card 를 등록하면 디렉토리에 오르고, 사용자의 Workspace 에서 선택할 수 있게 됩니다.
+        </p>
+        <button
+          type="button"
+          disabled={starting}
+          onClick={() => void go(() => "/corp")}
+          className="mt-5 rounded-lg bg-white px-4 py-3 text-sm font-medium text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-neutral-700 disabled:text-neutral-400"
+        >
+          기관으로 Agent 등록하기
         </button>
       </section>
     </main>

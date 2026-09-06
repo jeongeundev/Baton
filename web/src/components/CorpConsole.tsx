@@ -17,7 +17,7 @@ import CorpWorkflow from "./CorpWorkflow";
 import RequestInbox from "./RequestInbox";
 
 const TABS: Array<{ id: CorpTabId; label: string }> = [
-  { id: "registry", label: "에이전트 등록" },
+  { id: "registry", label: "Agent 등록" },
   { id: "requests", label: "요청함" },
   { id: "stats", label: "현황" },
 ];
@@ -38,7 +38,7 @@ function SessionGuide({ onStart, busy, error }: GuideProps): ReactElement {
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <section className="max-w-2xl rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <h1 className="text-lg font-semibold text-white">기업 콘솔</h1>
+        <h1 className="text-lg font-semibold text-white">기관 콘솔</h1>
         <p className="mt-2 text-sm leading-relaxed text-neutral-400">
           기관으로 에이전트를 등록하고, 다른 기관이 보낸 요청을 받습니다. 이 데모는 기업과
           사용자가 세션 하나를 공유해서, 등록의 효과를 사용자 화면에서 바로 확인할 수 있습니다.
@@ -53,7 +53,7 @@ function SessionGuide({ onStart, busy, error }: GuideProps): ReactElement {
           {busy ? "여는 중…" : "콘솔 열기"}
         </button>
         <Link href="/" className="ml-4 text-sm text-blue-400 hover:text-blue-300">
-          네트워크 보기 →
+          Agent 디렉토리 보기 →
         </Link>
       </section>
     </main>
@@ -116,7 +116,7 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
       <header className="flex flex-wrap items-center gap-4 border-b border-neutral-800 pb-6">
-        <h1 className="text-2xl font-semibold text-white">기업 콘솔</h1>
+        <h1 className="text-2xl font-semibold text-white">기관 콘솔</h1>
         {!connected && <span className="text-xs text-neutral-500">연결 끊김 — 재연결 중</span>}
         <label className="ml-auto flex items-center gap-2 text-sm text-neutral-400">
           기관
@@ -132,7 +132,7 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
           </select>
         </label>
         <Link href={`/session/${sessionId}`} className="text-sm text-blue-400 hover:text-blue-300">
-          사용자 모드로 돌아가기 →
+          내 Workspace 로 →
         </Link>
       </header>
 
@@ -140,7 +140,7 @@ function ActiveConsole({ sessionId }: { sessionId: string }): ReactElement {
 
       <CorpWorkflow agents={agents} requests={requests} onOpenTab={selectTab} />
 
-      <div role="tablist" aria-label="기업 콘솔 메뉴" className="flex gap-2 border-b border-neutral-800">
+      <div role="tablist" aria-label="기관 콘솔 메뉴" className="flex gap-2 border-b border-neutral-800">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -213,7 +213,7 @@ export default function CorpConsole(): ReactElement {
   if (!sessionId) return <SessionGuide onStart={() => void openConsole()} busy={starting} error={error} />;
   if (error) return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-red-400" role="alert">{error}</main>;
   if (validatedSessionId !== sessionId) {
-    return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-neutral-400">기업 콘솔을 불러오는 중…</main>;
+    return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-neutral-400">기관 콘솔을 불러오는 중…</main>;
   }
   return <ActiveConsole sessionId={sessionId} />;
 }

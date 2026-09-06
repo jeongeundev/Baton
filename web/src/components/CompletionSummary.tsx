@@ -35,7 +35,7 @@ export default function CompletionSummary({ works }: { works: Work[] }) {
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-neutral-300">
         {allSucceeded
-          ? "각 기관에 따로 신청할 일을 승인 2번으로 끝냈습니다. 기관끼리 필요한 값만 주고받았고, 무엇이 오갔는지는 아래와 활동 기록에 남습니다."
+          ? "각 기관에 따로 신청할 일을 승인 2번으로 끝냈습니다. 동의한 항목만 정해진 Agent 에게 전달했고, 무엇이 오갔는지는 아래와 활동 기록에 남습니다."
           : "일부 기관에서 처리가 끝나지 않았습니다. 실패한 항목은 아래 업무 목록에서 확인할 수 있습니다."}
       </p>
       <div className="mt-4 flex gap-4 text-lg font-semibold tabular-nums text-white">

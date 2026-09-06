@@ -32,7 +32,7 @@ describe("CorpConsole", () => {
     render(<CorpConsole />);
 
     expect(screen.getByRole("button", { name: "콘솔 열기" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "네트워크 보기 →" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Agent 디렉토리 보기 →" })).toHaveAttribute("href", "/");
     expect(startSession).not.toHaveBeenCalled();
   });
 
@@ -94,7 +94,7 @@ describe("CorpConsole", () => {
     fireEvent.click(requestsTab);
 
     expect(requestsTab).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "에이전트 등록" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: "Agent 등록" })).toHaveAttribute("aria-selected", "false");
   });
 
   it("기관 선택이 바뀌면 셸에서 해당 기관의 요청 목록을 다시 읽는다", async () => {
@@ -150,7 +150,7 @@ describe("CorpConsole", () => {
 
     render(<CorpConsole />);
 
-    await screen.findByRole("tab", { name: "에이전트 등록" });
+    await screen.findByRole("tab", { name: "Agent 등록" });
     expect(screen.queryByText("연결 끊김 — 재연결 중")).toBeNull();
   });
 });

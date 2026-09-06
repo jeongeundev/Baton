@@ -15,7 +15,7 @@ describe("네트워크 개요", () => {
   it("등록된 기관과 그 기관이 광고한 능력을 보여준다", () => {
     render(<NetworkOverview network={network} />);
 
-    const bankA = screen.getByRole("listitem", { name: "은행A (주거래·송금 은행)" });
+    const bankA = screen.getByRole("article", { name: "은행A (주거래·송금 은행)" });
     expect(within(bankA).getByText("자동이체 출금계좌 해지")).toBeInTheDocument();
     expect(within(bankA).getByText("피해구제 신청 접수")).toBeInTheDocument();
   });
@@ -35,8 +35,9 @@ describe("네트워크 개요", () => {
 
     const fraud = screen.getByRole("article", { name: "보이스피싱 긴급 대응" });
     expect(within(fraud).getByText("실행 불가")).toBeInTheDocument();
+    expect(within(fraud).getByText("명의도용 차단 등록")).toBeInTheDocument();
     expect(
-      within(fraud).getByText(/명의도용 차단 등록.*능력을 가진 인증 기관이 없습니다/),
+      within(fraud).getByText("이 역할을 맡도록 등록된 Agent 가 없습니다"),
     ).toBeInTheDocument();
   });
 
@@ -45,13 +46,13 @@ describe("네트워크 개요", () => {
 
     const fraud = screen.getByRole("article", { name: "보이스피싱 긴급 대응" });
     expect(within(fraud).getByText("실행 가능")).toBeInTheDocument();
-    expect(within(fraud).queryByText(/능력을 가진 인증 기관이 없습니다/)).toBeNull();
+    expect(within(fraud).queryByText(/등록된 Agent 가 없습니다/)).toBeNull();
   });
 
   it("빈 자리를 채우러 갈 경로를 준다", () => {
     render(<NetworkOverview network={network} />);
 
-    expect(screen.getByRole("link", { name: /기관으로 에이전트 등록하기/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /기관으로 Agent 등록하기/ })).toHaveAttribute(
       "href",
       "/corp",
     );
