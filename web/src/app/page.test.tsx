@@ -18,6 +18,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
 });
 
 const START_LABEL = "마이데이터 연결하고 확인하기";
+const REGISTER_LABEL = "기관으로 에이전트 등록해보기";
 
 describe("랜딩", () => {
   beforeEach(() => {
@@ -67,6 +68,42 @@ describe("랜딩", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("마이데이터 연결에 실패했습니다");
     expect(screen.getByRole("button", { name: START_LABEL })).toBeEnabled();
+  });
+
+  // 콘솔에서 먼저 등록하고 오면 그 등록은 그 세션 소유다 — 여기서 세션을 새로 만들면 등록이 사라진다
+  it("세션이 이미 있으면 새로 만들지 않고 그 세션으로 들어간다", async () => {
+    localStorage.setItem("baton.session_id", "session-9");
+    render(<Page />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: START_LABEL }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/session/session-9"));
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
+  it("등록하러 갈 때도 같은 세션을 쓴다", async () => {
+    localStorage.setItem("baton.session_id", "session-9");
+    render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: REGISTER_LABEL }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/corp"));
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
+  it("세션이 없으면 등록하러 갈 때 세션을 만들어 준다", async () => {
+    vi.mocked(startSession).mockResolvedValue({
+      session_id: "session-2",
+      profile: {} as never,
+      demo_notice: "데모 서비스 — 실제 피해 시 112·1332",
+    });
+    render(<Page />);
+
+    fireEvent.click(screen.getByRole("button", { name: REGISTER_LABEL }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/corp"));
+    expect(localStorage.getItem("baton.session_id")).toBe("session-2");
   });
 
   it("세션이 있으면 그 세션이 등록한 기관까지 포함해 네트워크를 읽는다", async () => {

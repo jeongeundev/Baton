@@ -13,6 +13,7 @@ import type { AuditEvent, ConsentCard as ConsentCardData, DiagnosisResponse, Inb
 
 import DiagnosisCard from "./DiagnosisCard";
 import { ActivityPanel } from "./ActivityPanel";
+import AgentConversation from "./AgentConversation";
 import AskBrain from "./AskBrain";
 import CompletionSummary from "./CompletionSummary";
 import ConsentCard from "./ConsentCard";
@@ -235,6 +236,7 @@ export default function SessionWorkspace({ sessionId }: { sessionId: string }) {
             }}
             onRevoked={refresh}
           /></div>}
+          {dispatched && <AgentConversation events={eventFeed.events} />}
           {finished && <CompletionSummary works={loaded.works} />}
           <ResponsePlan
             sessionId={sessionId}
