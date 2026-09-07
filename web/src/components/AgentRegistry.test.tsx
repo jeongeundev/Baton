@@ -52,6 +52,37 @@ describe("AgentRegistry", () => {
     ]);
   });
 
+  // 기능명세서가 심사자에게 안내한 URL 이 card-c 다. 그것이 첫 후보여야 서류대로 따라온
+  // 심사자가 대표 흐름인 상담에서 등록의 효과를 본다 — credit-guard 를 먼저 눌러 등록하면
+  // 상담 결과는 그대로라 등록이 아무 일도 하지 않은 것처럼 보인다.
+  it("등록되지 않은 인증 기관을 모두 내놓되 card-c 가 먼저다", () => {
+    render(
+      <AgentRegistry
+        sessionId="session-1"
+        agents={agents.filter((agent) => agent.id !== "credit-guard")}
+        events={[]}
+        onRegistered={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: /agents\// }).map((button) => button.textContent),
+    ).toEqual([
+      "http://localhost:8000/agents/card-c",
+      "http://localhost:8000/agents/credit-guard",
+    ]);
+  });
+
+  it("card-c 후보를 누르면 그 URL 이 채워진다", () => {
+    renderRegistry();
+
+    fireEvent.click(screen.getByRole("button", { name: /agents\/card-c/ }));
+
+    expect(screen.getByLabelText(/Agent Card URL/)).toHaveValue(
+      "http://localhost:8000/agents/card-c",
+    );
+  });
+
   // 심사자는 어떤 URL 을 넣어야 하는지 모른다 — 아직 등록되지 않은 인증 기관을 눌러 채우게 한다
   it("아직 등록되지 않은 인증 기관을 눌러 URL 을 채운다", () => {
     render(
