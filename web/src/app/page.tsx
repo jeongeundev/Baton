@@ -53,9 +53,9 @@ export default function Page() {
         >
           <h2 className="text-sm font-medium text-neutral-900">금융소비자</h2>
           <p className="mt-2 flex-1 text-pretty text-sm leading-relaxed text-neutral-600">
-            카드·대출·예·적금 — 금융사를 고르지 말고 무엇을 찾는지만 쓰면 됩니다. Baton 이 그
-            목적을 맡을 AI 를 찾아 여러 회사의 답을 한 화면에 모읍니다. 조건을 바꾸거나 회사를
-            빼면 다시 물어봅니다.
+            어느 금융사에 물어봐야 할지 고민하지 않아도 됩니다. 원하는 일을 말하면 Baton 이
+            적합한 금융 AI 를 찾아 여러 금융사에 묻고, 그 결과를 한곳에서 이어 보여줍니다.
+            조건을 바꾸거나 특정 금융사를 제외해 다시 물어볼 수도 있습니다.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button

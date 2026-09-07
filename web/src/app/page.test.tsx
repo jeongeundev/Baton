@@ -47,7 +47,7 @@ describe("Home", () => {
     render(<Page />);
 
     const consumer = screen.getByRole("region", { name: "금융소비자" });
-    expect(within(consumer).getByText(/금융사를 고르지 말고/)).toBeVisible();
+    expect(within(consumer).getByText(/물어봐야 할지 고민하지 않아도/)).toBeVisible();
   });
 
   it("첫 화면은 서버를 읽지 않는다", () => {
