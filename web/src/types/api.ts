@@ -333,6 +333,8 @@ export interface CompanyRequest {
   updated_at: string;
   elapsed_ms: number | null;
   receipt_number: string | null;
+  // 상담 요청은 접수번호 대신 답한 건수가 결과다
+  recommended_count: number | null;
   fields: string[];
 }
 
@@ -341,4 +343,111 @@ export interface CompanyStats {
   agent_id: string;
   total: number;
   by_status: Record<string, number>;
+}
+
+// ── 상담 협업 (server/orchestrator/consult.py) ────────────────────────────
+
+// GET /sessions/{id}/consult/advisors
+export interface ConsultAdvisor {
+  agent_id: string;
+  name: string;
+  institution: string | null;
+  capability: { id: string; name: string; can_execute: boolean };
+  // 이 기관이 정책으로 받겠다고 선언한 필드 — 그 밖의 것은 최소화가 차단한다
+  accepts: string[];
+}
+
+export interface ConsultThread {
+  id: string;
+  // 스레드 하나는 상담 영역 하나에 묶인다 — 조건 어휘가 그 영역의 것이기 때문이다
+  capability_id: string;
+  agent_ids: string[];
+  constraints: ConsultConstraints;
+  created_at: string;
+  updated_at: string;
+}
+
+// 조건 이름은 상담 영역마다 다르다 (카드의 연회비, 대출의 상환 기간, 예금의 만기).
+// 화면은 값을 해석하지 않고 서버가 준 요약 문장을 그대로 보여준다.
+export type ConsultConstraints = Record<string, string | number>;
+
+// POST /sessions/{id}/consult/match — 목적에 맞는 능력과 그 능력을 가진 기관
+export interface ConsultMatch {
+  goal: string;
+  matched: boolean;
+  capability: { id: string; name: string } | null;
+  reason: string;
+  recommended: ConsultAdvisor[];
+  not_recommended: Array<ConsultAdvisor & { excluded_reason: string }>;
+}
+
+export interface ConsultAdvisorRef {
+  agent_id: string;
+  name: string;
+  institution: string | null;
+}
+
+// 허브가 자연어 한 마디를 "누구에게 어떤 조건으로" 로 옮긴 결과
+export interface ConsultPlan {
+  action: "query" | "compare";
+  goal: string;
+  constraints: ConsultConstraints;
+  reason: string;
+  selected: ConsultAdvisorRef[];
+  not_selected: ConsultAdvisorRef[];
+}
+
+// 상세 필드는 영역마다 다르다. 화면이 읽는 것은 이 표시 계약뿐이고, 나머지는 상담 AI 의
+// 판단 근거로만 쓰인다 (server/agents/common/advisor.py).
+export interface RecommendedProduct {
+  product_id: string;
+  name: string;
+  headline: string;
+  benefits: string[];
+  match_reason: string;
+  highlights: string[];
+}
+
+// 상담 AI 한 곳이 자기 카탈로그만 보고 돌려준 결과
+export interface AdvisorAnswer {
+  institution: string;
+  domain: string;
+  catalog_size: number;
+  reviewed_product_ids: string[];
+  matched: boolean;
+  recommendations: RecommendedProduct[];
+  advice: string;
+  no_match_reason: string | null;
+}
+
+export interface ConsultResponse {
+  agent_id: string;
+  name: string;
+  institution: string | null;
+  status: "ok" | "failed";
+  sent_fields: string[];
+  blocked_fields: string[];
+  elapsed_ms: number;
+  data: AdvisorAnswer | Record<string, never>;
+  error: string | null;
+}
+
+export interface ConsultTurn {
+  id: string;
+  seq: number;
+  message: string;
+  plan: ConsultPlan;
+  responses: ConsultResponse[];
+  comparison: string | null;
+  created_at: string;
+}
+
+export interface ConsultState {
+  thread: ConsultThread;
+  turns: ConsultTurn[];
+}
+
+export interface ConsultTurnResult {
+  thread: ConsultThread;
+  turn: ConsultTurn;
 }

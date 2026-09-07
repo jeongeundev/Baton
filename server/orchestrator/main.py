@@ -18,6 +18,7 @@ from server.orchestrator import (
     brain,
     capabilities,
     consent,
+    consult,
     diagnosis,
     dispatch,
     mandate,
@@ -54,6 +55,25 @@ class RegistrationRequest(BaseModel):
 
 class BrainQuestionRequest(BaseModel):
     question: str
+
+
+class StartSessionRequest(BaseModel):
+    # 상담만 하러 온 사용자의 계좌·거래를 허브가 받아 둘 이유가 없다 (ADR-004)
+    with_profile: bool = True
+
+
+class ConsultMatchRequest(BaseModel):
+    goal: str
+
+
+class ConsultThreadRequest(BaseModel):
+    capability_id: str
+    agent_ids: list[str]
+
+
+class ConsultTurnRequest(BaseModel):
+    message: str
+    agent_ids: list[str] | None = None
 
 
 class ResumeRequest(BaseModel):
@@ -120,6 +140,45 @@ def _network_workflow(
         "steps": steps,
         "missing": missing,
         "executable": not missing,
+    }
+
+
+def _advisor(item: consult.Advisor) -> dict:
+    capability = capabilities.get(item.capability_id)
+    return {
+        "agent_id": item.agent_id,
+        "name": item.name,
+        "institution": item.institution,
+        "capability": {
+            "id": capability.id,
+            "name": capability.name,
+            "can_execute": capability.can_execute,
+        },
+        # 이 기관이 정책으로 받겠다고 선언한 필드. 그 밖의 것은 최소화가 차단한다.
+        "accepts": item.accepts,
+    }
+
+
+def _thread(thread: consult.Thread) -> dict:
+    return {
+        "id": thread.id,
+        "capability_id": thread.capability_id,
+        "agent_ids": thread.agent_ids,
+        "constraints": thread.constraints,
+        "created_at": thread.created_at,
+        "updated_at": thread.updated_at,
+    }
+
+
+def _turn(turn: consult.Turn) -> dict:
+    return {
+        "id": turn.id,
+        "seq": turn.seq,
+        "message": turn.message,
+        "plan": turn.plan,
+        "responses": turn.responses,
+        "comparison": turn.comparison,
+        "created_at": turn.created_at,
     }
 
 
@@ -240,12 +299,17 @@ def create_orchestrator_app() -> FastAPI:
     async def mydata_error(_request: Request, error: profile.MydataError):
         return _error(400, "mydata_error", str(error))
 
+    @app.exception_handler(consult.ConsultError)
+    async def consult_error(request: Request, error: consult.ConsultError):
+        status = 404 if error.code == "thread_not_found" else 422
+        return _error(status, error.code, str(error))
+
     @app.exception_handler(brain.BrainUnavailable)
     async def brain_unavailable(_request: Request, error: brain.BrainUnavailable):
         return _error(503, "brain_unavailable", str(error))
 
     @app.post("/sessions", status_code=201)
-    async def start_user_session(request: Request):
+    async def start_user_session(request: Request, body: StartSessionRequest | None = None):
         # 데모 세션은 늘 같은 시작점에서 출발해야 한다 — 앞 심사자가 옮겨 놓은 자동이체가
         # 남아 있으면 다음 심사자는 할 일이 없는 화면을 본다. 훅은 run.py 가 주입한다.
         reset_agents = getattr(request.app.state, "reset_agent_demo_state", None)
@@ -255,6 +319,7 @@ def create_orchestrator_app() -> FastAPI:
         started = await session.start_session(
             base_url=os.environ.get(BASE_URL_ENV, "http://localhost:8000"),
             http_client=request.app.state.http_client,
+            with_profile=body.with_profile if body is not None else True,
         )
         return {
             "session_id": started.id,
@@ -536,6 +601,8 @@ def create_orchestrator_app() -> FastAPI:
                 "updated_at": item.updated_at,
                 "elapsed_ms": item.detail.get("elapsed_ms"),
                 "receipt_number": item.detail.get("receipt_number"),
+                # 상담 요청은 접수번호 대신 몇 건을 답했는지가 반환 결과다
+                "recommended_count": item.detail.get("recommended_count"),
                 "fields": fields.get(item.id, []),
             }
             for item in work.list_works(session_id)
@@ -629,6 +696,80 @@ def create_orchestrator_app() -> FastAPI:
                 detail_patch={"report_number": body.report_number.strip()},
             )
         )
+
+    @app.get("/sessions/{session_id}/consult/advisors")
+    async def list_consult_advisors(session_id: str, capability_id: str | None = Query(default=None)):
+        """등록된 상담 AI — 어느 영역을 담당하고 무엇을 받는지까지 밝힌다."""
+        _require_session(session_id)
+        return {
+            "items": [
+                _advisor(item)
+                for item in consult.available_advisors(
+                    session_id=session_id, capability_id=capability_id
+                )
+            ]
+        }
+
+    @app.post("/sessions/{session_id}/consult/match", status_code=200)
+    async def match_consult(session_id: str, request: ConsultMatchRequest):
+        """목적을 수행할 능력을 고르고 그 능력을 가진 등록 기관을 추천한다.
+
+        고르는 일을 사용자에게 미루면 허브는 AI 목록에 지나지 않는다. 등록이 늘어날수록
+        목록에서 고르는 것은 불가능해지므로, 진입은 목록이 아니라 목적이어야 한다.
+        """
+        _require_session(session_id)
+        found = await consult.match(session_id=session_id, goal=request.goal)
+        return {
+            "goal": found.goal,
+            "matched": found.matched,
+            "capability": (
+                None
+                if found.capability_id is None
+                else {"id": found.capability_id, "name": found.capability_name}
+            ),
+            "reason": found.reason,
+            "recommended": [_advisor(item) for item in found.recommended],
+            # 왜 빠졌는지까지 보여야 선별이 실제로 일어났음이 확인된다
+            "not_recommended": [
+                {**_advisor(item), "excluded_reason": reason}
+                for item, reason in found.not_recommended
+            ],
+        }
+
+    @app.post("/sessions/{session_id}/consult", status_code=201)
+    async def open_consult_thread(session_id: str, request: ConsultThreadRequest):
+        _require_session(session_id)
+        thread = consult.open_thread(
+            session_id=session_id,
+            capability_id=request.capability_id,
+            agent_ids=request.agent_ids,
+        )
+        return {"thread": _thread(thread), "turns": []}
+
+    @app.get("/sessions/{session_id}/consult")
+    async def get_consult_thread(session_id: str):
+        """새로고침 뒤 이어 열 스레드. 없으면 화면이 새로 만든다."""
+        _require_session(session_id)
+        thread = consult.latest_thread(session_id=session_id)
+        if thread is None:
+            return _error(404, "thread_not_found", "상담 스레드가 없다")
+        return {
+            "thread": _thread(thread),
+            "turns": [_turn(item) for item in consult.list_turns(thread.id)],
+        }
+
+    @app.post("/sessions/{session_id}/consult/{thread_id}/turn", status_code=201)
+    async def ask_consult(session_id: str, thread_id: str, request: Request, body: ConsultTurnRequest):
+        _require_session(session_id)
+        turn = await consult.ask(
+            session_id=session_id,
+            thread_id=thread_id,
+            message=body.message,
+            agent_ids=body.agent_ids,
+            http_client=request.app.state.http_client,
+        )
+        thread = consult.get_thread(thread_id, session_id=session_id)
+        return {"thread": _thread(thread), "turn": _turn(turn)}
 
     @app.get("/network")
     async def network(session_id: str | None = Query(default=None)):

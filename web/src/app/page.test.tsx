@@ -1,86 +1,92 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getNetwork, startSession } from "@/lib/api";
 
 import Page from "./page";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return { ...actual, getNetwork: vi.fn(), startSession: vi.fn() };
 });
 
-const START_LABEL = "마이데이터 연결하고 시작";
-const OPEN_LABEL = "진행 중인 Workspace 열기";
+const OPEN_LABEL = "금융 AI Workspace 열기";
+const RESUME_LABEL = "진행 중인 Workspace 열기";
 const CONSOLE_LABEL = "기관 콘솔 열기";
 
 describe("Home", () => {
   beforeEach(() => {
     localStorage.clear();
+    push.mockReset();
     vi.mocked(startSession).mockReset();
     vi.mocked(getNetwork).mockReset();
   });
 
-  // 사용자는 둘이다 — 등록된 Agent 로 일을 시키는 소비자와, Agent 를 등록해 그 일을
-  // 이어받는 기관. 첫 화면은 어느 쪽인지만 고르게 하고 둘을 대등하게 둔다.
+  // 사용자는 둘이다 — 등록된 AI 에게 묻는 소비자와, AI 를 등록해 그 질문을 받는 기관.
+  // 첫 화면은 어느 쪽인지만 고르게 하고 둘을 대등하게 둔다.
   it("금융소비자와 금융기관 두 갈래를 대등하게 둔다", () => {
     render(<Page />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("BATON");
     const consumer = screen.getByRole("region", { name: "금융소비자" });
     const institution = screen.getByRole("region", { name: "금융기관" });
-    expect(within(consumer).getByRole("link", { name: START_LABEL })).toHaveAttribute(
-      "href",
-      "/connect",
-    );
+    expect(within(consumer).getByRole("button", { name: OPEN_LABEL })).toBeInTheDocument();
     expect(within(institution).getByRole("link", { name: CONSOLE_LABEL })).toHaveAttribute(
       "href",
       "/corp",
     );
   });
 
-  // 금융정보를 가져오는 일은 무엇을 가져오는지 밝힌 뒤에 일어난다 — 첫 화면은 세션을 만들지
-  // 않고, 서버도 읽지 않는다
-  it("서버를 전혀 읽지 않는다", () => {
+  it("첫 화면은 서버를 읽지 않는다", () => {
     render(<Page />);
 
     expect(getNetwork).not.toHaveBeenCalled();
     expect(startSession).not.toHaveBeenCalled();
   });
 
-  it("Agent·능력·협업·합성 데이터 안내는 본문에 두지 않는다", () => {
+  // 상담에는 마이데이터가 필요 없다 — 계좌·거래를 받지 않는 세션으로 연다
+  it("Workspace 는 프로필 없는 세션으로 열린다", async () => {
+    vi.mocked(startSession).mockResolvedValue({
+      session_id: "session-1",
+      profile: null as never,
+      demo_notice: "데모",
+    });
     render(<Page />);
 
-    expect(screen.queryByText(/등록된 Agent/)).toBeNull();
-    expect(screen.queryByText(/빈 역할/)).toBeNull();
-    expect(screen.queryByText(/자동이체/)).toBeNull();
-    expect(screen.queryByText(/합성 데이터/)).toBeNull();
-  });
+    fireEvent.click(screen.getByRole("button", { name: OPEN_LABEL }));
 
-  // 디렉토리는 두 흐름 안으로 흡수됐다 — 흐름 밖에 선 세 번째 화면을 다시 만들지 않는다
-  it("두 갈래 밖으로 새는 진입을 두지 않는다", () => {
-    render(<Page />);
-
-    expect(screen.queryByRole("link", { name: /디렉토리/ })).toBeNull();
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    await waitFor(() => expect(startSession).toHaveBeenCalledWith(false));
+    expect(push).toHaveBeenCalledWith("/workspace/session-1");
+    expect(localStorage.getItem("baton.session_id")).toBe("session-1");
   });
 
   it("진행 중인 Workspace 가 없으면 여는 길도 두지 않는다", () => {
     render(<Page />);
 
-    expect(screen.queryByRole("link", { name: OPEN_LABEL })).toBeNull();
+    expect(screen.queryByRole("link", { name: RESUME_LABEL })).toBeNull();
   });
 
-  it("진행 중인 Workspace 가 있으면 시작 옆에서 이어갈 수 있다", () => {
+  it("진행 중인 Workspace 가 있으면 이어서 열 수 있다", () => {
     localStorage.setItem("baton.session_id", "session-9");
     render(<Page />);
 
-    expect(screen.getByRole("link", { name: OPEN_LABEL })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: RESUME_LABEL })).toHaveAttribute(
       "href",
-      "/session/session-9",
+      "/workspace/session-9",
     );
-    expect(screen.getByRole("link", { name: START_LABEL })).toBeInTheDocument();
+  });
+
+  // 실행 위임은 대표 흐름이 아니다 — 있지만 아래로 내려간다
+  it("실행 위임 흐름은 별도 진입으로만 둔다", () => {
+    render(<Page />);
+
+    expect(screen.getByRole("link", { name: "마이데이터를 연결해" })).toHaveAttribute(
+      "href",
+      "/connect",
+    );
+    expect(screen.queryByText(/자동이체/)).toBeNull();
   });
 });

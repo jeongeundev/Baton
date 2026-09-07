@@ -1,0 +1,154 @@
+{
+  "_note": "합성 데이터 — 실존 카드사·실제 상품이 아니다. 이 파일은 A카드 상담 AI 안에서만 읽힌다.",
+  "institution": "A카드",
+  "profile": "해외 결제와 항공 마일리지에 강점이 있는 카드사",
+  "products": [
+    {
+      "product_id": "A-TRV-01",
+      "name": "글로벌 트래블",
+      "card_type": "credit",
+      "annual_fee_krw": 30000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "overseas",
+        "travel"
+      ],
+      "benefits": [
+        "해외 가맹점 이용액 2% 적립 (월 5만원 한도)",
+        "해외 결제 수수료 면제",
+        "해외 ATM 인출 수수료 연 6회 면제"
+      ],
+      "mileage": null,
+      "notes": "해외 온라인·오프라인 모두 적립 대상",
+      "headline": "신용카드 · 연회비 30,000원"
+    },
+    {
+      "product_id": "A-TRV-02",
+      "name": "스카이패스 마일리지",
+      "card_type": "credit",
+      "annual_fee_krw": 50000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 500000,
+      "benefit_tags": [
+        "mileage",
+        "travel",
+        "overseas"
+      ],
+      "benefits": [
+        "국내 1,000원당 1마일 적립",
+        "해외 1,000원당 2마일 적립",
+        "인천공항 라운지 연 2회"
+      ],
+      "mileage": {
+        "program": "대한항공 스카이패스",
+        "krw_per_mile": 1000
+      },
+      "notes": "대한항공 마일리지 적립 전용 카드",
+      "headline": "신용카드 · 연회비 50,000원"
+    },
+    {
+      "product_id": "A-TRV-03",
+      "name": "트래블 라이트",
+      "card_type": "credit",
+      "annual_fee_krw": 0,
+      "brand": "MASTER",
+      "prev_month_spend_krw": 200000,
+      "benefit_tags": [
+        "overseas",
+        "travel"
+      ],
+      "benefits": [
+        "해외 가맹점 이용액 0.5% 적립",
+        "해외 결제 수수료 0.5% 할인",
+        "연회비 없음"
+      ],
+      "mileage": null,
+      "notes": "연회비 부담 없이 해외 결제만 챙기는 입문형",
+      "headline": "신용카드 · 연회비 없음"
+    },
+    {
+      "product_id": "A-LIF-01",
+      "name": "데일리 리워드",
+      "card_type": "credit",
+      "annual_fee_krw": 15000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "living",
+        "grocery"
+      ],
+      "benefits": [
+        "대형마트 5% 할인",
+        "편의점 5% 할인",
+        "배달앱 10% 할인 (월 5천원 한도)"
+      ],
+      "mileage": null,
+      "notes": "국내 생활비 중심",
+      "headline": "신용카드 · 연회비 15,000원"
+    },
+    {
+      "product_id": "A-LIF-02",
+      "name": "교통 플러스",
+      "card_type": "check",
+      "annual_fee_krw": 0,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 250000,
+      "benefit_tags": [
+        "transport",
+        "living"
+      ],
+      "benefits": [
+        "대중교통 10% 할인 (월 5천원 한도)",
+        "택시 5% 할인"
+      ],
+      "mileage": null,
+      "notes": "체크카드. 해외 혜택 없음",
+      "headline": "체크카드 · 연회비 없음"
+    },
+    {
+      "product_id": "A-PRM-01",
+      "name": "프레스티지 인피니트",
+      "card_type": "credit",
+      "annual_fee_krw": 200000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 1000000,
+      "benefit_tags": [
+        "premium",
+        "lounge",
+        "travel",
+        "overseas"
+      ],
+      "benefits": [
+        "전 세계 공항 라운지 무제한 (PP카드 제공)",
+        "해외 가맹점 이용액 3% 적립",
+        "호텔 예약 시 객실 업그레이드"
+      ],
+      "mileage": {
+        "program": "대한항공 스카이패스",
+        "krw_per_mile": 1500
+      },
+      "notes": "고액 이용 고객 대상 프리미엄",
+      "headline": "신용카드 · 연회비 200,000원"
+    },
+    {
+      "product_id": "A-SHP-01",
+      "name": "온라인 쇼핑",
+      "card_type": "credit",
+      "annual_fee_krw": 12000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "shopping",
+        "online"
+      ],
+      "benefits": [
+        "주요 오픈마켓 7% 할인 (월 1만원 한도)",
+        "정기결제 3% 할인"
+      ],
+      "mileage": null,
+      "notes": "국내 온라인 쇼핑 전용",
+      "headline": "신용카드 · 연회비 12,000원"
+    }
+  ]
+}

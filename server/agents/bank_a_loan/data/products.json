@@ -1,0 +1,72 @@
+{
+  "_note": "합성 데이터 — 실존 금융회사·실제 상품이 아니다. 이 파일은 은행A 대출 상담 AI 안에서만 읽힌다.",
+  "institution": "은행A",
+  "profile": "담보대출과 저금리 장기 상환에 강점이 있는 1금융권 은행. 소득·재직 증빙 심사를 거친다",
+  "products": [
+    {
+      "product_id": "BAL-MTG-01",
+      "name": "우리집 주택담보대출",
+      "product_type": "주택담보대출",
+      "headline": "주택담보대출 · 연 3.6~4.9% (최대 5억원)",
+      "rate_min_pct": 3.6,
+      "rate_max_pct": 4.9,
+      "limit_max_krw": 500000000,
+      "term_months_max": 420,
+      "early_repayment_fee_pct": 0.8,
+      "benefits": ["최장 35년 분할상환", "고정·변동 금리 선택", "주거래 우대 0.3%p"],
+      "notes": "담보 감정과 소득 증빙이 필요하고 심사에 3~5영업일이 걸린다. LTV·DSR 규제를 적용받는다"
+    },
+    {
+      "product_id": "BAL-JSE-01",
+      "name": "전세자금대출",
+      "product_type": "전세자금대출",
+      "headline": "전세자금대출 · 연 3.4~4.5% (보증기관 보증)",
+      "rate_min_pct": 3.4,
+      "rate_max_pct": 4.5,
+      "limit_max_krw": 300000000,
+      "term_months_max": 24,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["보증금의 최대 80%까지", "임대차 계약 기간에 맞춰 연장", "중도상환 수수료 없음"],
+      "notes": "임대차계약서와 확정일자가 필요하다. 계약 갱신 시 2년 단위로 연장한다"
+    },
+    {
+      "product_id": "BAL-SAL-01",
+      "name": "직장인 신용대출",
+      "product_type": "신용대출",
+      "headline": "신용대출 · 연 4.5~7.9% (최대 1억원)",
+      "rate_min_pct": 4.5,
+      "rate_max_pct": 7.9,
+      "limit_max_krw": 100000000,
+      "term_months_max": 60,
+      "early_repayment_fee_pct": 0.5,
+      "benefits": ["연소득의 최대 150%까지", "최대 5년 분할상환", "급여이체 우대 0.4%p"],
+      "notes": "재직 1년 이상, 건강보험 자격득실 확인서가 필요하다. 심사에 2~3영업일이 걸린다"
+    },
+    {
+      "product_id": "BAL-MNS-01",
+      "name": "마이너스통장",
+      "product_type": "한도대출",
+      "headline": "한도대출 · 연 5.2~8.4% (쓴 만큼만 이자)",
+      "rate_min_pct": 5.2,
+      "rate_max_pct": 8.4,
+      "limit_max_krw": 50000000,
+      "term_months_max": 12,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["쓴 금액에만 이자", "1년마다 자동 재약정", "수시 입출금"],
+      "notes": "한도를 열어두는 것만으로도 신용평가에 반영된다"
+    },
+    {
+      "product_id": "BAL-RFI-01",
+      "name": "고금리 대환 대출",
+      "product_type": "신용대출",
+      "headline": "신용대출 · 연 4.9~8.9% (2금융권 대환 전용)",
+      "rate_min_pct": 4.9,
+      "rate_max_pct": 8.9,
+      "limit_max_krw": 50000000,
+      "term_months_max": 60,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["카드론·저축은행 대출을 은행 금리로 대환", "최대 5년 분할상환", "중도상환 수수료 없음"],
+      "notes": "기존 대출 상환 용도로만 실행되며 상환 증빙을 확인한다. 신용점수 하위 구간은 승인되지 않는다"
+    }
+  ]
+}

@@ -45,11 +45,38 @@ ALLOWED_AGENT_PATHS: dict[str, str] = {  # 마운트 경로 → 인증 기관명
     "/agents/bank-b": "은행B",
     "/agents/fss-relief": "금융감독원",
     "/agents/credit-guard": "명의보호(금감원 개인정보 노출자 사고예방시스템 + KAIT 명의도용방지서비스)",
+    "/agents/card-a": "A카드",
+    "/agents/card-a-loan": "A카드",
+    "/agents/card-b": "B카드",
+    "/agents/card-c": "C은행",
+    "/agents/bank-c-deposit": "C은행",
+    "/agents/bank-a-loan": "은행A",
+    "/agents/bank-a-deposit": "은행A",
+    "/agents/savings-d-loan": "D저축은행",
+    "/agents/savings-d-deposit": "D저축은행",
 }
 
-# seed 에 credit-guard 는 없다 — 심사자가 기업 콘솔에서 직접 등록해 "등록의 효과"를 눈으로
-# 본다 (ADR-008·011). seed 도 register_agent 를 그대로 타므로 검증을 건너뛰는 경로는 없다.
-SEED_AGENT_PATHS = ("/agents/bank-a", "/agents/bank-b", "/agents/fss-relief")
+# 같은 기관이 영역마다 다른 AI 를 등록한다 (A카드: 카드·대출 / C은행: 카드·예적금 /
+# 은행A: 대출·예적금 + 사기 대응 실행). 한 영역은 여러 회사가 나눠 맡는다 — 취급 범위가
+# 갈려야 같은 질문에 어느 곳은 "그 상품이 없다"고 답하고, 그 차이가 비교의 내용이 된다.
+# 상담 요청이 어느 AI 로 갈지는 사용자가 목록에서 고르는 것이 아니라 capability 매칭이 정한다.
+# seed 에 card-c 와 credit-guard 는 없다 — 심사자가 기업 콘솔에서 직접 등록해 "등록의 효과"를
+# 눈으로 본다 (ADR-008·011). card-c 를 뺀 것은 대표 흐름이 상담이기 때문이다: 두 곳만 붙은
+# 상태로 비교해 보고, C은행을 등록한 뒤 같은 질문이 세 곳으로 나가는 변화를 확인하게 한다.
+# seed 도 register_agent 를 그대로 타므로 검증을 건너뛰는 경로는 없다.
+SEED_AGENT_PATHS = (
+    "/agents/bank-a",
+    "/agents/bank-b",
+    "/agents/fss-relief",
+    "/agents/card-a",
+    "/agents/card-b",
+    "/agents/card-a-loan",
+    "/agents/bank-a-loan",
+    "/agents/savings-d-loan",
+    "/agents/bank-c-deposit",
+    "/agents/bank-a-deposit",
+    "/agents/savings-d-deposit",
+)
 SEED_REGISTERED_BY = "seed"
 SEED_SESSION_ID = "seed"
 
@@ -223,10 +250,35 @@ async def register_agent(
     return RegistrationResult(accepted=True, agent=agent)
 
 
+def prune_stale_registrations() -> list[str]:
+    """capability 어휘에 없는 능력을 선언한 등록을 지운다.
+
+    어휘가 바뀌면 그때 통과한 정책은 더 이상 심사를 통과한 상태가 아니다. 남겨 두면 조회
+    시점에 터지므로 등록을 무르고 다시 받는다 — seed 는 곧바로 재등록되고, 기관이 올린
+    등록은 콘솔에서 다시 하면 된다. 조용히 살려 두는 것보다 다시 검증받는 편이 맞다.
+    """
+    from server.orchestrator import capabilities
+
+    with connect() as conn:
+        rows = conn.execute("SELECT id, policy FROM agents").fetchall()
+        stale = [
+            row["id"]
+            for row in rows
+            if not all(
+                capabilities.is_known(capability_id)
+                for capability_id in json.loads(row["policy"]).get("skills", {})
+            )
+        ]
+        for agent_id in stale:
+            conn.execute("DELETE FROM agents WHERE id = ?", (agent_id,))
+    return stale
+
+
 async def seed_registry(
     *, base_url: str, http_client: httpx.AsyncClient
 ) -> list[RegistrationResult]:
-    """데모 시작 상태를 만든다 — 은행A·은행B·금감원 3곳만 등록된 채로 출발한다."""
+    """데모 시작 상태를 만든다 — seed 목록의 기관만 등록된 채로 출발한다."""
+    prune_stale_registrations()
     return [
         await register_agent(
             card_url=f"{base_url.rstrip('/')}{path}",

@@ -14,6 +14,9 @@ class Capability:
     # 위임이 끝난 뒤 화면에 남길 (응답 키, 라벨). 접수번호가 "요청했다"의 증거라면 이쪽은
     # "실제로 바뀌었다"의 증거다 — 기관이 응답에 담아 준 값만 쓴다.
     outcome: tuple[tuple[str, str], ...] = ()
+    # 이 capability 가 기관의 상태를 바꾸는가. 거짓이면 상담·조회로 끝나는 능력이고,
+    # 위임장(mandate) 없이 수행된다 — 실행 권한이 없는 서비스에 실행을 요구하지 않는다.
+    can_execute: bool = True
 
 
 class UnknownCapability(Exception):
@@ -136,6 +139,53 @@ CAPABILITIES: dict[str, Capability] = {
             ("registered_count", "넘겨받아 등록한 자동이체"),
             ("autopay_total", "이 은행이 보유하게 된 자동이체"),
         ),
+    ),
+    "recommend_card_products": Capability(
+        id="recommend_card_products",
+        name="카드 상품 상담·추천",
+        # 상담에 오가는 것은 사용자가 스스로 말한 목적과 조건뿐이다. 마이데이터에서 받은
+        # 계좌·거래는 이 어휘에 없으므로 상담 AI 에게는 어떤 경로로도 나가지 않는다.
+        fields_vocab=frozenset(
+            {
+                "goal",
+                "constraints.annual_fee_max_krw",
+                "constraints.benefit_focus",
+                "constraints.card_type",
+            }
+        ),
+        receipt_key=None,
+        result_type="advice",
+        can_execute=False,
+    ),
+    "recommend_loan_products": Capability(
+        id="recommend_loan_products",
+        name="대출 상품 상담·추천",
+        fields_vocab=frozenset(
+            {
+                "goal",
+                "constraints.amount_krw",
+                "constraints.loan_purpose",
+                "constraints.repayment_years",
+            }
+        ),
+        receipt_key=None,
+        result_type="advice",
+        can_execute=False,
+    ),
+    "recommend_deposit_products": Capability(
+        id="recommend_deposit_products",
+        name="예·적금 상품 상담·추천",
+        fields_vocab=frozenset(
+            {
+                "goal",
+                "constraints.amount_krw",
+                "constraints.term_months",
+                "constraints.product_type",
+            }
+        ),
+        receipt_key=None,
+        result_type="advice",
+        can_execute=False,
     ),
     "register_identity_theft_block": Capability(
         id="register_identity_theft_block",

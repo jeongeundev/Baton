@@ -10,7 +10,7 @@ export default function TopNav() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => setSessionId(loadSessionId()), []);
 
-  const workspace = sessionId === null ? "/" : `/session/${sessionId}`;
+  const workspace = sessionId === null ? "/" : `/workspace/${sessionId}`;
 
   return (
     <nav

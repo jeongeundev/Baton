@@ -1,0 +1,128 @@
+{
+  "_note": "합성 데이터 — 실존 카드사·실제 상품이 아니다. 이 파일은 B카드 상담 AI 안에서만 읽힌다.",
+  "institution": "B카드",
+  "profile": "생활 밀착 할인과 낮은 연회비에 강점이 있는 카드사",
+  "products": [
+    {
+      "product_id": "B-LIF-01",
+      "name": "생활의 달인",
+      "card_type": "credit",
+      "annual_fee_krw": 8000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "living",
+        "grocery"
+      ],
+      "benefits": [
+        "대형마트·편의점 10% 할인 (월 1만원 한도)",
+        "약국 5% 할인"
+      ],
+      "mileage": null,
+      "notes": "국내 생활비 중심. 해외 혜택 없음",
+      "headline": "신용카드 · 연회비 8,000원"
+    },
+    {
+      "product_id": "B-LIF-02",
+      "name": "통신비 세이버",
+      "card_type": "credit",
+      "annual_fee_krw": 5000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 250000,
+      "benefit_tags": [
+        "living",
+        "telecom"
+      ],
+      "benefits": [
+        "이동통신 요금 15% 할인 (월 1만 5천원 한도)",
+        "인터넷·IPTV 5% 할인"
+      ],
+      "mileage": null,
+      "notes": "통신비 자동이체 등록 시 적용",
+      "headline": "신용카드 · 연회비 5,000원"
+    },
+    {
+      "product_id": "B-TRV-01",
+      "name": "해외직구 세이브",
+      "card_type": "credit",
+      "annual_fee_krw": 20000,
+      "brand": "MASTER",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "overseas",
+        "online",
+        "shopping"
+      ],
+      "benefits": [
+        "해외 온라인 가맹점 5% 할인 (월 1만원 한도)",
+        "해외 배송대행 수수료 3천원 할인"
+      ],
+      "mileage": null,
+      "notes": "해외 온라인 결제 전용. 해외 오프라인 가맹점은 혜택 대상이 아니다",
+      "headline": "신용카드 · 연회비 20,000원"
+    },
+    {
+      "product_id": "B-TRV-02",
+      "name": "여행 마일",
+      "card_type": "credit",
+      "annual_fee_krw": 29000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 400000,
+      "benefit_tags": [
+        "mileage",
+        "travel",
+        "overseas"
+      ],
+      "benefits": [
+        "국내 1,500원당 1마일 적립",
+        "해외 1,000원당 1마일 적립",
+        "해외 결제 수수료 면제"
+      ],
+      "mileage": {
+        "program": "아시아나 마일리지",
+        "krw_per_mile": 1500
+      },
+      "notes": "아시아나 마일리지만 적립된다. 대한항공 적립 상품은 취급하지 않는다",
+      "headline": "신용카드 · 연회비 29,000원"
+    },
+    {
+      "product_id": "B-CAR-01",
+      "name": "드라이브",
+      "card_type": "credit",
+      "annual_fee_krw": 15000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 400000,
+      "benefit_tags": [
+        "car",
+        "living"
+      ],
+      "benefits": [
+        "주유 리터당 100원 할인",
+        "하이패스 5% 할인",
+        "자동차 정비 10% 할인"
+      ],
+      "mileage": null,
+      "notes": "차량 이용 고객 대상",
+      "headline": "신용카드 · 연회비 15,000원"
+    },
+    {
+      "product_id": "B-YTH-01",
+      "name": "영 카드",
+      "card_type": "check",
+      "annual_fee_krw": 0,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 200000,
+      "benefit_tags": [
+        "living",
+        "young"
+      ],
+      "benefits": [
+        "카페 20% 할인 (월 5천원 한도)",
+        "영화 3천원 할인 (월 2회)"
+      ],
+      "mileage": null,
+      "notes": "만 30세 이하 전용 체크카드",
+      "headline": "체크카드 · 연회비 없음"
+    }
+  ]
+}

@@ -43,7 +43,12 @@ async def test_network_needs_no_session(client):
 
     assert response.status_code == 200
     body = response.json()
-    assert {agent["id"] for agent in body["agents"]} == {"bank-a", "bank-b", "fss-relief"}
+    assert {agent["id"] for agent in body["agents"]} == {
+        "bank-a", "bank-b", "fss-relief",
+        "card-a", "card-b",
+        "card-a-loan", "bank-a-loan", "savings-d-loan",
+        "bank-c-deposit", "bank-a-deposit", "savings-d-deposit",
+    }
 
 
 async def test_agent_lists_only_declared_capabilities(client):

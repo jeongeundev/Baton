@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 
 from server.mydata import create_mydata_app
-from server.orchestrator import audit, consent, registry, work, workflows
+from server.orchestrator import audit, consent, registry, session, work, workflows
 from server.orchestrator.main import DEMO_NOTICE, _ensure_user_tasks, create_orchestrator_app
 from server.run import AGENT_MODULES
 
@@ -80,7 +80,7 @@ async def test_user_can_reach_mandate_card_through_the_two_approval_flow(client)
     assert mandate_card["expires_at"]
 
     session_view = (await client.get(f"/sessions/{session_id}")).json()
-    assert session_view["llm_calls_remaining"] == 8
+    assert session_view["llm_calls_remaining"] == session.LLM_CALL_LIMIT
     assert (await client.get(f"/sessions/{session_id}/diagnosis")).json() == diagnosed
 
 

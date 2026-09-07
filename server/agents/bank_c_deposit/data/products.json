@@ -1,0 +1,67 @@
+{
+  "_note": "합성 데이터 — 실존 금융회사·실제 상품이 아니다. 이 파일은 C은행 예적금 상담 AI 안에서만 읽힌다.",
+  "institution": "C은행",
+  "profile": "예금·적금 등 수신 상품",
+  "products": [
+    {
+      "product_id": "CD-MAIN-01",
+      "name": "주거래 정기예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 3.45% (12개월 기준)",
+      "base_rate_pct": 3.2,
+      "max_rate_pct": 3.45,
+      "term_months_options": [6, 12, 24, 36],
+      "min_amount_krw": 1000000,
+      "benefits": ["12개월 기준 최고 연 3.45%", "주거래 우대 0.25%p", "만기 자동 재예치"],
+      "notes": "우대 조건: 급여이체 + C은행 카드 결제 실적"
+    },
+    {
+      "product_id": "CD-ONL-01",
+      "name": "온라인 전용 예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 3.60% (12개월, 비대면 전용)",
+      "base_rate_pct": 3.6,
+      "max_rate_pct": 3.6,
+      "term_months_options": [6, 12, 24],
+      "min_amount_krw": 500000,
+      "benefits": ["우대 조건 없이 연 3.60%", "50만원부터 가입", "비대면 전용"],
+      "notes": "영업점 가입 불가"
+    },
+    {
+      "product_id": "CD-FRE-01",
+      "name": "자유 적금",
+      "product_type": "적금",
+      "headline": "자유적금 · 연 3.80% (12개월)",
+      "base_rate_pct": 3.5,
+      "max_rate_pct": 3.8,
+      "term_months_options": [12, 24, 36],
+      "min_amount_krw": 10000,
+      "benefits": ["매달 넣는 금액을 자유롭게", "자동이체 우대 0.3%p", "월 최대 300만원"],
+      "notes": "목돈을 모으는 용도"
+    },
+    {
+      "product_id": "CD-YTH-01",
+      "name": "청년 도약 적금",
+      "product_type": "적금",
+      "headline": "적금 · 연 4.50% (24개월, 만 34세 이하)",
+      "base_rate_pct": 4.0,
+      "max_rate_pct": 4.5,
+      "term_months_options": [24, 36],
+      "min_amount_krw": 100000,
+      "benefits": ["최고 연 4.50%", "청년 우대 0.5%p", "월 최대 50만원"],
+      "notes": "만 34세 이하 가입 가능. 나이 요건을 넘으면 가입할 수 없다"
+    },
+    {
+      "product_id": "CD-PRK-01",
+      "name": "파킹 통장",
+      "product_type": "수시입출금",
+      "headline": "수시입출금 · 연 2.80%",
+      "base_rate_pct": 2.8,
+      "max_rate_pct": 2.8,
+      "term_months_options": [],
+      "min_amount_krw": 0,
+      "benefits": ["언제든 입출금 가능", "하루만 넣어도 이자", "1억원까지 연 2.80%"],
+      "notes": "만기가 없어 단기 자금 보관에 적합하다"
+    }
+  ]
+}

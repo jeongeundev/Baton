@@ -36,6 +36,7 @@ describe("API client", () => {
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/sessions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ with_profile: true }),
     });
   });
 

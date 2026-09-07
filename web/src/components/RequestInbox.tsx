@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { ackRequest, ApiError } from "@/lib/api";
-import { needsAcknowledgement } from "@/lib/corp-requests";
+import { needsAcknowledgement, requestStatusLabel } from "@/lib/corp-requests";
 import { readString } from "@/lib/detail";
 import type { AuditEvent, CompanyRequest } from "@/types/api";
 
@@ -66,11 +66,12 @@ export default function RequestInbox({
           <article key={request.work_id} className="rounded-lg border border-neutral-200 bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h3 className="text-sm font-medium text-neutral-900">{request.title}</h3>
-              <span className="text-xs text-neutral-700">{request.status_label}</span>
+              <span className="text-xs text-neutral-700">{requestStatusLabel(request)}</span>
             </div>
 
             <dl className="mt-4 grid gap-3 text-xs text-neutral-600 sm:grid-cols-2">
               {request.receipt_number && <div><dt className="text-neutral-500">접수번호</dt><dd className="mt-1 font-mono text-neutral-700">{request.receipt_number}</dd></div>}
+              {typeof request.recommended_count === "number" && <div><dt className="text-neutral-500">돌려준 결과</dt><dd className="mt-1 text-neutral-700">상품 {request.recommended_count}건 안내</dd></div>}
               {request.elapsed_ms !== null && <div><dt className="text-neutral-500">처리 경과</dt><dd className="mt-1 tabular-nums text-neutral-700">{elapsedLabel(request.elapsed_ms)}</dd></div>}
               <div><dt className="text-neutral-500">도착 시각</dt><dd className="mt-1 text-neutral-700"><time dateTime={request.created_at}>{new Date(request.created_at).toLocaleString("ko-KR")}</time></dd></div>
               <div><dt className="text-neutral-500">갱신 시각</dt><dd className="mt-1 text-neutral-700"><time dateTime={request.updated_at}>{new Date(request.updated_at).toLocaleString("ko-KR")}</time></dd></div>

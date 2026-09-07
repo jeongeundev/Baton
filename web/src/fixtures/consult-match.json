@@ -1,0 +1,145 @@
+{
+  "goal": "해외여행에 유리한 신용카드를 찾는다",
+  "matched": true,
+  "capability": {
+    "id": "recommend_card_products",
+    "name": "카드 상품 상담·추천"
+  },
+  "reason": "해외여행에 쓸 카드 상품을 찾는 목적이라 카드 상품 상담 능력이 필요하다",
+  "recommended": [
+    {
+      "agent_id": "card-a",
+      "name": "A카드 카드 상담 AI",
+      "institution": "A카드",
+      "capability": {
+        "id": "recommend_card_products",
+        "name": "카드 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.annual_fee_max_krw",
+        "constraints.benefit_focus",
+        "constraints.card_type",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "card-b",
+      "name": "B카드 카드 상담 AI",
+      "institution": "B카드",
+      "capability": {
+        "id": "recommend_card_products",
+        "name": "카드 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.annual_fee_max_krw",
+        "constraints.benefit_focus",
+        "constraints.card_type",
+        "goal"
+      ]
+    }
+  ],
+  "not_recommended": [
+    {
+      "agent_id": "bank-a-deposit",
+      "name": "은행A 예적금 상담 AI",
+      "institution": "은행A",
+      "capability": {
+        "id": "recommend_deposit_products",
+        "name": "예·적금 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.product_type",
+        "constraints.term_months",
+        "goal"
+      ],
+      "excluded_reason": "예·적금 상품 상담 담당이라 이 목적에는 선별되지 않았다"
+    },
+    {
+      "agent_id": "bank-a-loan",
+      "name": "은행A 대출 상담 AI",
+      "institution": "은행A",
+      "capability": {
+        "id": "recommend_loan_products",
+        "name": "대출 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.loan_purpose",
+        "constraints.repayment_years",
+        "goal"
+      ],
+      "excluded_reason": "대출 상품 상담 담당이라 이 목적에는 선별되지 않았다"
+    },
+    {
+      "agent_id": "bank-c-deposit",
+      "name": "C은행 예적금 상담 AI",
+      "institution": "C은행",
+      "capability": {
+        "id": "recommend_deposit_products",
+        "name": "예·적금 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.product_type",
+        "constraints.term_months",
+        "goal"
+      ],
+      "excluded_reason": "예·적금 상품 상담 담당이라 이 목적에는 선별되지 않았다"
+    },
+    {
+      "agent_id": "card-a-loan",
+      "name": "A카드 대출 상담 AI",
+      "institution": "A카드",
+      "capability": {
+        "id": "recommend_loan_products",
+        "name": "대출 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.loan_purpose",
+        "constraints.repayment_years",
+        "goal"
+      ],
+      "excluded_reason": "대출 상품 상담 담당이라 이 목적에는 선별되지 않았다"
+    },
+    {
+      "agent_id": "savings-d-deposit",
+      "name": "D저축은행 예적금 상담 AI",
+      "institution": "D저축은행",
+      "capability": {
+        "id": "recommend_deposit_products",
+        "name": "예·적금 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.term_months",
+        "goal"
+      ],
+      "excluded_reason": "예·적금 상품 상담 담당이라 이 목적에는 선별되지 않았다"
+    },
+    {
+      "agent_id": "savings-d-loan",
+      "name": "D저축은행 대출 상담 AI",
+      "institution": "D저축은행",
+      "capability": {
+        "id": "recommend_loan_products",
+        "name": "대출 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.repayment_years",
+        "goal"
+      ],
+      "excluded_reason": "대출 상품 상담 담당이라 이 목적에는 선별되지 않았다"
+    }
+  ]
+}

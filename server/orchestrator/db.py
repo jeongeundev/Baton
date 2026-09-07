@@ -115,6 +115,33 @@ CREATE TABLE IF NOT EXISTS consents (
     revoked_at TEXT
 );
 
+-- 상담 스레드 — 실행 workflow 와 달리 끝이 정해져 있지 않다. 사용자가 목적을 바꾸고
+-- 기관을 넣고 빼는 동안 이어지는 대화 하나가 스레드 하나다.
+-- capability 하나가 스레드 하나다. "카드 찾아줘"로 시작한 대화에 예적금 AI 가 끼면
+-- 조건 어휘가 섞이고 비교의 기준도 사라진다. 영역이 바뀌면 새 목적으로 다시 시작한다.
+CREATE TABLE IF NOT EXISTS consult_threads (
+    id            TEXT PRIMARY KEY,
+    session_id    TEXT NOT NULL,
+    capability_id TEXT NOT NULL DEFAULT '',
+    agent_ids     TEXT NOT NULL,
+    constraints   TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS consult_turns (
+    id         TEXT PRIMARY KEY,
+    thread_id  TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    seq        INTEGER NOT NULL,
+    message    TEXT NOT NULL,
+    plan       TEXT NOT NULL,
+    responses  TEXT NOT NULL,
+    comparison TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_consult_turns_thread ON consult_turns (thread_id, seq);
+
 CREATE TABLE IF NOT EXISTS mandates (
     id         TEXT PRIMARY KEY,
     session_id TEXT NOT NULL,
@@ -139,6 +166,17 @@ def init_db() -> None:
         work_columns = {row["name"] for row in conn.execute("PRAGMA table_info(works)")}
         if "workflow_id" not in work_columns:
             conn.execute("ALTER TABLE works ADD COLUMN workflow_id TEXT")
+        consult_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(consult_threads)")
+        }
+        if consult_columns and "capability_id" not in consult_columns:
+            conn.execute(
+                "ALTER TABLE consult_threads ADD COLUMN capability_id TEXT NOT NULL DEFAULT ''"
+            )
+            # 영역 구분이 없던 시절의 스레드는 이어받지 않는다 — 조건 어휘가 어느 영역의
+            # 것인지 알 수 없는 대화를 되살리는 편이 오히려 위험하다.
+            conn.execute("DELETE FROM consult_turns")
+            conn.execute("DELETE FROM consult_threads")
         agent_columns = {row["name"] for row in conn.execute("PRAGMA table_info(agents)")}
         if "owner_session_id" not in agent_columns:
             # 기존 전역 레지스트리는 seed 로 간주한다. SQLite 는 기본 키 제거를 지원하지

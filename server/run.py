@@ -20,7 +20,21 @@ from dotenv import load_dotenv  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 import httpx  # noqa: E402
 
-from server.agents import bank_a, bank_b, credit_guard, fss_relief  # noqa: E402
+from server.agents import (  # noqa: E402
+    bank_a,
+    bank_a_deposit,
+    bank_a_loan,
+    bank_b,
+    bank_c_deposit,
+    card_a,
+    card_a_loan,
+    card_b,
+    card_c,
+    credit_guard,
+    fss_relief,
+    savings_d_deposit,
+    savings_d_loan,
+)
 from server.mydata import create_mydata_app  # noqa: E402
 from server.orchestrator import registry  # noqa: E402
 from server.orchestrator.main import create_orchestrator_app  # noqa: E402
@@ -32,7 +46,21 @@ PORT_ENV = "PORT"
 DEFAULT_PORT = 8000
 
 # 마운트 경로는 각 에이전트 모듈이 선언한다 (ARCHITECTURE 구성도의 하이픈 표기)
-AGENT_MODULES = (bank_a, bank_b, fss_relief, credit_guard)
+AGENT_MODULES = (
+    bank_a,
+    bank_b,
+    fss_relief,
+    credit_guard,
+    card_a,
+    card_b,
+    card_c,
+    card_a_loan,
+    bank_a_loan,
+    savings_d_loan,
+    bank_c_deposit,
+    bank_a_deposit,
+    savings_d_deposit,
+)
 
 
 def reset_agent_demo_state() -> None:

@@ -1,0 +1,67 @@
+{
+  "_note": "합성 데이터 — 실존 금융회사·실제 상품이 아니다. 이 파일은 D저축은행 예적금 상담 AI 안에서만 읽힌다.",
+  "institution": "D저축은행",
+  "profile": "은행보다 높은 금리로 자금을 모으는 저축은행. 상품 종류는 예금·적금으로 단순하고 금리가 강점이다",
+  "products": [
+    {
+      "product_id": "SDD-ONL-01",
+      "name": "비대면 정기예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 4.35% (12개월, 앱 전용)",
+      "base_rate_pct": 4.35,
+      "max_rate_pct": 4.35,
+      "term_months_options": [6, 12],
+      "min_amount_krw": 100000,
+      "benefits": ["우대 조건 없이 연 4.35%", "10만원부터 가입", "앱에서 5분 만에 가입"],
+      "notes": "예금자보호는 원금과 이자를 합해 1인당 5,000만원까지다"
+    },
+    {
+      "product_id": "SDD-DEP-01",
+      "name": "정기예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 4.10% (12개월)",
+      "base_rate_pct": 4.1,
+      "max_rate_pct": 4.1,
+      "term_months_options": [6, 12, 24, 36],
+      "min_amount_krw": 1000000,
+      "benefits": ["6개월부터 3년까지 기간 선택", "영업점·앱 모두 가입", "만기 자동 재예치"],
+      "notes": "예금자보호는 원금과 이자를 합해 1인당 5,000만원까지다"
+    },
+    {
+      "product_id": "SDD-ROT-01",
+      "name": "회전식 정기예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 4.00% (3개월마다 금리 재적용)",
+      "base_rate_pct": 4.0,
+      "max_rate_pct": 4.0,
+      "term_months_options": [12, 24],
+      "min_amount_krw": 1000000,
+      "benefits": ["3개월마다 그 시점 금리로 갱신", "회전주기마다 중도해지 불이익 없음", "금리 상승기에 유리"],
+      "notes": "금리가 내려가면 갱신 시점부터 낮은 금리가 적용된다"
+    },
+    {
+      "product_id": "SDD-SAV-01",
+      "name": "정기적금",
+      "product_type": "적금",
+      "headline": "정기적금 · 연 4.80% (12개월)",
+      "base_rate_pct": 4.8,
+      "max_rate_pct": 4.8,
+      "term_months_options": [12, 24, 36],
+      "min_amount_krw": 10000,
+      "benefits": ["연 4.80% 단일 금리", "월 1만~300만원", "우대 조건 없음"],
+      "notes": "매달 같은 금액을 넣는 정액 적립식이다"
+    },
+    {
+      "product_id": "SDD-PRK-01",
+      "name": "고금리 파킹통장",
+      "product_type": "수시입출금",
+      "headline": "수시입출금 · 연 3.50% (5,000만원까지)",
+      "base_rate_pct": 3.5,
+      "max_rate_pct": 3.5,
+      "term_months_options": [],
+      "min_amount_krw": 0,
+      "benefits": ["만기 없이 하루만 넣어도 이자", "5,000만원까지 연 3.50%", "매월 이자 지급"],
+      "notes": "5,000만원 초과분은 연 2.00% 가 적용된다"
+    }
+  ]
+}

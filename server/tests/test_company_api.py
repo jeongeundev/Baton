@@ -92,7 +92,11 @@ async def test_registry_list_marks_global_and_session_owned_agents(client):
     items = (await client.get(f"/sessions/{session_id}/registry")).json()["items"]
 
     assert {item["id"] for item in items} == {
-        "bank-a", "bank-b", "fss-relief", "credit-guard"
+        "bank-a", "bank-b", "fss-relief",
+        "card-a", "card-b",
+        "card-a-loan", "bank-a-loan", "savings-d-loan",
+        "bank-c-deposit", "bank-a-deposit", "savings-d-deposit",
+        "credit-guard",
     }
     assert next(item for item in items if item["id"] == "credit-guard")["scope"] == "session"
     assert all(item["scope"] == "global" for item in items if item["id"] != "credit-guard")

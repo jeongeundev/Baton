@@ -28,7 +28,7 @@ describe("TopNav", () => {
 
     expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute(
       "href",
-      "/session/session-7",
+      "/workspace/session-7",
     );
   });
 });

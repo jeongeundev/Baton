@@ -13,8 +13,10 @@ MYDATA_AUTH_CODE_ENV = "BATON_MYDATA_AUTH_CODE"
 # 모의 동의 화면이 발급한 인가코드에 해당한다. 실서비스에서는 요청 인자를 사용한다.
 DEFAULT_MYDATA_AUTH_CODE = "baton-demo-consent-code"
 
-# 심사 핵심 흐름은 한두 번의 brain 호출이면 끝난다. 재시연 여유를 주되 비용 폭주를 막는다.
-LLM_CALL_LIMIT = 8
+# 상담 협업은 한 턴에 라우팅 1회 + 종합 1회를 쓴다. 심사자가 후속 질문을 충분히 이어갈 수
+# 있어야 하므로 예산을 턴 기준으로 잡는다(약 20턴). 카드 상담 AI 자신의 호출은 각 기관의
+# 몫이라 이 예산에 잡히지 않는다.
+LLM_CALL_LIMIT = 40
 
 
 @dataclass(frozen=True)
@@ -38,18 +40,27 @@ async def start_session(
     base_url: str,
     http_client: httpx.AsyncClient,
     authorization_code: str | None = None,
+    with_profile: bool = True,
 ) -> Session:
+    """세션 하나를 연다.
+
+    with_profile=False 는 마이데이터를 받지 않는 세션이다. 상담 협업은 사용자가 스스로 말한
+    목적만으로 성립하므로, 상담만 하러 온 사용자의 계좌·거래를 허브가 쥐고 있을 이유가 없다.
+    실행 workflow 는 프로필 진단에서 출발하므로 그쪽 진입만 True 로 연다.
+    """
     session_id = uuid4().hex
-    received = await profile.fetch_profile(
-        base_url=base_url,
-        authorization_code=(
-            authorization_code
-            or os.environ.get(MYDATA_AUTH_CODE_ENV)
-            or DEFAULT_MYDATA_AUTH_CODE
-        ),
-        http_client=http_client,
-    )
-    profile.save_profile(session_id, received)
+    received = None
+    if with_profile:
+        received = await profile.fetch_profile(
+            base_url=base_url,
+            authorization_code=(
+                authorization_code
+                or os.environ.get(MYDATA_AUTH_CODE_ENV)
+                or DEFAULT_MYDATA_AUTH_CODE
+            ),
+            http_client=http_client,
+        )
+        profile.save_profile(session_id, received)
 
     created_at = now()
     started = Session(
@@ -65,24 +76,23 @@ async def start_session(
         session_id=session_id,
         actor="hub",
         type=audit.SESSION_STARTED,
-        detail={
-            "received_fields": {
-                "profile": sorted(received),
-                "holder": sorted(received["holder"]),
-                "accounts": sorted(
-                    {field for account in received["accounts"] for field in account}
-                ),
-                "transactions": sorted(
-                    {
-                        field
-                        for transaction in received["transactions"]
-                        for field in transaction
-                    }
-                ),
-            }
-        },
+        detail={"received_fields": _received_fields(received)},
     )
     return started
+
+
+def _received_fields(received: dict | None) -> dict | None:
+    """마이데이터를 받지 않은 세션은 받은 필드도 없다 — 감사에 그 사실이 남는다."""
+    if received is None:
+        return None
+    return {
+        "profile": sorted(received),
+        "holder": sorted(received["holder"]),
+        "accounts": sorted({field for account in received["accounts"] for field in account}),
+        "transactions": sorted(
+            {field for transaction in received["transactions"] for field in transaction}
+        ),
+    }
 
 
 def get_session(session_id: str) -> Session | None:

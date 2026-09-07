@@ -1,0 +1,68 @@
+{
+  "_note": "합성 데이터 — 실존 금융회사·실제 상품이 아니다. 이 파일은 은행A 예적금 상담 AI 안에서만 읽힌다.",
+  "institution": "은행A",
+  "profile": "주거래 우대와 장기·외화 상품에 강점이 있는 1금융권 은행. 금리보다 안정성과 부가 혜택이 강점이다",
+  "products": [
+    {
+      "product_id": "BAD-MAIN-01",
+      "name": "주거래 우대 정기예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 3.35% (12개월, 우대 포함)",
+      "base_rate_pct": 2.9,
+      "max_rate_pct": 3.35,
+      "term_months_options": [6, 12, 24, 36, 60],
+      "min_amount_krw": 1000000,
+      "benefits": ["급여이체·카드실적 우대 0.45%p", "6개월부터 5년까지 기간 선택", "만기 자동 재예치"],
+      "notes": "우대 조건을 못 채우면 기본 연 2.90% 가 적용된다"
+    },
+    {
+      "product_id": "BAD-FXD-01",
+      "name": "달러 정기예금",
+      "product_type": "외화예금",
+      "headline": "외화예금 · 연 4.20% (USD, 12개월)",
+      "currency": "USD",
+      "base_rate_pct": 4.2,
+      "max_rate_pct": 4.2,
+      "term_months_options": [3, 6, 12],
+      "min_amount_krw": 1500000,
+      "benefits": ["달러로 예치해 연 4.20%", "환전 수수료 50% 우대", "3개월 단기부터 가능"],
+      "notes": "환율 변동에 따라 원화 환산 원금이 줄 수 있다. 예금자보호는 원화 환산액 기준이다"
+    },
+    {
+      "product_id": "BAD-LNG-01",
+      "name": "5년 고정금리 예금",
+      "product_type": "예금",
+      "headline": "정기예금 · 연 3.30% 고정 (60개월)",
+      "base_rate_pct": 3.3,
+      "max_rate_pct": 3.3,
+      "term_months_options": [36, 60],
+      "min_amount_krw": 5000000,
+      "benefits": ["만기까지 금리 고정", "금리 하락기에 유리", "우대 조건 없음"],
+      "notes": "중도해지하면 약정금리가 아니라 중도해지이율이 적용된다"
+    },
+    {
+      "product_id": "BAD-SAL-01",
+      "name": "급여 적금",
+      "product_type": "적금",
+      "headline": "정기적금 · 연 4.00% (12개월, 급여이체 우대)",
+      "base_rate_pct": 3.2,
+      "max_rate_pct": 4.0,
+      "term_months_options": [12, 24, 36],
+      "min_amount_krw": 100000,
+      "benefits": ["급여이체 우대 0.8%p", "월 최대 100만원", "만기 시 예금 전환 우대"],
+      "notes": "급여이체 실적이 3개월 이상 있어야 우대금리가 적용된다"
+    },
+    {
+      "product_id": "BAD-HOU-01",
+      "name": "주택청약종합저축",
+      "product_type": "청약저축",
+      "headline": "청약저축 · 연 2.80% (청약 자격 적립)",
+      "base_rate_pct": 2.8,
+      "max_rate_pct": 2.8,
+      "term_months_options": [],
+      "min_amount_krw": 20000,
+      "benefits": ["주택 청약 자격 적립", "연말정산 소득공제 대상", "월 2만~50만원 자유 납입"],
+      "notes": "금리보다 청약 가점을 쌓는 것이 목적인 상품이다"
+    }
+  ]
+}

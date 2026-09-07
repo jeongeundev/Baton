@@ -19,7 +19,8 @@
         "victim_birth_date",
         "victim_contact",
         "victim_name"
-      ]
+      ],
+      "recommended_count": null
     }
   ]
 }

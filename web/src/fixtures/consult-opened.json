@@ -1,0 +1,14 @@
+{
+  "thread": {
+    "id": "a211fdcbd8884db5a80c82bbcab4c688",
+    "capability_id": "recommend_card_products",
+    "agent_ids": [
+      "card-a",
+      "card-b"
+    ],
+    "constraints": {},
+    "created_at": "2026-09-07T09:01:04+09:00",
+    "updated_at": "2026-09-07T09:01:04+09:00"
+  },
+  "turns": []
+}

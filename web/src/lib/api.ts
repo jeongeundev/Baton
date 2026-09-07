@@ -1,5 +1,9 @@
 import type {
   CompanyRequest,
+  ConsultAdvisor,
+  ConsultMatch,
+  ConsultState,
+  ConsultTurnResult,
   CompanyStats,
   Consent,
   ConsentCard,
@@ -82,8 +86,9 @@ function post<T>(path: string, body?: unknown): Promise<T> {
   });
 }
 
-export function startSession(): Promise<StartedSession> {
-  return post("/sessions");
+// 상담만 하러 온 사용자의 계좌·거래는 받지 않는다 — 실행 흐름 진입만 프로필을 받는다
+export function startSession(withProfile = true): Promise<StartedSession> {
+  return post("/sessions", { with_profile: withProfile });
 }
 
 export function getSession(sessionId: string): Promise<SessionInfo> {
@@ -225,4 +230,47 @@ export function ackRequest(
 
 export function getStats(sessionId: string, agentId: string): Promise<CompanyStats> {
   return request(sessionPath(sessionId, `/stats/${encodeURIComponent(agentId)}`));
+}
+
+// ── 상담 협업 ─────────────────────────────────────────────────────────────
+
+export function listAdvisors(
+  sessionId: string,
+  capabilityId?: string,
+): Promise<{ items: ConsultAdvisor[] }> {
+  const query = capabilityId ? `?capability_id=${encodeURIComponent(capabilityId)}` : "";
+  return request(sessionPath(sessionId, `/consult/advisors${query}`));
+}
+
+// 진입은 목록이 아니라 목적이다 — 어느 AI 에 물을지는 허브가 능력으로 좁혀 준다
+export function matchConsult(sessionId: string, goal: string): Promise<ConsultMatch> {
+  return post(sessionPath(sessionId, "/consult/match"), { goal });
+}
+
+export function openConsultThread(
+  sessionId: string,
+  capabilityId: string,
+  agentIds: string[],
+): Promise<ConsultState> {
+  return post(sessionPath(sessionId, "/consult"), {
+    capability_id: capabilityId,
+    agent_ids: agentIds,
+  });
+}
+
+export function getConsultThread(sessionId: string): Promise<ConsultState> {
+  return request(sessionPath(sessionId, "/consult"));
+}
+
+// agentIds 를 주면 Workspace 구성을 먼저 갱신하고 그 안에서 라우팅한다
+export function askConsult(
+  sessionId: string,
+  threadId: string,
+  message: string,
+  agentIds?: string[],
+): Promise<ConsultTurnResult> {
+  return post(sessionPath(sessionId, `/consult/${encodeURIComponent(threadId)}/turn`), {
+    message,
+    ...(agentIds === undefined ? {} : { agent_ids: agentIds }),
+  });
 }

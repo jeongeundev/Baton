@@ -30,6 +30,15 @@ AGENT_MOUNTS = {
     "/agents/bank-b": {"suspend_fraud_account", "transfer_in_autopay"},
     "/agents/fss-relief": {"draft_relief_application", "explain_deadlines"},
     "/agents/credit-guard": {"register_identity_theft_block"},
+    "/agents/card-a": {"recommend_card_products"},
+    "/agents/card-b": {"recommend_card_products"},
+    "/agents/card-c": {"recommend_card_products"},
+    "/agents/card-a-loan": {"recommend_loan_products"},
+    "/agents/bank-a-loan": {"recommend_loan_products"},
+    "/agents/savings-d-loan": {"recommend_loan_products"},
+    "/agents/bank-c-deposit": {"recommend_deposit_products"},
+    "/agents/bank-a-deposit": {"recommend_deposit_products"},
+    "/agents/savings-d-deposit": {"recommend_deposit_products"},
 }
 
 # 규칙 기반이라 LLM 키 없이 끝까지 실행되는 유일한 에이전트 — 실제 포트 왕복에 쓴다 (ADR-008)
@@ -131,7 +140,7 @@ async def test_health_reports_the_mounted_subapps(client):
     assert set(body["mounts"]) == {"/mydata", *AGENT_MOUNTS, "/"}
 
 
-async def test_root_lifespan_prepares_orchestrator_and_seeds_three_agents(app):
+async def test_root_lifespan_prepares_orchestrator_and_seeds_the_registry(app):
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url=BASE_URL) as http_client:
@@ -140,9 +149,10 @@ async def test_root_lifespan_prepares_orchestrator_and_seeds_three_agents(app):
 
     assert response.status_code == 200
     assert {item["id"] for item in response.json()["items"]} == {
-        "bank-a",
-        "bank-b",
-        "fss-relief",
+        "bank-a", "bank-b", "fss-relief",
+        "card-a", "card-b",
+        "card-a-loan", "bank-a-loan", "savings-d-loan",
+        "bank-c-deposit", "bank-a-deposit", "savings-d-deposit",
     }
 
 

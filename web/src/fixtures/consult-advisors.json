@@ -1,0 +1,130 @@
+{
+  "items": [
+    {
+      "agent_id": "bank-a-deposit",
+      "name": "은행A 예적금 상담 AI",
+      "institution": "은행A",
+      "capability": {
+        "id": "recommend_deposit_products",
+        "name": "예·적금 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.product_type",
+        "constraints.term_months",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "bank-a-loan",
+      "name": "은행A 대출 상담 AI",
+      "institution": "은행A",
+      "capability": {
+        "id": "recommend_loan_products",
+        "name": "대출 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.loan_purpose",
+        "constraints.repayment_years",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "bank-c-deposit",
+      "name": "C은행 예적금 상담 AI",
+      "institution": "C은행",
+      "capability": {
+        "id": "recommend_deposit_products",
+        "name": "예·적금 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.product_type",
+        "constraints.term_months",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "card-a",
+      "name": "A카드 카드 상담 AI",
+      "institution": "A카드",
+      "capability": {
+        "id": "recommend_card_products",
+        "name": "카드 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.annual_fee_max_krw",
+        "constraints.benefit_focus",
+        "constraints.card_type",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "card-a-loan",
+      "name": "A카드 대출 상담 AI",
+      "institution": "A카드",
+      "capability": {
+        "id": "recommend_loan_products",
+        "name": "대출 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.loan_purpose",
+        "constraints.repayment_years",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "card-b",
+      "name": "B카드 카드 상담 AI",
+      "institution": "B카드",
+      "capability": {
+        "id": "recommend_card_products",
+        "name": "카드 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.annual_fee_max_krw",
+        "constraints.benefit_focus",
+        "constraints.card_type",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "savings-d-deposit",
+      "name": "D저축은행 예적금 상담 AI",
+      "institution": "D저축은행",
+      "capability": {
+        "id": "recommend_deposit_products",
+        "name": "예·적금 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.term_months",
+        "goal"
+      ]
+    },
+    {
+      "agent_id": "savings-d-loan",
+      "name": "D저축은행 대출 상담 AI",
+      "institution": "D저축은행",
+      "capability": {
+        "id": "recommend_loan_products",
+        "name": "대출 상품 상담·추천",
+        "can_execute": false
+      },
+      "accepts": [
+        "constraints.amount_krw",
+        "constraints.repayment_years",
+        "goal"
+      ]
+    }
+  ]
+}

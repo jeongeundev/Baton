@@ -7,6 +7,8 @@
 (4) seed 상태에는 credit-guard 가 없다 — 심사자가 직접 등록한다 (ADR-008·011).
 """
 
+import json
+
 import httpx
 import pytest
 from a2a.types import AgentSkill
@@ -241,13 +243,18 @@ async def test_other_session_can_register_the_same_agent(client):
     assert result.accepted, result.reason
 
 
-async def test_seed_registers_three_agents_without_credit_guard(client):
-    """credit-guard 는 심사자가 기업 콘솔에서 직접 등록한다 (ADR-008·011)."""
+async def test_seed_leaves_card_c_and_credit_guard_unregistered(client):
+    """card-c 와 credit-guard 는 심사자가 기업 콘솔에서 직접 등록한다 (ADR-008·011)."""
     results = await registry.seed_registry(base_url=BASE_URL, http_client=client)
 
     assert all(result.accepted for result in results), [r.reason for r in results]
     agent_ids = {agent.id for agent in registry.list_agents(session_id=SESSION_ID)}
-    assert agent_ids == {"bank-a", "bank-b", "fss-relief"}
+    assert agent_ids == {
+        "bank-a", "bank-b", "fss-relief",
+        "card-a", "card-b",
+        "card-a-loan", "bank-a-loan", "savings-d-loan",
+        "bank-c-deposit", "bank-a-deposit", "savings-d-deposit",
+    }
     assert registry.get_agent("credit-guard") is None
     assert all(agent.owner_session_id is None for agent in registry.list_agents(session_id=SESSION_ID))
     assert all(agent.policy.skills for agent in registry.list_agents(session_id=SESSION_ID))
@@ -288,5 +295,37 @@ async def test_seed_goes_through_the_same_validation(client, monkeypatch):
 
     results = await registry.seed_registry(base_url=BASE_URL, http_client=client)
 
-    assert [result.reason_code for result in results] == ["unlisted_host"] * 3
+    assert [result.reason_code for result in results] == ["unlisted_host"] * len(
+        registry.SEED_AGENT_PATHS
+    )
     assert registry.list_agents() == []
+
+
+async def test_어휘에_없는_능력을_선언한_등록은_지운다(client):
+    """capability 어휘가 바뀌면 그때 통과한 정책은 더 이상 심사를 통과한 상태가 아니다."""
+    from server.orchestrator.db import connect, now
+
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO agents (id, name, card_url, rpc_url, skills, policy, institution,"
+            " registered_at, registered_by, owner_session_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "legacy-agent",
+                "옛 어휘로 등록된 AI",
+                f"{BASE_URL}/agents/card-a/.well-known/agent-card.json",
+                f"{BASE_URL}/agents/card-a/",
+                json.dumps([{"id": "recommend_products", "name": "", "description": "", "tags": []}]),
+                json.dumps(
+                    {"skills": {"recommend_products": {"requires": [], "optional": [], "purpose": ""}}}
+                ),
+                "A카드",
+                now(),
+                "seed",
+                None,
+            ),
+        )
+
+    assert registry.prune_stale_registrations() == ["legacy-agent"]
+    with connect() as conn:
+        assert conn.execute("SELECT COUNT(*) c FROM agents").fetchone()["c"] == 0

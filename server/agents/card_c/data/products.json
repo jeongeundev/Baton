@@ -1,0 +1,136 @@
+{
+  "_note": "합성 데이터 — 실존 금융회사·실제 상품이 아니다. 이 파일은 C은행 상담 AI 안에서만 읽힌다.",
+  "institution": "C은행",
+  "profile": "은행 주거래 연계와 공항 라운지 등 프리미엄 여행 혜택에 강점이 있는 은행계 카드사",
+  "products": [
+    {
+      "product_id": "C-PRM-01",
+      "name": "인피니트 프리빌리지",
+      "card_type": "credit",
+      "annual_fee_krw": 500000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 3000000,
+      "benefit_tags": [
+        "premium",
+        "lounge",
+        "travel",
+        "overseas"
+      ],
+      "benefits": [
+        "전 세계 공항 라운지 무제한 동반 1인 포함",
+        "해외 가맹점 이용액 3% 적립",
+        "24시간 컨시어지 서비스",
+        "해외 여행자보험 자동 가입"
+      ],
+      "mileage": {
+        "program": "대한항공 스카이패스",
+        "krw_per_mile": 1000
+      },
+      "notes": "연 소득 요건이 있는 초우량 고객 대상",
+      "headline": "신용카드 · 연회비 500,000원"
+    },
+    {
+      "product_id": "C-TRV-01",
+      "name": "에어포트 프리미엄",
+      "card_type": "credit",
+      "annual_fee_krw": 120000,
+      "brand": "MASTER",
+      "prev_month_spend_krw": 1000000,
+      "benefit_tags": [
+        "lounge",
+        "travel",
+        "overseas"
+      ],
+      "benefits": [
+        "국내외 공항 라운지 연 6회 (PP카드 제공)",
+        "해외 가맹점 이용액 3% 적립",
+        "인천공항 주차 50% 할인"
+      ],
+      "mileage": null,
+      "notes": "출국이 잦은 고객 대상",
+      "headline": "신용카드 · 연회비 120,000원"
+    },
+    {
+      "product_id": "C-TRV-02",
+      "name": "트래블 베이직",
+      "card_type": "credit",
+      "annual_fee_krw": 25000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "overseas",
+        "travel"
+      ],
+      "benefits": [
+        "해외 가맹점 이용액 1.5% 적립",
+        "해외 결제 수수료 면제",
+        "환전 수수료 50% 우대"
+      ],
+      "mileage": null,
+      "notes": "C은행 환전 우대와 함께 쓰는 입문형 여행카드",
+      "headline": "신용카드 · 연회비 25,000원"
+    },
+    {
+      "product_id": "C-TRV-03",
+      "name": "마일리지 클래식",
+      "card_type": "credit",
+      "annual_fee_krw": 40000,
+      "brand": "VISA",
+      "prev_month_spend_krw": 500000,
+      "benefit_tags": [
+        "mileage",
+        "travel",
+        "overseas"
+      ],
+      "benefits": [
+        "국내 1,200원당 1마일 적립",
+        "해외 1,000원당 1.5마일 적립"
+      ],
+      "mileage": {
+        "program": "대한항공 스카이패스",
+        "krw_per_mile": 1200
+      },
+      "notes": "대한항공 마일리지 적립형",
+      "headline": "신용카드 · 연회비 40,000원"
+    },
+    {
+      "product_id": "C-LIF-01",
+      "name": "마이라이프",
+      "card_type": "credit",
+      "annual_fee_krw": 18000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "living",
+        "grocery"
+      ],
+      "benefits": [
+        "생활 업종 3% 적립",
+        "관리비 자동납부 2% 적립"
+      ],
+      "mileage": null,
+      "notes": "국내 생활비 중심",
+      "headline": "신용카드 · 연회비 18,000원"
+    },
+    {
+      "product_id": "C-BNK-01",
+      "name": "주거래 우대",
+      "card_type": "credit",
+      "annual_fee_krw": 10000,
+      "brand": "국내전용",
+      "prev_month_spend_krw": 300000,
+      "benefit_tags": [
+        "banking",
+        "living"
+      ],
+      "benefits": [
+        "C은행 이체·ATM 수수료 전액 면제",
+        "예금 금리 연 0.2%p 우대",
+        "대출 금리 연 0.1%p 우대"
+      ],
+      "mileage": null,
+      "notes": "C은행 입출금 계좌 보유 고객 대상",
+      "headline": "신용카드 · 연회비 10,000원"
+    }
+  ]
+}

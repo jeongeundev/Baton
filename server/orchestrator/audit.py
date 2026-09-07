@@ -40,6 +40,9 @@ DELEGATION_FAILED = "delegation_failed"
 RELAY_STARTED = "relay_started"
 DEADLINE_BASIS_UNREADABLE = "deadline_basis_unreadable"
 FLOW_FAILED = "flow_failed"
+CONSULT_MATCHED = "consult_matched"
+CONSULT_OPENED = "consult_opened"
+CONSULT_COMPARED = "consult_compared"
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,72 @@
+{
+  "_note": "합성 데이터 — 실존 금융회사·실제 상품이 아니다. 이 파일은 D저축은행 대출 상담 AI 안에서만 읽힌다.",
+  "institution": "D저축은행",
+  "profile": "은행 심사에서 밀린 중신용자를 받는 저축은행. 자금 용도를 묻지 않는 무증빙 신용대출이 중심이다",
+  "products": [
+    {
+      "product_id": "SDL-CRD-01",
+      "name": "중금리 신용대출",
+      "product_type": "신용대출",
+      "headline": "신용대출 · 연 8.9~17.9% (최대 5,000만원)",
+      "rate_min_pct": 8.9,
+      "rate_max_pct": 17.9,
+      "limit_max_krw": 50000000,
+      "term_months_max": 60,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["자금 용도 증빙 없음", "은행 부결 이력이 있어도 심사", "최대 5년 분할상환"],
+      "notes": "신용점수 중하위 구간까지 취급한다. 은행 대출보다 금리가 높다"
+    },
+    {
+      "product_id": "SDL-QCK-01",
+      "name": "간편 소액대출",
+      "product_type": "신용대출",
+      "headline": "신용대출 · 연 12.9~19.9% (당일 실행)",
+      "rate_min_pct": 12.9,
+      "rate_max_pct": 19.9,
+      "limit_max_krw": 5000000,
+      "term_months_max": 12,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["비대면 신청 후 당일 입금", "서류 제출 없음", "500만원까지"],
+      "notes": "금리가 높아 단기 자금에만 적합하다"
+    },
+    {
+      "product_id": "SDL-RFI-01",
+      "name": "대환 전용 대출",
+      "product_type": "신용대출",
+      "headline": "신용대출 · 연 9.9~16.9% (대환 전용)",
+      "rate_min_pct": 9.9,
+      "rate_max_pct": 16.9,
+      "limit_max_krw": 30000000,
+      "term_months_max": 60,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["카드론·현금서비스 대환", "여러 건을 한 건으로 통합", "중도상환 수수료 없음"],
+      "notes": "기존 대출 상환 용도로만 실행된다"
+    },
+    {
+      "product_id": "SDL-SUN-01",
+      "name": "서민금융 지원대출",
+      "product_type": "정책서민금융",
+      "headline": "정책서민금융 · 연 8.5~11.5% (보증기관 보증)",
+      "rate_min_pct": 8.5,
+      "rate_max_pct": 11.5,
+      "limit_max_krw": 20000000,
+      "term_months_max": 60,
+      "early_repayment_fee_pct": 0,
+      "benefits": ["보증기관 보증으로 금리 인하", "성실상환 시 금리 추가 인하", "중도상환 수수료 없음"],
+      "notes": "연소득·신용점수 요건을 충족해야 하고 보증기관 심사를 함께 거친다"
+    },
+    {
+      "product_id": "SDL-BIZ-01",
+      "name": "개인사업자 운전자금",
+      "product_type": "사업자대출",
+      "headline": "사업자대출 · 연 7.9~14.9% (최대 1억원)",
+      "rate_min_pct": 7.9,
+      "rate_max_pct": 14.9,
+      "limit_max_krw": 100000000,
+      "term_months_max": 60,
+      "early_repayment_fee_pct": 0.5,
+      "benefits": ["사업자등록 6개월 이상이면 신청", "매출 기반 한도 산정", "최대 5년 분할상환"],
+      "notes": "사업자등록증과 매출 증빙이 필요하다"
+    }
+  ]
+}
