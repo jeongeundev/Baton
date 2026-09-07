@@ -16,6 +16,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
 const OPEN_LABEL = "금융 AI Workspace 열기";
 const RESUME_LABEL = "진행 중인 Workspace 열기";
 const CONSOLE_LABEL = "기관 콘솔 열기";
+const DELEGATION_LABEL = "마이데이터 연결하고 시작";
 
 describe("Home", () => {
   beforeEach(() => {
@@ -38,6 +39,15 @@ describe("Home", () => {
       "href",
       "/corp",
     );
+  });
+
+  // 비협상 규칙 — 상담 진입은 목록이 아니라 목적이다. 옛 문구("고른 금융사 AI 들이")는
+  // 사용자가 회사를 먼저 고르는 것처럼 읽혀 이 규칙을 첫 화면에서 뒤집고 있었다.
+  it("금융사를 고르는 것이 아니라는 사실을 소비자 카드가 말한다", () => {
+    render(<Page />);
+
+    const consumer = screen.getByRole("region", { name: "금융소비자" });
+    expect(within(consumer).getByText(/금융사를 고르지 말고/)).toBeVisible();
   });
 
   it("첫 화면은 서버를 읽지 않는다", () => {
@@ -79,11 +89,13 @@ describe("Home", () => {
     );
   });
 
-  // 실행 위임은 대표 흐름이 아니다 — 있지만 아래로 내려간다
+  // 실행 위임은 대표 흐름이 아니다 — 두 갈래 아래에 따로 두되, 심사자가 지나치지 않도록
+  // 문장 속 링크가 아니라 제 영역을 갖는다
   it("실행 위임 흐름은 별도 진입으로만 둔다", () => {
     render(<Page />);
 
-    expect(screen.getByRole("link", { name: "마이데이터를 연결해" })).toHaveAttribute(
+    const delegation = screen.getByRole("region", { name: "실행형 Agent 위임" });
+    expect(within(delegation).getByRole("link", { name: DELEGATION_LABEL })).toHaveAttribute(
       "href",
       "/connect",
     );

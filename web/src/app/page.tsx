@@ -39,9 +39,9 @@ export default function Page() {
       <div className="max-w-2xl">
         <h1 className="text-6xl font-semibold tracking-tight text-neutral-900">BATON</h1>
         <p className="mt-5 text-xl leading-snug text-neutral-900">
-          여러 금융회사의 AI 가 하나의 목적을 나눠 맡고,
+          금융사마다 AI 를 찾아다니지 않습니다.
           <br />
-          Baton 이 그 결과를 이어 붙입니다.
+          목적을 한 번 쓰면 여러 회사의 AI 가 나눠 맡고, Baton 이 결과를 이어 붙입니다.
         </p>
       </div>
 
@@ -53,8 +53,9 @@ export default function Page() {
         >
           <h2 className="text-sm font-medium text-neutral-900">금융소비자</h2>
           <p className="mt-2 flex-1 text-pretty text-sm leading-relaxed text-neutral-600">
-            찾는 것을 그대로 쓰면 고른 금융사 AI 들이 각자 자기 회사 상품만 보고 답합니다. Baton
-            이 그 답을 모아 비교하고, 조건을 바꾸거나 회사를 빼면 다시 물어봅니다.
+            카드·대출·예·적금 — 금융사를 고르지 말고 무엇을 찾는지만 쓰면 됩니다. Baton 이 그
+            목적을 맡을 AI 를 찾아 여러 회사의 답을 한 화면에 모읍니다. 조건을 바꾸거나 회사를
+            빼면 다시 물어봅니다.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
@@ -101,14 +102,29 @@ export default function Page() {
         </section>
       </div>
 
-      {/* 실행 위임은 같은 등록·동의·감사 위에서 열리는 다음 단계다 — 대표 흐름과 섞지 않는다 */}
-      <p className="mt-8 text-sm text-neutral-500">
-        업무 실행까지 맡기는 Agent 위임 흐름은{" "}
-        <Link href="/connect" className="text-neutral-700 underline underline-offset-4">
-          마이데이터를 연결해
-        </Link>{" "}
-        따로 살펴볼 수 있습니다.
-      </p>
+      {/* 실행 위임은 같은 등록·동의·감사 위에서 열리는 다음 단계다 — 대표 흐름과 섞지 않는다.
+          다만 문장 속 링크로 두면 지나친다. 두 갈래 아래에 제 영역을 주되, 흰 카드로 올리지
+          않아 위계가 보이게 한다. */}
+      <section
+        aria-label="실행형 Agent 위임"
+        className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed border-neutral-300 p-6"
+      >
+        <div className="max-w-xl">
+          <h2 className="text-sm font-medium text-neutral-900">
+            실행형 Agent 위임 <span className="font-normal text-neutral-500">— 확장 단계</span>
+          </h2>
+          <p className="mt-2 text-pretty text-sm leading-relaxed text-neutral-600">
+            상담을 넘어 업무 실행까지 맡기는 흐름입니다. 마이데이터를 연결해 지금 처리할 수 있는
+            일을 진단하고, 동의한 범위 안에서만 여러 기관 Agent 에 위임합니다.
+          </p>
+        </div>
+        <Link
+          href="/connect"
+          className="rounded-lg border border-neutral-300 px-4 py-3 text-sm text-neutral-700 hover:border-neutral-400"
+        >
+          마이데이터 연결하고 시작
+        </Link>
+      </section>
     </main>
   );
 }
